@@ -76,61 +76,22 @@ stack-specific changes.
 
 ## Slack notifications
 
-Every notification in this repo goes through one reusable composite action,
-[`.github/actions/slack-notify`](../.github/actions/slack-notify/action.yml),
-so they all look and behave the same way (same Block Kit shape, same
-`status` → emoji mapping, same "skip silently if `SLACK_WEBHOOK_URL` isn't
-set" behavior). There are five sources, and **all five are plain,
-deterministic Actions steps — none of them depend on an agent deciding to
-emit anything**:
+Every message goes through
+[`.github/actions/slack-notify`](../.github/actions/slack-notify/action.yml).
+The list of events and who gets mentioned is in the
+[README](../README.md#slack-notifications).
 
-| Source | Workflow | Fires on | Example content |
-|---|---|---|---|
-| CI status | `ci.yml` | Every push/PR | ✅/❌, tests passed/failed/total, coverage %, duration, link to run |
-| Deploy status | `deploy.yml` | Every push to `main` | ✅/❌, environment, commit, deployed URL |
-| Performance benchmark | `perf.yml` | Weekly cron, or push to app code, or manual | p50/p95 latency, throughput, bundle size |
-| Project digest | `project-digest.yml` | Weekdays 17:00 UTC | Issues awaiting spec / in review / approved, open PRs, PRs merged in last 24h |
-| Agent milestone | `agent-notify.yml` | A `spec:` or `feat:` PR opens; a review is submitted on a `feat:` PR | PR link, author, reviewer, review state |
-
-Every one of them calls the composite action the same way:
-
-```yaml
-- name: Notify Slack
-  if: env.SLACK_WEBHOOK_URL != ''   # job env; `secrets` is not allowed in `if:`
-  uses: ./.github/actions/slack-notify
-  with:
-    webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-    status: success        # success | failure | warning | info
-    title: "..."
-    summary: "..."
-    fields: '[{"label": "...", "value": "..."}]'
-    link: "..."
-```
+- `title`, `summary` and `fields` are escaped, so PR titles and commit messages
+  cannot ping a channel or disguise a link.
+- `details` is **not** escaped. Only pass text your own script has escaped, as
+  `.github/scripts/digest.sh` does.
+- `mention` takes GitHub logins, mapped to Slack IDs by `SLACK_USER_MAP`.
 
 ### Why agent milestones aren't emitted by the agent
 
-An earlier version of this template had `agent-research.md`, `agent-dev.md`,
-and `agent-review.md` each declare a `slack-notify` custom safe-output and
-instructed the agent to emit it with a self-composed summary. That's a
-weaker design and this template no longer does it, on purpose:
-
-- **Reliability** — a custom safe-output only fires if the agent's run
-  reaches that instruction. A run that errors, times out, or gets a
-  `timeout-minutes` cutoff produces silence instead of a message. A plain
-  Actions trigger (`pull_request: types: [opened]`,
-  `pull_request_review: types: [submitted]`) fires whenever the real GitHub
-  state changes, independent of whether the agent run that caused it
-  finished cleanly.
-- **Trustworthiness of content** — an agent-composed notification reports
-  what the agent *believes* it did. `agent-notify.yml` instead reads the
-  actual event payload (`github.event.pull_request.title`,
-  `github.event.review.state`, etc.) — the same facts a human clicking
-  around GitHub would see, not a self-report.
-- **It doesn't care who did the work** — because `agent-notify.yml` triggers
-  on PR title prefixes (`spec:`, `feat:`) and the real
-  `pull_request_review` event, it fires identically whether the Research/
-  Dev/Review Agent did the work or a human did the exact same steps by
-  hand. An agent-emitted safe-output would only fire for the agent path.
+A message sent by an agent depends on its run reaching that step and reporting
+accurately. `agent-notify.yml` reads real GitHub events instead, so it works the
+same for humans and agents.
 
 ## Required secrets
 

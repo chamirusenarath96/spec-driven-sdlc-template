@@ -1,0 +1,21 @@
+name: Setup labels
+
+# Run once after creating a repo from this template (labels are not copied).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for label in needs-spec needs-clarification spec spec-in-review spec-approved agent-generated in-review blocked; do
+            gh label create "$label" --force --color 5319e7
+          done

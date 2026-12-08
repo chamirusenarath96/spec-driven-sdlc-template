@@ -74,9 +74,10 @@ jobs:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
           status: ${{ needs.test.result == 'success' && 'success' || 'failure' }}
           title: "CI ${{ needs.test.result }} — ${{ github.repository }}@${{ github.ref_name }}"
-          summary: >-
-            <${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}|${{
-            github.event.head_commit.message || github.event.pull_request.title }}>
+          summary: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+          mention: ${{ needs.test.result == 'failure' && github.event.pull_request.user.login || '' }}
+          mention-fallback: ${{ needs.test.result == 'failure' && github.event_name == 'pull_request' && vars.SLACK_REVIEWERS || '' }}
+          user-map: ${{ vars.SLACK_USER_MAP }}
           fields: |
             [
               {"label": "Tests", "value": "${{ needs.test.outputs.passed }} passed / ${{ needs.test.outputs.failed }} failed / ${{ needs.test.outputs.total }} total"},

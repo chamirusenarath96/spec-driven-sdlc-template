@@ -20,23 +20,89 @@ Actions. Humans approve specs and merge code.
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
-| Every key and secret | [`.env.example`](.env.example) |
+| Every key, secret and variable | [`.env.example`](.env.example) |
 
-## Quickstart
+## Setup: start small, add as you need it
 
-1. Click **Use this template** on GitHub (or `gh repo create my-project --template <owner>/spec-driven-sdlc-template`).
-2. Follow [docs/SETUP.md](docs/SETUP.md): install `gh-aw` and Spec Kit, write
-   your constitution, add the secrets, the `agent-approval` environment and the
-   GitHub Project.
-3. **Raise a feature:** open a **Feature request** issue. Its `needs-spec`
-   label starts the Research Agent, which drafts `specs/NNN-slug/` or asks you
-   questions first.
-4. Merge the spec PR, then label the issue `spec-approved`. After a reviewer
-   approves the `agent-approval` environment, the Dev Agent implements it.
-5. The Review Agent comments on the PR. **You** approve and merge.
+"Use this template" copies the files, but **not** secrets, variables, labels,
+environments or rulesets. Each level below works on its own.
 
-Agents start in **staged mode**: they preview what they would do and write
-nothing until you remove `staged: true`.
+### Level 1: CI only (no configuration)
+
+CI, the digest and the script tests run as they are. Replace the `TODO` steps
+in `ci.yml`, `deploy.yml` and `perf.yml` with your own commands.
+
+### Level 2: Slack (one secret)
+
+Create a [Slack incoming webhook](https://api.slack.com/messaging/webhooks):
+
+```bash
+gh secret set SLACK_WEBHOOK_URL
+```
+
+To @mention people, add these optional variables. Member IDs start with `U`,
+user group IDs with `S`.
+
+```bash
+gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
+```
+
+```bash
+gh variable set SLACK_REVIEWERS --body "S0456DEF"
+```
+
+```bash
+gh variable set SLACK_APPROVERS --body "U0123ABC"
+```
+
+For a live feed of PR activity, also run these in your Slack channel (GitHub's
+Slack app):
+
+```
+/github signin
+/github subscribe owner/repo pulls reviews comments
+```
+
+### Level 3: agents in preview mode
+
+1. Run the **Setup labels** workflow once (Actions tab).
+2. Install [Spec Kit](https://github.com/github/spec-kit) and commit what it
+   adds. The agents stop without it.
+
+   ```bash
+   specify init --here --ai claude
+   ```
+
+3. Add two secrets: an Anthropic API key, and a fine-grained token with
+   "Copilot Requests: Read" for the Review Agent.
+
+   ```bash
+   gh secret set ANTHROPIC_API_KEY
+   ```
+
+   ```bash
+   gh secret set COPILOT_GITHUB_TOKEN
+   ```
+
+4. Create the `agent-approval` environment (Settings → Environments) and add
+   yourself as a required reviewer.
+5. Open a **Feature request** issue and read the preview in the run summary.
+
+### Level 4: agents that write
+
+Create a GitHub App, uncomment `github-app:` and remove `staged: true` in the
+agent workflows, run `gh aw compile`, and commit the lock files. Add a ruleset
+on `main` requiring your approval. Steps are in [docs/SETUP.md](docs/SETUP.md).
+
+## Using it day to day
+
+| You do | The system does |
+|---|---|
+| Open a Feature request issue | Research Agent drafts a spec or asks questions |
+| Answer, then re-add `needs-spec` | Research Agent tries again |
+| Merge the spec PR, add `spec-approved`, approve the run | Dev Agent opens a draft PR |
+| Mark the PR ready for review | CodeRabbit (if installed) reviews it and reviewers are pinged |
+| Approve and merge | Deploy runs and Slack is updated |
 
 ## The full picture: issue to merge
 
@@ -142,18 +208,23 @@ uses a different model from the one that wrote the code. See
 ## Slack notifications
 
 All sources are plain Actions workflows, so no message depends on an agent
-choosing to send it:
+choosing to send it. People are @mentioned only when they need to act.
 
-| Source | Fires on | Carries |
+| When | Message | Mentions |
 |---|---|---|
-| **CI** (`ci.yml`) | Push to `main`, every PR | Pass/fail, test counts, coverage, duration |
-| **Deploy** (`deploy.yml`) | Push to `main` | Environment, commit, URL |
-| **Performance** (`perf.yml`) | Weekly / app-code push / manual | Latency, throughput, bundle size |
-| **Project digest** (`project-digest.yml`) | Weekdays 17:00 UTC | Issue and PR counts by stage |
-| **Agent milestones** (`agent-notify.yml`) | A `spec:` or `feat:` PR opens; a `feat:` PR is reviewed | PR link, author, reviewer, review state |
+| PR opened or ready for review | PR title and link | `SLACK_REVIEWERS` (not for drafts) |
+| Review requested | PR title and link | The requested reviewer |
+| Changes requested | Review link | PR author |
+| CI finishes | Result, tests, coverage | PR author, on failure |
+| `spec-approved` added | Dev Agent waiting for approval | `SLACK_APPROVERS` |
+| `needs-clarification` added | Research Agent has questions | Issue author |
+| Deploy, weekly benchmark | Status and numbers | Nobody |
+| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state | Nobody |
 
-Leave `SLACK_WEBHOOK_URL` unset and notifications are skipped. CodeRabbit can
-also post to Slack through its own dashboard integration.
+A mention falls back to `SLACK_REVIEWERS` when the author is not in the user
+map. Labels and PRs created by agents trigger these alerts only after the
+GitHub App is set up (Level 4). PRs from forks send nothing, because they
+cannot read secrets.
 
 ## Status
 

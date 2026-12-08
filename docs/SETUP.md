@@ -1,5 +1,7 @@
 # Setup checklist for a new project from this template
 
+The short version is in the [README](../README.md#setup-start-small-add-as-you-need-it).
+
 Run through this once, in order, after clicking **Use this template**. Each
 step says which tool it uses, the exact command, and what you should see
 when it worked — if you don't see that, stop and fix it before moving on;
@@ -139,8 +141,7 @@ gh secret set SLACK_WEBHOOK_URL
 - **Approval environment:** Settings → Environments → create `agent-approval`
   and add **required reviewers**. Without reviewers it approves nothing and
   the Dev Agent runs immediately.
-- **Labels:** create `needs-spec`, `needs-clarification`, `spec`,
-  `spec-in-review`, `spec-approved`, `agent-generated`, `in-review`, `blocked`.
+- **Labels:** run the **Setup labels** workflow once.
 - **GitHub App (before leaving staged mode):** PRs opened with the default
   `GITHUB_TOKEN` do not trigger CI, the Review Agent or Slack messages. Create
   an App (Contents, Pull requests, Issues: read and write), install it on this
