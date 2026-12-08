@@ -10,9 +10,9 @@ later steps assume earlier ones actually succeeded.
 | Tool | What it's for | You need an account/install? |
 |---|---|---|
 | [`gh`](https://cli.github.com/) (GitHub CLI) | Repo/secret/project setup, smoke-testing | Install + `gh auth login` |
-| [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension`) | Compiles the agent workflows into runnable Actions | `gh extension install github/gh-aw` |
+| [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension`) | Compiles the agent workflows into runnable Actions | `gh extension install github/gh-aw --pin v1.4.8` |
 | [`specify-cli`](https://github.com/github/spec-kit) (Spec Kit) | Installs the `/speckit.*` commands the agents drive | `uv tool install specify-cli` (needs [`uv`](https://docs.astral.sh/uv/)) |
-| Claude Code (via `claude-code-action` under the hood) | Runs the three agent personas | An `ANTHROPIC_API_KEY` or `CLAUDE_CODE_OAUTH_TOKEN` secret — no local install needed, it runs in Actions |
+| Claude and Copilot (as gh-aw engines) | Run the agent personas, inside Actions | An Anthropic API key (or Workload Identity Federation) and a Copilot subscription. A Claude subscription OAuth token does **not** work with gh-aw |
 | Slack incoming webhook | Where CI/deploy/perf/digest/agent notifications land | A Slack workspace you can add an app to |
 | GitHub Projects (v2) | The pipeline's state machine / board | Nothing to install — a few clicks on github.com |
 | [CodeRabbit](https://coderabbit.ai) (optional) | General-purpose automated code review on every PR, complementing the Review Agent — see [CODE_REVIEW.md](CODE_REVIEW.md) | Install the GitHub App at coderabbit.ai (your GitHub login, an OAuth-style grant only you can authorize) |
@@ -53,14 +53,22 @@ real commands so the workflows in step 8 have something to report on.
 ## 3. Install and compile the agentic workflows
 
 ```bash
-gh extension install github/gh-aw
+gh extension install github/gh-aw --pin v1.4.8
+```
+
+```bash
+gh aw init
+```
+
+```bash
 gh aw compile
 ```
 
-**Expect:** `.github/workflows/agent-*.lock.yml` files appear (gitignored —
-recompile with `gh aw compile` after editing any `agent-*.md`, never
-hand-edit the lock files). This is the actual Actions workflow GitHub runs;
-the `.md` files are only the source.
+**Expect:** a `.lock.yml` next to each `agent-*.md`. **Commit both.** The lock
+file is what Actions runs; never edit it by hand. If you cannot run the
+extension locally, open a PR: `gh-aw-compile.yml` compiles on a runner and
+uploads the lock files as an artifact to commit. That check stays red until
+the committed lock files match.
 
 ## 4. Install Spec Kit and establish the constitution
 
@@ -107,25 +115,39 @@ exactly what gets posted and when.
 
 **Expect:** a URL shaped like `https://hooks.slack.com/services/…`.
 
-## 6. Set repo secrets
+## 6. Set secrets, the approval environment and the GitHub App
 
-Every key this template uses — what it's for, and whether you need it
-locally at all — is listed in [`.env.example`](../.env.example). None of
-these are read from a `.env` file at workflow runtime; GitHub Actions only
-sees repo secrets, set like this:
+Every key is listed in [`.env.example`](../.env.example). Workflows read repo
+secrets, not `.env`.
 
 ```bash
-gh secret set ANTHROPIC_API_KEY          # or CLAUDE_CODE_OAUTH_TOKEN
-gh secret set SLACK_WEBHOOK_URL          # the URL from step 5
+gh secret set ANTHROPIC_API_KEY
 ```
 
-**Expect:** `gh secret list` shows both. Every workflow that posts to Slack
-checks `secrets.SLACK_WEBHOOK_URL != ''` first and silently skips the
-notification if it's unset — so you can defer step 5/6 and everything else
-still runs, just without Slack messages. If you also need these values
-locally (running the app itself, testing a workflow with `act`), copy
-`.env.example` to `.env` and fill it in there — `.env` is already
-gitignored, never commit it.
+```bash
+gh secret set COPILOT_GITHUB_TOKEN
+```
+
+```bash
+gh secret set SLACK_WEBHOOK_URL
+```
+
+- **Keyless Claude (preferred for teams):** configure Anthropic Workload
+  Identity Federation and use the commented `engine.auth` block in
+  `agent-research.md`. For the Research and Dev agents, set it on the
+  threat-detection engine as well.
+- **Approval environment:** Settings → Environments → create `agent-approval`
+  and add **required reviewers**. Without reviewers it approves nothing and
+  the Dev Agent runs immediately.
+- **Labels:** create `needs-spec`, `needs-clarification`, `spec`,
+  `spec-in-review`, `spec-approved`, `agent-generated`, `in-review`, `blocked`.
+- **GitHub App (before leaving staged mode):** PRs opened with the default
+  `GITHUB_TOKEN` do not trigger CI, the Review Agent or Slack messages. Create
+  an App (Contents, Pull requests, Issues: read and write), install it on this
+  repo, set the variable `AGENT_APP_CLIENT_ID` and secret
+  `AGENT_APP_PRIVATE_KEY`, uncomment `github-app:` in the Research and Dev
+  workflows and `bots:` in the Review workflow, then recompile.
+- Turn on secret scanning with push protection, and rotate keys every 90 days.
 
 ## 7. Create the GitHub Project
 
@@ -154,52 +176,21 @@ within a minute or two of it opening.
 
 ## 9. Set branch protection (recommended)
 
-Require the `test` job from `ci.yml` to pass before merge, and decide
-whether the Review Agent is allowed to merge directly (see
-[AGENTS.md](AGENTS.md#human-checkpoints)) or should only approve. If you
-flipped `.coderabbit.yaml`'s `request_changes_workflow` to `true` (see
-[CODE_REVIEW.md](CODE_REVIEW.md#why-coderabbit-doesnt-auto-approve-here)),
-add CodeRabbit's check as required too.
+Add a ruleset on `main`: require a pull request with one human approval and the
+`test` check from `ci.yml`. Agents never approve or merge.
 
-**Expect:** the `test` status check listed as required in
-Settings → Branches.
+## 10. Smoke-test the pipeline (staged)
 
-## 10. Smoke-test the pipeline
-
-1. Open an issue using the **Feature request** template (auto-labeled
-   `needs-spec`) — this is how a feature/ticket gets raised in the first
-   place; see [AGENTS.md](AGENTS.md#raising-issues) for the second,
-   spec-kit-native way to raise issues once a spec exists.
-2. Manually dispatch `agent-research.md` (Actions tab → Research Agent →
-   Run workflow) rather than waiting for the schedule, pointing it at that
-   issue number.
-3. **Expect:** it ran `/speckit.specify` → `/speckit.clarify` →
-   `/speckit.plan` → `/speckit.tasks`, opened a `specs/001-.../` PR labeled
-   `spec`, and commented on the issue. That PR opening is what triggers
-   `agent-notify.yml` — if step 5/6 are done, a "Spec drafted" Slack message
-   lands in your channel within a few seconds, independent of the research
-   agent run itself (see [WORKFLOWS.md](WORKFLOWS.md#why-agent-milestones-arent-emitted-by-the-agent)
-   for why it's wired this way).
-4. Label the issue `spec-approved`, dispatch `agent-dev.md`.
-   **Expect:** it ran `/speckit.analyze` → `/speckit.implement` and opened
-   an implementation PR labeled `agent-generated`, which triggers
-   `agent-notify.yml`'s "Implementation PR opened" message.
-5. **Expect:** `agent-review.md` fires automatically on that PR (it's
-   PR-event triggered, no manual dispatch needed) and leaves a review.
-   The review being submitted (whether approved or changes-requested)
-   triggers `agent-notify.yml`'s "PR approved" / "Changes requested"
-   message.
-6. Push a commit to `main` (or open the PR against it).
-   **Expect:** `ci.yml` runs and posts a CI status message with real test
-   counts once you've filled in step 2's TODOs.
-7. Manually dispatch `perf.yml` and `project-digest.yml` once each.
-   **Expect:** a benchmark message and a pipeline-snapshot digest message,
-   respectively — confirms both are wired before you rely on their
-   schedules.
-
-If any step fails, check the workflow's Actions log first — gh-aw runs are
-read-only by default, so a missing safe-output declaration is the most
-common cause of "the agent said it did X but nothing changed."
+1. Open a **Feature request** issue (labeled `needs-spec` automatically).
+   **Expect:** the Research Agent runs and shows previews in the run summary;
+   nothing is written while `staged: true`.
+2. Check the run with `gh aw logs` and `gh aw audit <run-id>`.
+3. When the previews look right, set up the GitHub App (step 6), remove
+   `staged: true` from one workflow at a time, recompile and commit.
+4. Re-add `needs-spec`. **Expect:** a draft `spec:` PR and a Slack message.
+5. Merge it, label the issue `spec-approved`, approve the `agent-approval`
+   deployment. **Expect:** a draft `feat:` PR, CI, and a review comment.
+6. Dispatch `perf.yml` and `project-digest.yml` once to check Slack.
 
 ## Not included, by design
 

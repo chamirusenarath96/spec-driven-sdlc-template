@@ -1,72 +1,64 @@
 ---
-# GitHub Agentic Workflow — Dev Agent
-# Compile with `gh aw compile` to produce agent-dev.lock.yml before this runs.
+# Dev Agent. After editing: `gh aw compile`, commit this file AND
+# agent-dev.lock.yml. Never edit the lock file by hand.
 on:
-  issues:
-    types: [labeled]
-  schedule:
-    - cron: "0 15 * * 1-5"
-  workflow_dispatch:
-    inputs:
-      spec_dir:
-        description: "specs/NNN-slug directory to implement"
-        required: true
-
-if: github.event.label.name == 'spec-approved' || github.event_name != 'issues'
+  label_command:
+    name: spec-approved   # add only after the spec PR is merged
+    events: [issues]
+  roles: [admin, maintainer]
+  manual-approval: agent-approval   # environment must have required reviewers
 
 permissions:
   contents: read
   issues: read
   pull-requests: read
 
-engine: claude
+engine: claude            # keyless option: see agent-research.md
+
+tools:
+  edit:
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "npm ci", "npm test:*", "npm run:*"]
+
+network:
+  allowed: [defaults, node]   # swap `node` for your stack's ecosystem
+
+max-ai-credits: 800
+max-daily-ai-credits: 2000
+timeout-minutes: 45
 
 safe-outputs:
+  staged: true            # preview only. Remove once the previews look right.
+  threat-detection:
+    engine: claude
+  # github-app:
+  #   client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+  #   private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
   create-pull-request:
+    draft: true
     title-prefix: "feat: "
     labels: [agent-generated]
-  add-comment: {}
-  update-issue:
-    target: "triggering"
-
-timeout_minutes: 45
+    # Exclusive allowlist: adjust to your project layout.
+    allowed-files: ["src/**", "tests/**", "specs/**"]
+  add-comment:
+    max: 1
+  add-labels:
+    allowed: [in-review, blocked]
+    max: 1
 ---
 
 # Dev Agent
 
-You are running as the **dev-agent** persona defined in
-`.claude/agents/dev-agent.md` — follow it exactly.
+Follow the persona in `.claude/agents/dev-agent.md`.
 
-## Trigger context
+Target issue: #${{ github.event.issue.number || github.event.inputs.item_number }}.
 
-- If triggered by label `spec-approved`, find the spec directory linked from
-  the issue (the PR that introduced `specs/NNN-slug/` references this issue
-  number).
-- If triggered on a schedule, list issues labeled `spec-approved` that don't
-  yet have an open implementation PR, and process **at most 1** per run —
-  implementation is the most token-expensive step in this pipeline.
-- If triggered manually, use the `spec_dir` input directly.
+1. **Blockers first.** If the issue is blocked by another issue that is still
+   open, comment which one, add the label `blocked`, and stop.
+2. Find the merged `specs/NNN-slug/` directory for this issue. If it is not on
+   the default branch, comment that the spec PR must be merged first and stop.
+3. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
+4. Run `/speckit.implement`, then the tests and linter.
+5. Open one pull request with `Closes #<issue>` and a link to the spec, and add
+   the label `in-review`. If tests could not run, say so in the description.
 
-## Task
-
-Follow `.claude/agents/dev-agent.md` exactly — in short:
-
-1. Check out the spec's feature branch and read `spec.md`, `plan.md`,
-   `data-model.md` (if present), `contracts/` (if present), and `tasks.md`.
-2. Run `/speckit.analyze` first — stop and comment on the issue if it
-   surfaces a real gap rather than pushing through it.
-3. Run `/speckit.implement` to build the feature and its tests.
-4. Run the full test suite and linter locally before opening a PR.
-5. Open a PR linking the issue (`Closes #<issue>`) and the spec directory.
-6. Update the issue: remove `spec-approved`, add `in-review`.
-
-If `.claude/commands/speckit.implement.md` is missing, stop and comment that
-Spec Kit isn't installed rather than implementing freehand. If the test
-suite or linter cannot be run in this environment (missing tooling), say so
-explicitly in the PR description rather than claiming tests passed.
-
-Slack notifications for this workflow are handled entirely outside this
-agent — `.github/workflows/agent-notify.yml` watches for a PR labeled
-`agent-generated` opening and posts to Slack deterministically. You don't
-need to compose or trigger anything Slack-related yourself.
-
+You cannot write to GitHub directly; use safe outputs.

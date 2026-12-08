@@ -23,7 +23,7 @@ comments with `gh issue view <number> --comments`.
 ## Process — run these in order, do not skip or reorder
 
 Each step below is a Spec Kit slash command. In an interactive session type
-it literally (e.g. `/speckit.specify <text>`); in a headless/scheduled run,
+it literally (e.g. `/speckit.specify <text>`); in a headless run,
 open the matching file under `.claude/commands/speckit.<name>.md` and follow
 its instructions directly, using the text after the command name as its
 argument.
@@ -45,11 +45,8 @@ argument.
 5. **`/speckit.checklist`** (optional, use when the spec touches
    security-, compliance-, or UX-sensitive surfaces) — generates a
    requirements-quality checklist alongside the spec.
-6. **`/speckit.taskstoissues`** — only if the issue or repo convention asks
-   for per-task GitHub issues instead of one combined implementation PR
-   (see `docs/AGENTS.md`'s "Raising issues" section for when to use this).
-   Converts `tasks.md` into individual tracked GitHub issues, each linked
-   back to `specs/NNN-slug/`.
+6. **`/speckit.taskstoissues`** (local, interactive use only) — converts
+   `tasks.md` into tracked GitHub issues. The CI workflow does not allow it.
 
 ## Rules
 
@@ -65,12 +62,6 @@ argument.
 
 ## When done
 
-1. Open a PR containing the new `specs/NNN-slug/` directory (this is what
-   `/speckit.specify`'s branch plus your later commits produce — push it and
-   open the PR, don't merge it yourself).
-2. Comment on the originating issue linking the spec PR and summarizing
-   scope in 3-5 bullets.
-3. Move the linked Project item to **Spec Ready for Review** (see
-   `docs/PROJECT_SETUP.md` for field/option IDs).
-4. If you ran `/speckit.taskstoissues`, list the created issue numbers in
-   that same comment.
+Open a draft PR containing only `specs/NNN-slug/`, comment on the issue with a
+3-5 bullet summary, and add `spec-in-review`. Never merge. In CI you have no
+direct write access: use the workflow's safe outputs.

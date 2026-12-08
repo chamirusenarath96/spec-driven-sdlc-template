@@ -34,12 +34,14 @@ jobs:
   spec-drafted:
     if: >-
       github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'spec')
+      startsWith(github.event.pull_request.title, 'spec: ')
     runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Notify Slack
-        if: secrets.SLACK_WEBHOOK_URL != ''
+        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -57,12 +59,14 @@ jobs:
   implementation-opened:
     if: >-
       github.event_name == 'pull_request' &&
-      contains(github.event.pull_request.labels.*.name, 'agent-generated')
+      startsWith(github.event.pull_request.title, 'feat: ')
     runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Notify Slack
-        if: secrets.SLACK_WEBHOOK_URL != ''
+        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -80,18 +84,20 @@ jobs:
   review-submitted:
     if: >-
       github.event_name == 'pull_request_review' &&
-      contains(github.event.pull_request.labels.*.name, 'agent-generated') &&
-      (github.event.review.state == 'approved' || github.event.review.state == 'changes_requested')
+      startsWith(github.event.pull_request.title, 'feat: ')
+      && github.event.review.state != 'dismissed'
     runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Notify Slack
-        if: secrets.SLACK_WEBHOOK_URL != ''
+        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          status: ${{ github.event.review.state == 'approved' && 'success' || 'warning' }}
-          title: ${{ github.event.review.state == 'approved' && 'PR approved' || 'Changes requested' }}
+          status: ${{ github.event.review.state == 'approved' && 'success' || github.event.review.state == 'changes_requested' && 'warning' || 'info' }}
+          title: ${{ github.event.review.state == 'approved' && 'PR approved' || github.event.review.state == 'changes_requested' && 'Changes requested' || 'Review comments posted' }}
           summary: "<${{ github.event.pull_request.html_url }}|PR #${{ github.event.pull_request.number }}>: ${{ github.event.pull_request.title }}"
           fields: |
             [

@@ -20,6 +20,8 @@ permissions:
 jobs:
   digest:
     runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,14 +35,11 @@ jobs:
           count_issues() {
             gh issue list --label "$1" --state open --json number --jq 'length'
           }
-          count_prs() {
-            gh pr list --label "$1" --state open --json number --jq 'length'
-          }
 
           needs_spec=$(count_issues needs-spec)
           spec_in_review=$(count_issues spec-in-review)
           spec_approved=$(count_issues spec-approved)
-          changes_requested=$(count_prs changes-requested)
+          needs_clarification=$(count_issues needs-clarification)
           open_prs=$(gh pr list --state open --json number --jq 'length')
 
           # PRs merged in the last 24h (gh pr list doesn't filter by
@@ -53,13 +52,13 @@ jobs:
             echo "needs_spec=$needs_spec"
             echo "spec_in_review=$spec_in_review"
             echo "spec_approved=$spec_approved"
-            echo "changes_requested=$changes_requested"
+            echo "needs_clarification=$needs_clarification"
             echo "open_prs=$open_prs"
             echo "merged_recently=$merged_recently"
           } >> "$GITHUB_OUTPUT"
 
       - name: Notify Slack
-        if: secrets.SLACK_WEBHOOK_URL != ''
+        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -71,7 +70,7 @@ jobs:
               {"label": "Awaiting spec", "value": "${{ steps.stats.outputs.needs_spec }} issue(s)"},
               {"label": "Spec in review", "value": "${{ steps.stats.outputs.spec_in_review }} issue(s)"},
               {"label": "Approved for dev", "value": "${{ steps.stats.outputs.spec_approved }} issue(s)"},
-              {"label": "Changes requested", "value": "${{ steps.stats.outputs.changes_requested }} PR(s)"},
+              {"label": "Needs clarification", "value": "${{ steps.stats.outputs.needs_clarification }} issue(s)"},
               {"label": "Open PRs", "value": "${{ steps.stats.outputs.open_prs }}"},
               {"label": "Merged (last 24h)", "value": "${{ steps.stats.outputs.merged_recently }}"}
             ]

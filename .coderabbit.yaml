@@ -7,11 +7,11 @@
 #
 #   - CodeRabbit: general code quality/security review, inline comments,
 #     runs the moment a PR opens, no knowledge of this repo's specs.
-#   - Review Agent: gates merge against the linked spec's acceptance
-#     criteria (specs/NNN-slug/spec.md) and moves the GitHub Project item.
+#   - Review Agent: comments on how the PR meets the linked spec
+#     (specs/NNN-slug/spec.md). Neither one approves or merges.
 #
 # CodeRabbit does NOT auto-approve here (request_changes_workflow: false)
-# — the Review Agent remains the actual merge gate. See
+# — a human approves and merges. See
 # docs/CODE_REVIEW.md for the full setup (installing the GitHub App and
 # connecting Slack both happen in CodeRabbit's own dashboard, not here).
 

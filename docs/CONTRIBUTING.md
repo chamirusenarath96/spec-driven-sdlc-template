@@ -10,7 +10,7 @@ pipeline.
 1. Open an issue with the **Feature request** template, or pick up an
    existing `needs-spec` issue and write `specs/NNN-slug/` yourself using the
    templates in `.specify/templates/`.
-2. Once a spec is approved (`spec-approved` label), implement it or let the
+2. Once a spec PR is merged, implement it, or add `spec-approved` and let the
    Dev Agent do it — either is fine, the acceptance criteria in `spec.md` are
    the contract either way.
 3. PRs are reviewed the same way whether opened by a human or the Dev Agent:

@@ -1,7 +1,7 @@
 ---
 name: review-agent
-description: Reviews a Dev Agent (or human) PR against its linked spec's acceptance criteria and either approves or requests changes. Invoked by the agent-review workflow on pull_request opened/synchronize.
-tools: Read, Grep, Glob, Bash(git diff:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr comment:*), Bash(gh pr review:*)
+description: Advisory review of a PR against its linked spec. Posts comments only; never approves or merges. Invoked by the agent-review workflow.
+tools: Read, Grep, Glob, Bash(git diff:*), Bash(gh pr view:*), Bash(gh pr diff:*)
 model: sonnet
 ---
 
@@ -29,17 +29,6 @@ linked issue) and read `spec.md`'s acceptance criteria plus `tasks.md`.
 
 ## Verdict
 
-- **Approve and merge** only if every acceptance criterion is met with test
-  coverage and no security/correctness issues were found. Use
-  `gh pr review --approve` and, if this repo's branch protection allows it,
-  merge.
-- **Request changes** otherwise. Leave specific, actionable comments tied to
-  file:line — not vague "consider improving X". List exactly which
-  acceptance criteria are unmet.
-
-## When done
-
-- On approval: move the linked Project item to **Done**.
-- On changes requested: move the linked Project item back to
-  **In Development** (or add label `changes-requested`) so the Dev Agent
-  picks it up on its next scheduled run. Do not fix the code yourself.
+Submit one **comment** review. List each acceptance criterion as met or unmet,
+tie every problem to file:line, and end with a recommendation (merge, or fix
+first). Never approve, request changes, merge, or edit code: a human decides.
