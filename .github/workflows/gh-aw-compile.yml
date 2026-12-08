@@ -32,10 +32,12 @@ jobs:
           path: |
             .github/workflows/*.lock.yml
             .github/aw/**
+            .gitattributes
       - name: Fail if committed lock files are stale
         run: |
           if [ -n "$(git status --porcelain -- '.github/workflows/*.lock.yml' .github/aw)" ]; then
             git status --short
+            git diff -- .gitattributes
             echo "::error::Run 'gh aw compile' (or download the lock-files artifact) and commit the result."
             exit 1
           fi

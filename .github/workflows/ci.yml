@@ -19,11 +19,14 @@ jobs:
 
       # --- Replace this block with your stack's real setup/install/test ---
       - name: Set up toolchain
-        run: echo "TODO: set up language runtime (node/python/go/...)"
+        run: |
+          echo "TODO: set up language runtime (node/python/go/...)"
       - name: Install dependencies
-        run: echo "TODO: install dependencies"
+        run: |
+          echo "TODO: install dependencies"
       - name: Lint
-        run: echo "TODO: run linter"
+        run: |
+          echo "TODO: run linter"
 
       - name: Test
         id: test
