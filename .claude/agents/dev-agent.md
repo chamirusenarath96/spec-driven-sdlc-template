@@ -16,8 +16,7 @@ Agent.
 
 ## Input
 
-A path to `specs/NNN-slug/` on its feature branch (created by
-`/speckit.specify` in the Research Agent's run). Check out that branch.
+A `specs/NNN-slug/` directory that has been merged to the default branch.
 
 ## Process — run in order
 
@@ -52,10 +51,6 @@ A path to `specs/NNN-slug/` on its feature branch (created by
 
 ## When done
 
-1. Open a PR that:
-   - Links the originating issue (`Closes #<issue>`).
-   - Links the spec directory.
-   - Includes test output / coverage delta as a comment or CI artifact.
-2. Move the linked Project item to **In Review**.
-3. Post a summary of what was implemented, what was skipped/deviated and why,
-   and remaining open questions from `research.md` (if any are still open).
+Open a draft PR that links the issue (`Closes #<issue>`) and the spec, stating
+what was implemented, any deviation and why, and the test results. Add
+`in-review`. In CI you have no direct write access: use safe outputs.

@@ -2,7 +2,7 @@ name: Slack Notify
 description: >
   Posts a structured Block Kit summary message to the project's Slack
   channel via an incoming webhook. Used by ci.yml, deploy.yml, perf.yml,
-  project-digest.yml, and the agent workflows' slack-notify safe-output job,
+  project-digest.yml, and agent-notify.yml,
   so every notification in this repo looks and behaves the same way.
 
 inputs:
@@ -32,18 +32,29 @@ inputs:
     description: Button text when `link` is set.
     required: false
     default: View details
+  details:
+    description: Extra mrkdwn block, NOT escaped. Only pass text your own script has escaped.
+    required: false
+    default: ""
+  mention:
+    description: Space-separated GitHub logins (or team:slug, or Slack IDs) to ping.
+    required: false
+    default: ""
+  mention-fallback:
+    description: Used when nothing in `mention` maps to a Slack ID.
+    required: false
+    default: ""
+  user-map:
+    description: 'JSON of GitHub login to Slack ID. Pass vars.SLACK_USER_MAP.'
+    required: false
+    default: ""
 
 runs:
   using: composite
   steps:
-    - name: Build Slack Block Kit payload
+    - name: Build Slack payload
       shell: bash
-      # Every input is passed via `env:`, not interpolated into the script
-      # body — several of these (title/summary in particular) can carry
-      # attacker-controlled text (e.g. a PR title from ci.yml). Splicing
-      # `${{ inputs.* }}` directly into a `run:` script instead of through
-      # `env:` is a known GitHub Actions script-injection vector; don't
-      # reintroduce that if you touch this step.
+      # Inputs go through `env:`, never into the script body (script injection).
       env:
         NOTIFY_STATUS: ${{ inputs.status }}
         NOTIFY_TITLE: ${{ inputs.title }}
@@ -51,47 +62,11 @@ runs:
         NOTIFY_FIELDS_JSON: ${{ inputs.fields }}
         NOTIFY_LINK: ${{ inputs.link }}
         NOTIFY_LINK_TEXT: ${{ inputs.link-text }}
-      run: |
-        set -euo pipefail
-
-        case "$NOTIFY_STATUS" in
-          success) emoji=":white_check_mark:" ;;
-          failure) emoji=":x:" ;;
-          warning) emoji=":warning:" ;;
-          *)       emoji=":information_source:" ;;
-        esac
-
-        fields_block=$(jq -c '
-          [.[] | "*\(.label)*\n\(.value)"] as $texts
-          | if ($texts | length) > 0
-            then [{type: "section", fields: [$texts[] | {type: "mrkdwn", text: .}]}]
-            else []
-            end
-        ' <<< "$NOTIFY_FIELDS_JSON")
-
-        link_block="[]"
-        if [ -n "$NOTIFY_LINK" ]; then
-          link_block=$(jq -n \
-            --arg url "$NOTIFY_LINK" \
-            --arg text "$NOTIFY_LINK_TEXT" \
-            '[{type: "actions", elements: [{type: "button", text: {type: "plain_text", text: $text}, url: $url}]}]')
-        fi
-
-        jq -n \
-          --arg emoji "$emoji" \
-          --arg title "$NOTIFY_TITLE" \
-          --arg summary "$NOTIFY_SUMMARY" \
-          --argjson fields "$fields_block" \
-          --argjson link_block "$link_block" \
-          '{
-            blocks: (
-              [{type: "section", text: {type: "mrkdwn", text: "\($emoji) *\($title)*\n\($summary)"}}]
-              + $fields
-              + $link_block
-            )
-          }' > "$RUNNER_TEMP/slack-payload.json"
-
-        cat "$RUNNER_TEMP/slack-payload.json"
+        NOTIFY_DETAILS: ${{ inputs.details }}
+        NOTIFY_MENTION: ${{ inputs.mention }}
+        NOTIFY_MENTION_FALLBACK: ${{ inputs.mention-fallback }}
+        NOTIFY_USER_MAP: ${{ inputs.user-map }}
+      run: bash "$GITHUB_ACTION_PATH/../../scripts/slack-payload.sh" | tee "$RUNNER_TEMP/slack-payload.json"
 
     - name: Post to Slack
       uses: slackapi/slack-github-action@v2.0.0

@@ -13,16 +13,9 @@ pipeline, and they answer different questions ("what should we build" vs.
    — auto-labeled `needs-spec`. This is a *raw* ask: a paragraph of what's
    needed and why, nothing more. It's the entry point for anything that
    doesn't have a spec yet.
-2. **Spec Kit fans a scoped spec out into per-task issues.** Once the
-   Research Agent has run `/speckit.tasks` and produced `specs/NNN-slug/tasks.md`,
-   running `/speckit.taskstoissues` converts each task into its own tracked
-   GitHub issue, linked back to the spec. Use this when a feature is large
-   enough that you want individual tasks reviewed, assigned, or scheduled
-   independently rather than landing as one Dev Agent PR — e.g. a spec with
-   8 tasks where 3 are genuinely independent workstreams. For a typical
-   small feature, skip it; one implementation PR covering all of `tasks.md`
-   is simpler. The Research Agent persona (`.claude/agents/research-agent.md`)
-   treats this as optional for exactly that reason.
+2. **Spec Kit fans a scoped spec out into per-task issues.** In a local
+   session, `/speckit.taskstoissues` turns each task in `tasks.md` into its own
+   issue. The CI agents do not do this.
 
 Either way, the issue is what carries state through the pipeline via labels
 and its linked Project item — there's no second source of truth to keep in
@@ -34,44 +27,32 @@ sync.
 [Backlog]
    │ label: needs-spec
    ▼
-[Spec In Progress]  ── Research Agent runs /speckit.specify → /speckit.clarify
-   │                    → /speckit.plan → /speckit.tasks (→ optionally
-   │                    /speckit.taskstoissues) ──► opens PR: specs/NNN-slug/
-   │ PR opened
+[Spec In Progress]  ── Research Agent; if unclear: comment + needs-clarification,
+   │                    human answers and re-adds needs-spec
    ▼
-[Spec Ready for Review]   ── human (or delegated agent) reviews spec PR
-   │ spec PR merged + label: spec-approved
+[Spec Ready for Review]   ── draft spec PR; human reviews and merges
+   │ label: spec-approved + approve agent-approval
    ▼
-[Approved for Dev]  ── Dev Agent runs /speckit.analyze → /speckit.implement
-   │                    ──► opens PR: implementation
-   │ PR opened
+[Approved for Dev]  ── Dev Agent (stops if blocked or spec not merged)
    ▼
-[In Review]                ── Review Agent runs
-   │
-   ├─ approve ──► [Done]
-   │
-   └─ request changes ──► [In Development] + label: changes-requested
-                            (Dev Agent picks up on next scheduled run)
+[In Review]         ── draft PR; Review Agent comments; human approves and merges
+   ▼
+[Done]
 ```
 
-These are the custom **Status** field options to create on your GitHub
-Project — see [PROJECT_SETUP.md](PROJECT_SETUP.md) for exact setup steps.
-The `/speckit.*` commands are real [Spec Kit](https://github.com/github/spec-kit)
-slash commands — see [docs/SETUP.md](SETUP.md#4-install-spec-kit-and-establish-the-constitution)
-for installing them and [README.md](../README.md#the-full-picture-issue-to-merge)
-for the swimlane view of who calls what, when.
+Agents do not move Project items. Use the Project's built-in workflows or move
+them by hand. See [PROJECT_SETUP.md](PROJECT_SETUP.md).
 
 ## Labels used
 
 | Label | Meaning | Set by |
 |---|---|---|
-| `needs-spec` | Issue needs a spec drafted | Human (default on the feature-request issue template) |
-| `spec` | PR adds/modifies a `specs/` directory | Research Agent |
-| `spec-in-review` | Spec PR open, awaiting approval | Research Agent |
-| `spec-approved` | Spec approved, ready for implementation | Human |
-| `agent-generated` | PR was opened by the Dev Agent | Dev Agent |
-| `in-review` | Implementation PR open | Dev Agent |
-| `changes-requested` | Review Agent requested changes | Review Agent |
+| `needs-spec` | Command: draft a spec (removed on start) | Human |
+| `needs-clarification` | Questions are waiting for answers | Research Agent |
+| `spec` / `spec-in-review` | Spec PR open | Research Agent |
+| `spec-approved` | Command: implement (removed on start) | Human |
+| `agent-generated` / `in-review` | Implementation PR open | Dev Agent |
+| `blocked` | Waiting on another issue | Dev Agent |
 
 ## Agent personas
 
@@ -86,26 +67,18 @@ Each is invoked by the matching workflow in `.github/workflows/agent-*.md`
 
 [CodeRabbit](https://coderabbit.ai) also reviews every PR (see
 [CODE_REVIEW.md](CODE_REVIEW.md)), but it's not part of this state machine —
-it's a general-purpose reviewer that leaves comments, not a gate. The Review
-Agent's `pr-review-decision` remains the only thing that moves a Project
-item to **Done**.
+it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-This pipeline is agent-run, not agent-only. Two points are deliberately left
-to a human by default:
-
-1. **Approving a spec** (`spec-approved` label) — the Research Agent drafts,
-   it does not self-approve. You can delegate this to an agent later once
-   you trust the spec quality, but it's not wired that way out of the box.
-2. **Merging** — the Review Agent approves and can merge if branch protection
-   allows it; if you'd rather keep merge as a manual click, remove merge
-   permission from `agent-review.md`'s safe-outputs and just let it approve.
+1. **Approving a spec:** merge the spec PR and add `spec-approved`.
+2. **Starting implementation:** approve the `agent-approval` environment.
+3. **Merging:** always a human. The Review Agent only comments.
 
 ## Escalation
 
 If an agent can't proceed (ambiguous spec, failing tests it can't fix,
 conflicting instructions), it must stop and comment on the issue/PR rather
 than guessing — this is a hard rule in all three persona files. Treat a
-stalled item with no progress after 2 scheduled runs as a signal to look at
+stalled item as a signal to look at
 it yourself.

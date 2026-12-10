@@ -44,8 +44,8 @@ field driving the state machine in [AGENTS.md](AGENTS.md).
 
    (Use `user(login: ...)` instead of `organization` if this is a personal
    project.) Store the resulting Project ID, Status field ID, and each
-   option's ID as repo variables or reference them directly in the
-   `agent-*.md` workflow instructions — this template doesn't hardcode them
+   option's ID as repo variables or reference them in your own
+   automation — this template doesn't hardcode them
    since they're generated per-project.
 
 5. Link the Project to the repo if it isn't already (Project → **Settings**
@@ -53,11 +53,5 @@ field driving the state machine in [AGENTS.md](AGENTS.md).
 
 ## Automating status transitions
 
-`gh-aw`'s safe-outputs don't include a first-class "move Project item"
-action as of this template's creation — the `agent-review.md` workflow's
-`pr-review-decision` custom safe-output job is where you implement the
-`updateProjectV2ItemFieldValue` mutation using the IDs from step 4. The
-research/dev agent workflows can do the same via a `gh api graphql` call in
-their safe-output job, or simply leave item movement to the built-in
-"auto-add + status by event" Project workflows from step 3 if that level of
-automation is enough for you.
+The agents have no Project access. Use the Project's built-in workflows from
+step 3 (auto-add, status on merge or close) or move items by hand.
