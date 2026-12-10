@@ -2,7 +2,7 @@ name: Slack Notify
 description: >
   Posts a structured Block Kit summary message to the project's Slack
   channel via an incoming webhook. Used by ci.yml, deploy.yml, perf.yml,
-  project-digest.yml, and the agent workflows' slack-notify safe-output job,
+  project-digest.yml, and agent-notify.yml,
   so every notification in this repo looks and behaves the same way.
 
 inputs:

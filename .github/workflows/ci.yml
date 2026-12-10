@@ -19,11 +19,14 @@ jobs:
 
       # --- Replace this block with your stack's real setup/install/test ---
       - name: Set up toolchain
-        run: echo "TODO: set up language runtime (node/python/go/...)"
+        run: |
+          echo "TODO: set up language runtime (node/python/go/...)"
       - name: Install dependencies
-        run: echo "TODO: install dependencies"
+        run: |
+          echo "TODO: install dependencies"
       - name: Lint
-        run: echo "TODO: run linter"
+        run: |
+          echo "TODO: run linter"
 
       - name: Test
         id: test
@@ -60,10 +63,12 @@ jobs:
     needs: test
     if: always()
     runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Notify Slack
-        if: secrets.SLACK_WEBHOOK_URL != ''
+        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
