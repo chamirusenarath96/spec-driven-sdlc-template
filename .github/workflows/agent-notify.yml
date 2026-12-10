@@ -1,40 +1,23 @@
-name: Agent Activity Notify
+name: PR and agent alerts
 
-# Deterministic Slack notifications for agent-pipeline milestones. This is
-# deliberately a PLAIN GitHub Actions workflow, not one of the gh-aw
-# agent-*.md workflows, and it does not run as part of them.
-#
-# Why: agent-research.md/agent-dev.md/agent-review.md run read-only and can
-# only write through declared safe-outputs. An earlier version of this
-# template had them emit a `slack-notify` custom safe-output themselves —
-# but that made the notification (whether it fires at all, and what it
-# says) depend on the agent's own run completing and correctly narrating
-# what it did. If a run errored, timed out, or just skipped the
-# instruction, there'd be silence instead of a message; if it ran, the
-# Slack content was the agent's self-report rather than a verified fact.
-#
-# This workflow instead watches the actual GitHub side effects the agents
-# (or a human doing the same steps by hand) produce — a PR with a specific
-# label opening, a review being submitted — and reads real event data
-# (title, author, review state) to build the message. It fires the same way
-# whether a human or an agent did the work, same as ci.yml/deploy.yml don't
-# care who pushed the commit.
+# Plain Actions, no agent involved. Mentions people only when they must act.
+# Optional repo variables: SLACK_USER_MAP, SLACK_REVIEWERS, SLACK_APPROVERS.
+# Agent-created PRs and labels only trigger this once the GitHub App is set up.
 
 on:
   pull_request:
-    types: [opened]
+    types: [opened, ready_for_review, review_requested]
   pull_request_review:
     types: [submitted]
+  issues:
+    types: [labeled]
 
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
-  spec-drafted:
-    if: >-
-      github.event_name == 'pull_request' &&
-      startsWith(github.event.pull_request.title, 'spec: ')
+  pull-request:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -45,47 +28,17 @@ jobs:
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          status: success
-          title: "Spec drafted"
-          summary: "<${{ github.event.pull_request.html_url }}|PR #${{ github.event.pull_request.number }}>: ${{ github.event.pull_request.title }}"
-          fields: |
-            [
-              {"label": "Opened by", "value": "${{ github.event.pull_request.user.login }}"},
-              {"label": "Branch", "value": "${{ github.event.pull_request.head.ref }}"}
-            ]
-          link: "${{ github.event.pull_request.html_url }}"
-          link-text: "Review spec PR"
+          status: info
+          title: ${{ github.event.action == 'review_requested' && 'Review requested' || github.event.pull_request.draft && 'Draft PR opened' || 'PR ready for review' }}
+          summary: "#${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }} (by ${{ github.event.pull_request.user.login }})"
+          mention: ${{ github.event.action == 'review_requested' && (github.event.requested_reviewer.login || format('team:{0}', github.event.requested_team.slug)) || '' }}
+          mention-fallback: ${{ !github.event.pull_request.draft && vars.SLACK_REVIEWERS || '' }}
+          user-map: ${{ vars.SLACK_USER_MAP }}
+          link: ${{ github.event.pull_request.html_url }}
+          link-text: "Open PR"
 
-  implementation-opened:
-    if: >-
-      github.event_name == 'pull_request' &&
-      startsWith(github.event.pull_request.title, 'feat: ')
-    runs-on: ubuntu-latest
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Notify Slack
-        if: env.SLACK_WEBHOOK_URL != ''
-        uses: ./.github/actions/slack-notify
-        with:
-          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
-          status: success
-          title: "Implementation PR opened"
-          summary: "<${{ github.event.pull_request.html_url }}|PR #${{ github.event.pull_request.number }}>: ${{ github.event.pull_request.title }}"
-          fields: |
-            [
-              {"label": "Opened by", "value": "${{ github.event.pull_request.user.login }}"},
-              {"label": "Branch", "value": "${{ github.event.pull_request.head.ref }}"}
-            ]
-          link: "${{ github.event.pull_request.html_url }}"
-          link-text: "Review implementation PR"
-
-  review-submitted:
-    if: >-
-      github.event_name == 'pull_request_review' &&
-      startsWith(github.event.pull_request.title, 'feat: ')
-      && github.event.review.state != 'dismissed'
+  review:
+    if: github.event_name == 'pull_request_review' && github.event.review.state != 'dismissed'
     runs-on: ubuntu-latest
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
@@ -98,11 +51,32 @@ jobs:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
           status: ${{ github.event.review.state == 'approved' && 'success' || github.event.review.state == 'changes_requested' && 'warning' || 'info' }}
           title: ${{ github.event.review.state == 'approved' && 'PR approved' || github.event.review.state == 'changes_requested' && 'Changes requested' || 'Review comments posted' }}
-          summary: "<${{ github.event.pull_request.html_url }}|PR #${{ github.event.pull_request.number }}>: ${{ github.event.pull_request.title }}"
-          fields: |
-            [
-              {"label": "Reviewer", "value": "${{ github.event.review.user.login }}"},
-              {"label": "Verdict", "value": "${{ github.event.review.state }}"}
-            ]
-          link: "${{ github.event.pull_request.html_url }}"
-          link-text: "View PR"
+          summary: "#${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }} (reviewed by ${{ github.event.review.user.login }})"
+          mention: ${{ github.event.review.state == 'changes_requested' && github.event.pull_request.user.login || '' }}
+          mention-fallback: ${{ github.event.review.state == 'changes_requested' && vars.SLACK_REVIEWERS || '' }}
+          user-map: ${{ vars.SLACK_USER_MAP }}
+          link: ${{ github.event.review.html_url }}
+          link-text: "View review"
+
+  agent-needs-you:
+    if: >-
+      github.event_name == 'issues' &&
+      (github.event.label.name == 'spec-approved' || github.event.label.name == 'needs-clarification')
+    runs-on: ubuntu-latest
+    env:
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Notify Slack
+        if: env.SLACK_WEBHOOK_URL != ''
+        uses: ./.github/actions/slack-notify
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          status: warning
+          title: ${{ github.event.label.name == 'spec-approved' && 'Dev Agent is waiting for approval' || 'Research Agent has questions' }}
+          summary: "#${{ github.event.issue.number }} ${{ github.event.issue.title }}"
+          mention: ${{ github.event.label.name == 'needs-clarification' && github.event.issue.user.login || '' }}
+          mention-fallback: ${{ github.event.label.name == 'spec-approved' && vars.SLACK_APPROVERS || '' }}
+          user-map: ${{ vars.SLACK_USER_MAP }}
+          link: ${{ github.event.label.name == 'spec-approved' && format('{0}/{1}/actions', github.server_url, github.repository) || github.event.issue.html_url }}
+          link-text: ${{ github.event.label.name == 'spec-approved' && 'Review deployment' || 'Answer questions' }}

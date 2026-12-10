@@ -1,0 +1,24 @@
+name: Test workflow scripts
+
+on:
+  pull_request:
+    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/scripts-test.yml", ".github/workflows/project-digest.yml"]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  checks: read
+  statuses: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash .github/scripts/test-slack-payload.sh
+      - name: Dry-run the digest (nothing is posted)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/digest.sh
