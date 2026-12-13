@@ -16,8 +16,6 @@ on:
 jobs:
   benchmark:
     runs-on: ubuntu-latest
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
 
@@ -43,10 +41,12 @@ jobs:
       # -------------------------------------------------
 
       - name: Notify Slack
-        if: always() && env.SLACK_WEBHOOK_URL != ''
+        if: always()
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ vars.SLACK_HOME_CHANNEL }}
           status: ${{ steps.bench.outputs.verdict }}
           title: "Performance benchmark — ${{ github.repository }}"
           summary: "Run on `${{ github.ref_name }}`@`${{ github.sha }}`"

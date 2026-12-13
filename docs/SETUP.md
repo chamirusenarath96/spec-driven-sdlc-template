@@ -15,7 +15,7 @@ later steps assume earlier ones actually succeeded.
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension`) | Compiles the agent workflows into runnable Actions | `gh extension install github/gh-aw --pin v1.4.8` |
 | [`specify-cli`](https://github.com/github/spec-kit) (Spec Kit) | Installs the `/speckit.*` commands the agents drive | `uv tool install specify-cli` (needs [`uv`](https://docs.astral.sh/uv/)) |
 | Claude and Copilot (as gh-aw engines) | Run the agent personas, inside Actions | An Anthropic API key (or Workload Identity Federation) and a Copilot subscription. A Claude subscription OAuth token does **not** work with gh-aw |
-| Slack incoming webhook | Where CI/deploy/perf/digest/agent notifications land | A Slack workspace you can add an app to |
+| Slack app (bot token), or an incoming webhook | Where CI/deploy/perf/digest/agent notifications land; with a bot token, also a channel per spec for the agent's questions | A Slack workspace you can add an app to |
 | GitHub Projects (v2) | The pipeline's state machine / board | Nothing to install — a few clicks on github.com |
 | [CodeRabbit](https://coderabbit.ai) (optional) | General-purpose automated code review on every PR, complementing the Review Agent — see [CODE_REVIEW.md](CODE_REVIEW.md) | Install the GitHub App at coderabbit.ai (your GitHub login, an OAuth-style grant only you can authorize) |
 
@@ -107,15 +107,25 @@ principles. This supersedes the placeholder templates this repo template
 shipped under `.specify/templates/` — Spec Kit's own core templates take
 over from there. See [`.specify/README.md`](../.specify/README.md).
 
-## 5. Create a Slack webhook
+## 5. Connect Slack
 
-In Slack: create (or reuse) a channel for this project, add an
-[Incoming Webhook](https://api.slack.com/messaging/webhooks) app to it, and
-copy the webhook URL. This one webhook feeds every notification this
-template sends — see [WORKFLOWS.md](WORKFLOWS.md#slack-notifications) for
-exactly what gets posted and when.
+**Recommended: a bot token.** Create the Slack app once per workspace (scopes
+and steps in the README,
+[Setting up the Slack app](../README.md#setting-up-the-slack-app)). Reuse it for
+every app made from this template. Then, for this project:
 
-**Expect:** a URL shaped like `https://hooks.slack.com/services/…`.
+1. Create the home channel, for example `#shop`, and run `/invite @Spec Bot` in it.
+2. Copy the channel ID (channel name → **⋮ → Copy ID**).
+3. Pick a short prefix for this app's spec channels, for example `shop`.
+
+**Expect:** an `xoxb-…` token, a `C…` channel ID and a prefix, set in step 6.
+With these, the Research Agent's questions get a channel per spec
+(`#shop-spec-12-…`) once the GitHub App is set up.
+
+**Simplest: an incoming webhook.** Add an
+[Incoming Webhook](https://api.slack.com/messaging/webhooks) to the project
+channel and copy its URL (`https://hooks.slack.com/services/…`). It can only
+post to that one channel, so there are no per-spec channels.
 
 ## 6. Set secrets, the approval environment and the GitHub App
 
@@ -130,10 +140,33 @@ gh secret set ANTHROPIC_API_KEY
 gh secret set COPILOT_GITHUB_TOKEN
 ```
 
+Slack, with a bot token (step 5):
+
+```bash
+gh secret set SLACK_BOT_TOKEN
+```
+
+```bash
+gh variable set SLACK_HOME_CHANNEL --body "C0123HOME"
+```
+
+```bash
+gh variable set SLACK_APP_PREFIX --body "shop"
+```
+
+```bash
+gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
+```
+
+Or with a webhook only:
+
 ```bash
 gh secret set SLACK_WEBHOOK_URL
 ```
 
+- **One Anthropic key per app:** create an Anthropic Console workspace for
+  this project with its own spend limit, and use its key for
+  `ANTHROPIC_API_KEY`, so each app's AI spend is separate.
 - **Keyless Claude (preferred for teams):** configure Anthropic Workload
   Identity Federation and use the commented `engine.auth` block in
   `agent-research.md`. For the Research and Dev agents, set it on the
@@ -189,13 +222,18 @@ Add a ruleset on `main`: require a pull request with one human approval and the
 3. When the previews look right, set up the GitHub App (step 6), remove
    `staged: true` from one workflow at a time, recompile and commit.
 4. Re-add `needs-spec`. **Expect:** a draft `spec:` PR and a Slack message.
+   If you open a deliberately vague issue instead, **expect** a
+   `#<prefix>-spec-<n>-…` channel with one message per question. Answer in the
+   threads, reply `done`, and within ~10 minutes the answers appear on the
+   issue and the Research Agent runs again.
 5. Merge it, label the issue `spec-approved`, approve the `agent-approval`
    deployment. **Expect:** a draft `feat:` PR, CI, and a review comment.
 6. Dispatch `perf.yml` and `project-digest.yml` once to check Slack.
 
 ## Not included, by design
 
-- No Slack channel is created for you — step 5 is manual, once.
+- The Slack app and the home channel are created by hand (step 5). Spec
+  channels are then created and archived by `spec-slack.yml`.
 - No live GitHub Project is created for you (Projects have no
   template-repository equivalent) — step 7 is manual, once, per project.
 - CodeRabbit's GitHub App isn't installed for you — step 8 requires an

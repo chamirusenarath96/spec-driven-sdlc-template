@@ -3,6 +3,10 @@ name: PR and agent alerts
 # Plain Actions, no agent involved. Mentions people only when they must act.
 # Optional repo variables: SLACK_USER_MAP, SLACK_REVIEWERS, SLACK_APPROVERS.
 # Agent-created PRs and labels only trigger this once the GitHub App is set up.
+#
+# With a bot token (SLACK_BOT_TOKEN), alerts about a spec go to that spec's own
+# channel when spec-slack.yml has created one, and to SLACK_HOME_CHANNEL
+# otherwise. With only a webhook, everything goes to the webhook's channel.
 
 on:
   pull_request:
@@ -14,20 +18,28 @@ on:
 
 permissions:
   contents: read
+  issues: read
 
 jobs:
   pull-request:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
+      - name: Pick the channel
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_HOME_CHANNEL: ${{ vars.SLACK_HOME_CHANNEL }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash .github/scripts/spec-slack.sh route >> "$GITHUB_OUTPUT" || echo "channel=$SLACK_HOME_CHANNEL" >> "$GITHUB_OUTPUT"
       - name: Notify Slack
-        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ steps.route.outputs.channel }}
           status: info
           title: ${{ github.event.action == 'review_requested' && 'Review requested' || github.event.pull_request.draft && 'Draft PR opened' || 'PR ready for review' }}
           summary: "#${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }} (by ${{ github.event.pull_request.user.login }})"
@@ -40,15 +52,22 @@ jobs:
   review:
     if: github.event_name == 'pull_request_review' && github.event.review.state != 'dismissed'
     runs-on: ubuntu-latest
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
+      - name: Pick the channel
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_HOME_CHANNEL: ${{ vars.SLACK_HOME_CHANNEL }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash .github/scripts/spec-slack.sh route >> "$GITHUB_OUTPUT" || echo "channel=$SLACK_HOME_CHANNEL" >> "$GITHUB_OUTPUT"
       - name: Notify Slack
-        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ steps.route.outputs.channel }}
           status: ${{ github.event.review.state == 'approved' && 'success' || github.event.review.state == 'changes_requested' && 'warning' || 'info' }}
           title: ${{ github.event.review.state == 'approved' && 'PR approved' || github.event.review.state == 'changes_requested' && 'Changes requested' || 'Review comments posted' }}
           summary: "#${{ github.event.pull_request.number }} ${{ github.event.pull_request.title }} (reviewed by ${{ github.event.review.user.login }})"
@@ -64,14 +83,26 @@ jobs:
       (github.event.label.name == 'spec-approved' || github.event.label.name == 'needs-clarification')
     runs-on: ubuntu-latest
     env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      HAS_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Pick the channel
+        id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_HOME_CHANNEL: ${{ vars.SLACK_HOME_CHANNEL }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: bash .github/scripts/spec-slack.sh route >> "$GITHUB_OUTPUT" || echo "channel=$SLACK_HOME_CHANNEL" >> "$GITHUB_OUTPUT"
       - name: Notify Slack
-        if: env.SLACK_WEBHOOK_URL != ''
+        # With a bot token, spec-slack.yml posts the questions themselves to
+        # the spec's channel, so this generic alert is only for webhook setups.
+        if: github.event.label.name == 'spec-approved' || env.HAS_BOT_TOKEN != 'true'
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ steps.route.outputs.channel }}
           status: warning
           title: ${{ github.event.label.name == 'spec-approved' && 'Dev Agent is waiting for approval' || 'Research Agent has questions' }}
           summary: "#${{ github.event.issue.number }} ${{ github.event.issue.title }}"

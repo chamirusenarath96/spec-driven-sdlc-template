@@ -23,6 +23,13 @@ inputs:
     description: "One-line description of what failed, for the issue body."
     required: false
     default: ""
+  dedupe:
+    description: >-
+      "true" to skip filing when an open issue with the same component label
+      and "[component]" title already exists. Use it for scheduled jobs, so a
+      job that fails every 10 minutes files one issue, not one per run.
+    required: false
+    default: "false"
 
 runs:
   using: "composite"
@@ -35,6 +42,22 @@ runs:
           const priority = ${{ toJSON(inputs.priority) }};
           const urgent = ${{ toJSON(inputs.urgent) }} === 'true';
           const summary = ${{ toJSON(inputs.summary) }};
+          const dedupe = ${{ toJSON(inputs.dedupe) }} === 'true';
+
+          if (dedupe) {
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: `bug,${component}`,
+              per_page: 100,
+            });
+            const existing = open.data.find(i => !i.pull_request && i.title.startsWith(`[${component}]`));
+            if (existing) {
+              core.info(`Open issue #${existing.number} already tracks ${component} failures; not filing another.`);
+              return;
+            }
+          }
 
           const labels = ['bug', priority, component];
           if (urgent) labels.push('urgent');

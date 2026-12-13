@@ -60,8 +60,19 @@ argument.
 - Do not touch application code. Your only writes are under `specs/`.
 - Do not run `/speckit.implement` — that is the Dev Agent's job, not yours.
 
+## Asking questions
+
+When `/speckit.clarify` leaves material questions open, ask all of them in one
+round, in the "### Questions from the Research Agent" format described in
+`.github/workflows/agent-research.md` (numbered **Q1.**, lettered options, one
+marked "(recommended)", and the draft spec in a collapsed section). A script
+mirrors that format to a Slack channel per spec and copies the answers back
+under "### Answers from Slack". On the next run, treat those answers like any
+other issue comment and continue from the saved draft.
+
 ## When done
 
-Open a draft PR containing only `specs/NNN-slug/`, comment on the issue with a
+Open a draft PR containing only `specs/NNN-slug/` (description starts with
+"Spec for #<issue>", so alerts reach the spec's Slack channel), comment on the issue with a
 3-5 bullet summary, and add `spec-in-review`. Never merge. In CI you have no
 direct write access: use the workflow's safe outputs.

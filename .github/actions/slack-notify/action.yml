@@ -1,14 +1,25 @@
 name: Slack Notify
 description: >
-  Posts a structured Block Kit summary message to the project's Slack
-  channel via an incoming webhook. Used by ci.yml, deploy.yml, perf.yml,
-  project-digest.yml, and agent-notify.yml,
-  so every notification in this repo looks and behaves the same way.
+  Posts a structured Block Kit summary message to Slack. Used by ci.yml,
+  deploy.yml, perf.yml, project-digest.yml and agent-notify.yml, so every
+  notification in this repo looks and behaves the same way. Posts with the
+  bot token when both bot-token and channel are set, otherwise with the
+  incoming webhook, otherwise skips with a notice (nothing configured, or a
+  fork PR that cannot read secrets).
 
 inputs:
   webhook-url:
     description: Slack incoming webhook URL. Pass secrets.SLACK_WEBHOOK_URL from the caller.
-    required: true
+    required: false
+    default: ""
+  bot-token:
+    description: Slack bot token (xoxb-). Pass secrets.SLACK_BOT_TOKEN. Used together with `channel`.
+    required: false
+    default: ""
+  channel:
+    description: Slack channel ID (C...) to post to with the bot token, e.g. vars.SLACK_HOME_CHANNEL.
+    required: false
+    default: ""
   status:
     description: "One of: success, failure, warning, info — controls the emoji prefix."
     required: true
@@ -52,7 +63,20 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Choose how to post
+      id: mode
+      shell: bash
+      env:
+        HAS_TOKEN: ${{ inputs.bot-token != '' && inputs.channel != '' }}
+        HAS_WEBHOOK: ${{ inputs.webhook-url != '' }}
+      run: |
+        if [ "$HAS_TOKEN" = true ]; then echo "mode=bot"
+        elif [ "$HAS_WEBHOOK" = true ]; then echo "mode=webhook"
+        else echo "mode=none"; echo "::notice::Slack is not configured (no bot token + channel, no webhook); skipping." >&2
+        fi >> "$GITHUB_OUTPUT"
+
     - name: Build Slack payload
+      if: steps.mode.outputs.mode != 'none'
       shell: bash
       # Inputs go through `env:`, never into the script body (script injection).
       env:
@@ -66,11 +90,21 @@ runs:
         NOTIFY_MENTION: ${{ inputs.mention }}
         NOTIFY_MENTION_FALLBACK: ${{ inputs.mention-fallback }}
         NOTIFY_USER_MAP: ${{ inputs.user-map }}
+        NOTIFY_CHANNEL: ${{ steps.mode.outputs.mode == 'bot' && inputs.channel || '' }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/slack-payload.sh" | tee "$RUNNER_TEMP/slack-payload.json"
 
-    - name: Post to Slack
+    - name: Post with the incoming webhook
+      if: steps.mode.outputs.mode == 'webhook'
       uses: slackapi/slack-github-action@v2.0.0
       with:
         webhook: ${{ inputs.webhook-url }}
         webhook-type: incoming-webhook
+        payload-file-path: ${{ runner.temp }}/slack-payload.json
+
+    - name: Post with the bot token
+      if: steps.mode.outputs.mode == 'bot'
+      uses: slackapi/slack-github-action@v2.0.0
+      with:
+        method: chat.postMessage
+        token: ${{ inputs.bot-token }}
         payload-file-path: ${{ runner.temp }}/slack-payload.json

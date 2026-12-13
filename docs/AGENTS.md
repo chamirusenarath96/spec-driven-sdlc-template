@@ -28,7 +28,8 @@ sync.
    │ label: needs-spec
    ▼
 [Spec In Progress]  ── Research Agent; if unclear: comment + needs-clarification,
-   │                    human answers and re-adds needs-spec
+   │                    human answers in the spec's Slack channel (copied back,
+   │                    agent restarted) or on the issue + re-adds needs-spec
    ▼
 [Spec Ready for Review]   ── draft spec PR; human reviews and merges
    │ label: spec-approved + approve agent-approval
@@ -48,7 +49,7 @@ them by hand. See [PROJECT_SETUP.md](PROJECT_SETUP.md).
 | Label | Meaning | Set by |
 |---|---|---|
 | `needs-spec` | Command: draft a spec (removed on start) | Human |
-| `needs-clarification` | Questions are waiting for answers | Research Agent |
+| `needs-clarification` | Questions are waiting for answers (mirrored to the spec's Slack channel; removed when answers come back) | Research Agent |
 | `spec` / `spec-in-review` | Spec PR open | Research Agent |
 | `spec-approved` | Command: implement (removed on start) | Human |
 | `agent-generated` / `in-review` | Implementation PR open | Dev Agent |
@@ -74,6 +75,14 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 1. **Approving a spec:** merge the spec PR and add `spec-approved`.
 2. **Starting implementation:** approve the `agent-approval` environment.
 3. **Merging:** always a human. The Review Agent only comments.
+
+## Answering from Slack
+
+With a Slack bot token, `spec-slack.yml` turns the Research Agent's questions
+comment into a channel per spec, and `spec-slack-sync.yml` copies the answers
+back as an "### Answers from Slack" comment before restarting the agent. The
+agent only ever reads the issue. See the README,
+[A Slack channel per spec](../README.md#a-slack-channel-per-spec).
 
 ## Escalation
 

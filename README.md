@@ -18,6 +18,7 @@ Actions. Humans approve specs and merge code.
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
 | General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
+| A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
 | Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
 | Every key, secret and variable | [`.env.example`](.env.example) |
@@ -34,11 +35,30 @@ in `ci.yml`, `deploy.yml` and `perf.yml` with your own commands.
 
 ### Level 2: Slack (one secret)
 
-Create a [Slack incoming webhook](https://api.slack.com/messaging/webhooks):
+Pick one. The bot token is the better choice, and Level 5 needs it.
+
+**Bot token (recommended).** Create the Slack app once per workspace, as
+described in [Setting up the Slack app](#setting-up-the-slack-app). Then set
+the token and this app's home channel (invite the bot to it with
+`/invite @Spec Bot`):
+
+```bash
+gh secret set SLACK_BOT_TOKEN
+```
+
+```bash
+gh variable set SLACK_HOME_CHANNEL --body "C0123HOME"
+```
+
+**Incoming webhook (simplest).** Create a
+[Slack incoming webhook](https://api.slack.com/messaging/webhooks). It can
+only post to one channel:
 
 ```bash
 gh secret set SLACK_WEBHOOK_URL
 ```
+
+If both are set, the bot token is used.
 
 To @mention people, add these optional variables. Member IDs start with `U`,
 user group IDs with `S`.
@@ -94,12 +114,31 @@ Create a GitHub App, uncomment `github-app:` and remove `staged: true` in the
 agent workflows, run `gh aw compile`, and commit the lock files. Add a ruleset
 on `main` requiring your approval. Steps are in [docs/SETUP.md](docs/SETUP.md).
 
+### Level 5: a Slack channel per spec
+
+Needs Level 2 with a bot token, and Level 4 (labels added by the agent only
+trigger other workflows once the GitHub App is set up). Then set:
+
+```bash
+gh variable set SLACK_APP_PREFIX --body "shop"
+```
+
+```bash
+gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
+```
+
+Only people in `SLACK_USER_MAP` can answer, and they need write access to the
+repo. The next time the Research Agent has questions, a channel such as
+`#shop-spec-12-promo-codes` appears. See
+[A Slack channel per spec](#a-slack-channel-per-spec).
+
 ## Using it day to day
 
 | You do | The system does |
 |---|---|
 | Open a Feature request issue | Research Agent drafts a spec or asks questions |
-| Answer, then re-add `needs-spec` | Research Agent tries again |
+| Answer in the spec's Slack channel, then reply `done` or react ✅ (Level 5) | Answers are copied to the issue within ~10 minutes and the Research Agent restarts |
+| Or answer on the issue, then re-add `needs-spec` | Research Agent tries again |
 | Merge the spec PR, add `spec-approved`, approve the run | Dev Agent opens a draft PR |
 | Mark the PR ready for review | CodeRabbit (if installed) reviews it and reviewers are pinged |
 | Approve and merge | Deploy runs and Slack is updated |
@@ -110,7 +149,7 @@ on `main` requiring your approval. Steps are in [docs/SETUP.md](docs/SETUP.md).
 flowchart TB
     subgraph Human["Human"]
         H1["Raise issue (needs-spec)"]
-        H2["Answer questions,<br/>re-add needs-spec"]
+        H2["Answer in the spec's Slack channel<br/>(or on the issue + re-add needs-spec)"]
         H3["Merge spec PR,<br/>label spec-approved,<br/>approve environment"]
         H4["Approve and merge"]
     end
@@ -169,6 +208,7 @@ flowchart TB
         direction TB
         CI["ci, deploy, perf"]
         DG["project-digest, agent-notify"]
+        SS["spec-slack, spec-slack-sync:<br/>channel per spec, answers back"]
         CC["gh-aw-compile:<br/>lock files up to date?"]
     end
 
@@ -189,6 +229,9 @@ flowchart TB
     CI --> SL
     PR --> DG
     DG --> SL
+    IS -->|"needs-clarification"| SS
+    SS <-->|"questions out, answers in"| SL
+    SS -->|"answers comment,<br/>restart Research Agent"| IS
 ```
 
 How a run works:
@@ -205,10 +248,242 @@ Safe outputs are further limited by file and label allowlists. The Review Agent
 uses a different model from the one that wrote the code. See
 [docs/WORKFLOWS.md](docs/WORKFLOWS.md).
 
+## A Slack channel per spec
+
+When the Research Agent has questions, they appear in a Slack channel just for
+that issue. You answer there, and the answers are copied back to the issue
+before the agent restarts. Everything about that spec, from questions to merge,
+ends up in that one channel. The channel is archived when the issue closes.
+
+### How it works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor You
+    participant Issue as GitHub issue #35;12
+    participant RA as Research Agent
+    participant SS as spec-slack.yml
+    participant Ch as Slack #35;shop-spec-12-promo-codes
+    participant Sync as spec-slack-sync.yml
+
+    You->>Issue: Open a feature request (needs-spec)
+    Issue->>RA: needs-spec starts a run
+    RA->>RA: /speckit.specify, then /speckit.clarify
+    RA->>Issue: Questions comment (Q1, Q2 + draft spec), label needs-clarification
+    Note over RA: The run ends. Waiting costs no AI credits.
+    Issue->>SS: needs-clarification added
+    SS->>Ch: Create or reuse the channel, invite the author and approvers
+    SS->>Ch: One header message, one message per question
+    SS->>Sync: Switch on
+    You->>Ch: Reply in each question's thread
+    You->>Ch: Reply "done" or react ✅ on the header
+    loop Every 10 minutes while questions are open
+        Sync->>Ch: Read the threads and the ✅
+    end
+    Sync->>Issue: "Answers from Slack" comment, remove needs-clarification
+    Sync->>RA: Restart for #35;12, on behalf of the person who said done
+    Sync->>Ch: "Answers are on the issue, agent restarted"
+    Sync->>Sync: Switch off when no issue is waiting
+    RA->>Issue: Continue from the draft, then plan and tasks, then a spec PR ("Spec for #35;12")
+    Issue-->>Ch: Alerts for the spec PR, approval, implementation PR and review
+    You->>Issue: Close the issue
+    SS->>Ch: Archive the channel
+```
+
+The design rules behind it:
+
+- **The issue stays the source of truth.** Slack is only where people read and
+  answer. The agent never talks to Slack; it reads the copied answers like any
+  other issue comment, so answering on GitHub still works.
+- **The agent never waits.** It stops after asking and is restarted when the
+  answers are in. A waiting agent would burn Actions minutes and hit its
+  20-minute limit anyway. See [What it costs](#what-it-costs).
+- **Only known people count.** Replies and `done` are accepted only from Slack
+  users in `SLACK_USER_MAP`. The restart is checked by gh-aw against that
+  person's GitHub role, so only people with write access can restart the agent.
+- **Slack text is untrusted.** It is copied as quoted text, links are spelled
+  out, and `@mentions` are neutralized so they cannot ping anyone on GitHub.
+
+### What you see in Slack
+
+```
+#shop-spec-12-promo-codes          purpose: repo: you/shop · issue: #12 · <link>
+
+Spec Bot  Issue #12: Promo codes
+          The Research Agent has 2 questions. Reply in the thread under each
+          question with a letter or your own words. When you are finished,
+          reply `done` in the channel or react ✅ to this message.
+          @alice @bob
+Spec Bot  Q1. Who can create promo codes?
+          • A Admins only (recommended)
+          • B Admins and store managers
+          └ 2 replies:  alice: "A"   bob: "A, but managers can view them"
+Spec Bot  Q2. Can codes be combined?
+          └ 1 reply:    alice: "No"
+alice     done
+Spec Bot  Thanks @alice. Answers are on the issue and the Research Agent has restarted.
+Spec Bot  ℹ️ Draft PR opened: #13 spec: promo codes (by spec-bot)
+```
+
+If the agent's comment can't be split into questions, the header links to it
+and you answer in the header's thread instead.
+
+### One workspace for all your apps
+
+Use **one Slack workspace** for every application made from this template,
+with **one Slack app (bot)** installed once. Each application gets a name
+prefix (`SLACK_APP_PREFIX`), a home channel and its own spec channels:
+
+```
+Slack workspace: your-company
+│
+├── Slack app "Spec Bot"         installed once → one xoxb- bot token
+│
+├── shop   (repo you/shop)       SLACK_APP_PREFIX=shop
+│   ├── #shop                    home: CI, deploys, digest, alerts with no spec
+│   ├── #shop-spec-12-promo-codes      ┐ created per issue when the agent asks,
+│   └── #shop-spec-15-guest-checkout   ┘ archived when the issue closes
+│
+└── billing (repo you/billing)   SLACK_APP_PREFIX=billing
+    ├── #billing
+    └── #billing-spec-4-invoices
+```
+
+- Channel names must be unique across a workspace, which is why the prefix is
+  required. Names are lowercase, at most 80 characters, and get `-2`, `-3`, …
+  if taken.
+- A separate workspace per app is only worth it when an app belongs to a
+  client who must not see your other work. For that, Slack Connect (one channel
+  shared between workspaces) is usually enough.
+- Put each app's channels in their own Slack sidebar section.
+- Use a separate **Anthropic Console workspace and API key per app**, each with
+  its own spend limit, so costs are reported per app. Slack is shared, AI
+  budgets are not.
+
+### Setting up the Slack app
+
+Once per Slack workspace:
+
+1. Go to [api.slack.com/apps](https://api.slack.com/apps), choose **Create New
+   App → From scratch**, name it (for example "Spec Bot") and pick your
+   workspace.
+2. Under **OAuth & Permissions → Bot Token Scopes**, add:
+
+   | Scope | Used for |
+   |---|---|
+   | `chat:write` | Posting alerts, questions and confirmations |
+   | `channels:manage` | Creating, describing and archiving spec channels, inviting people |
+   | `channels:read` | Checking whether a spec channel still exists |
+   | `channels:history` | Reading answers in threads and `done` messages |
+   | `reactions:read` | Seeing the ✅ on the questions message |
+   | `usergroups:read` (optional) | Inviting everyone in an approver group such as `@shop-team` |
+   | `groups:write`, `groups:read`, `groups:history` (only for private spec channels) | The same, for private channels |
+
+3. **Install to Workspace** and copy the **Bot User OAuth Token** (`xoxb-…`).
+   It does not expire unless you turn on token rotation.
+
+Per repo (each new app):
+
+| Name | Kind | Value |
+|---|---|---|
+| `SLACK_BOT_TOKEN` | secret | The same `xoxb-` token for every app |
+| `SLACK_HOME_CHANNEL` | variable | ID (`C…`) of the app's home channel. Invite the bot to it once: `/invite @Spec Bot` |
+| `SLACK_APP_PREFIX` | variable | Short app name, such as `shop` (defaults to the repo name) |
+| `SLACK_USER_MAP` | variable | `{"github-login":"U…","team:core":"S…"}`: who can answer, and who gets mentioned |
+| `SLACK_APPROVERS` | variable | Users or groups invited to every spec channel and pinged for approvals |
+| `SLACK_SPEC_CHANNEL_PRIVATE` | variable | `true` for private spec channels (needs the `groups:*` scopes) |
+
+Slack member and channel IDs are under a profile's or channel's **⋮ → Copy
+ID**. Repos under a personal GitHub account need the token set in each repo:
+
+```bash
+gh secret set SLACK_BOT_TOKEN --repo you/shop
+```
+
+In a GitHub organization, set `SLACK_BOT_TOKEN` and `SLACK_USER_MAP` once as
+organization secrets and variables shared with selected repos. A new app then
+only needs `SLACK_HOME_CHANNEL` and `SLACK_APP_PREFIX`.
+
+The bot token can post to, create and archive public channels anywhere in the
+workspace, and every workflow in a repo that holds it can use it. Share it only
+with repos that need it, grant only the scopes above, and keep client-sensitive
+apps in private channels or their own workspace.
+
+### Checklist for a new app
+
+1. **Use this template**, then follow Levels 1 to 4.
+2. In Slack, create `#<app>` and run `/invite @Spec Bot` in it.
+3. Set the variables (and, under a personal account, the token):
+
+   ```bash
+   gh variable set SLACK_APP_PREFIX --body "shop"
+   ```
+
+   ```bash
+   gh variable set SLACK_HOME_CHANNEL --body "C0123HOME"
+   ```
+
+   ```bash
+   gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
+   ```
+
+4. Create an Anthropic Console workspace for the app and set its key with
+   `gh secret set ANTHROPIC_API_KEY`.
+5. Dispatch **Project Digest** once. **Expect:** a message in `#<app>`.
+6. Open a vague feature request. **Expect:** questions in
+   `#<app>-spec-<n>-…` after the Research Agent runs.
+
+### Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| No spec channel appears | `SLACK_BOT_TOKEN` not set, or the agent's label was added with `GITHUB_TOKEN` (set up the GitHub App, Level 4). Dispatch **Spec Slack channel** with the issue number to post by hand. |
+| Answers are not copied | Nobody in `SLACK_USER_MAP` said `done` or reacted ✅, or **Spec Slack answers** is turned off: dispatch it by hand once. |
+| The agent did not restart | The person who said done has no write access, or is missing from `SLACK_USER_MAP`. Re-add `needs-spec` on the issue. |
+| Alerts still go to the home channel | The PR description does not say `Spec for #N` or `Closes #N`. |
+| A failure issue labeled `slack` | Read its run log. Repeated failures update nothing until the issue is closed. |
+
+## What it costs
+
+| Meter | Billed by | When |
+|---|---|---|
+| AI tokens | Anthropic (Research, Dev), GitHub Copilot (Review) | Only while an agent run is active |
+| Actions minutes | GitHub | Every workflow run, each job rounded up to a whole minute. Free on public repos; private repos get a monthly free quota |
+| Slack | Slack | Nothing: the Web API is free |
+
+gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
+
+| Workflow | Per run | Per day, all issues | Time limit |
+|---|---|---|---|
+| Research | 200 ($2) | 1000 ($10) | 20 min |
+| Dev | 800 ($8) | 2000 ($20) | 45 min |
+| Review | 150 ($1.50) | 1000 ($10) | 15 min |
+
+These are ceilings, not prices: check real usage with `gh aw logs` before you
+raise them.
+
+**Pausing, restarting and cost:**
+
+- **Waiting for answers costs no AI.** The agent run has ended; only a label is
+  left on the issue.
+- **Every restart is a new run.** It starts on a fresh machine and does not
+  remember the last one. To limit repeated work, the agent saves its draft spec
+  in the questions comment and continues from it, and asks every open question
+  in one round.
+- **Every clarification round counts against the daily cap.** Three rounds on
+  one issue cost about three runs.
+- **The answer sync costs nothing while no questions are open.** It switches
+  itself off and is switched back on when questions are posted. While on, it
+  uses about one Actions minute every 10 minutes.
+
 ## Slack notifications
 
 All sources are plain Actions workflows, so no message depends on an agent
-choosing to send it. People are @mentioned only when they need to act.
+choosing to send it. People are @mentioned only when they need to act. With a
+bot token, alerts about a spec go to that spec's channel once it exists, and
+everything else goes to `SLACK_HOME_CHANNEL`. With only a webhook, everything
+goes to the webhook's channel.
 
 | When | Message | Mentions |
 |---|---|---|
@@ -217,7 +492,9 @@ choosing to send it. People are @mentioned only when they need to act.
 | Changes requested | Review link | PR author |
 | CI finishes | Result, tests, coverage | PR author, on failure |
 | `spec-approved` added | Dev Agent waiting for approval | `SLACK_APPROVERS` |
-| `needs-clarification` added | Research Agent has questions | Issue author |
+| `needs-clarification` added | The questions, one message each, in the spec's channel (bot token); a "has questions" alert otherwise | Issue author, `SLACK_APPROVERS` |
+| Answers copied back | Confirmation in the spec's channel | Whoever said done |
+| Issue closed | Spec channel archived | Nobody |
 | Deploy, weekly benchmark | Status and numbers | Nobody |
 | Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state | Nobody |
 
@@ -228,6 +505,6 @@ cannot read secrets.
 
 ## Status
 
-This is scaffolding: it ships no application code, credentials or Slack
-channel. The test, deploy and benchmark steps are `TODO` placeholders. See
+This is scaffolding: it ships no application code or credentials. Slack
+channels are created by the workflows once you add a bot token. The test, deploy and benchmark steps are `TODO` placeholders. See
 [docs/SETUP.md](docs/SETUP.md).

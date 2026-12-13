@@ -14,7 +14,8 @@ jq -n \
   --arg details "${NOTIFY_DETAILS:-}" \
   --arg mention "${NOTIFY_MENTION:-}" \
   --arg fallback "${NOTIFY_MENTION_FALLBACK:-}" \
-  --arg map "${NOTIFY_USER_MAP:-}" '
+  --arg map "${NOTIFY_USER_MAP:-}" \
+  --arg channel "${NOTIFY_CHANNEL:-}" '
   def esc: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
   def section(t): {type: "section", text: {type: "mrkdwn", text: t[0:2900]}};
   # U.../W... are people, S... are user groups. Anything else is ignored.
@@ -38,4 +39,6 @@ jq -n \
         + (if $details != "" then [section($details)] else [] end)
         + (if $link != "" then [{type: "actions", elements: [{type: "button", text: {type: "plain_text", text: $linktext}, url: $link}]}] else [] end)
       )
-    }'
+    }
+  # A channel is only set when posting with the bot token (chat.postMessage).
+  | if $channel != "" then . + {channel: $channel} else . end'
