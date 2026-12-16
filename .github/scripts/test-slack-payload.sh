@@ -16,3 +16,8 @@ check "$out" '.blocks[1].text.text == "Attention: <!subteam^S333>"' "fallback is
 
 out=$(NOTIFY_MENTION='alice' NOTIFY_USER_MAP='not json' bash slack-payload.sh)
 check "$out" '.blocks | length == 1' "bad or missing map means no ping"
+
+out=$(NOTIFY_TITLE='t' NOTIFY_CHANNEL='C0HOME' bash slack-payload.sh)
+check "$out" '.channel == "C0HOME"' "bot-token mode adds the channel"
+out=$(NOTIFY_TITLE='t' bash slack-payload.sh)
+check "$out" 'has("channel") | not' "webhook mode has no channel"

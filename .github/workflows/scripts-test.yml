@@ -2,7 +2,7 @@ name: Test workflow scripts
 
 on:
   pull_request:
-    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/scripts-test.yml", ".github/workflows/project-digest.yml"]
+    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/scripts-test.yml", ".github/workflows/project-digest.yml", ".github/workflows/spec-slack*.yml", ".github/workflows/agent-notify.yml"]
 
 permissions:
   contents: read
@@ -18,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash .github/scripts/test-slack-payload.sh
+      - run: bash .github/scripts/test-spec-slack.sh
+      - run: bash .github/scripts/test-spec-slack-flow.sh
       - name: Dry-run the digest (nothing is posted)
         env:
           GH_TOKEN: ${{ github.token }}

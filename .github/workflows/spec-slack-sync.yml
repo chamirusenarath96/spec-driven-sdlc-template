@@ -1,0 +1,50 @@
+name: Spec Slack answers
+
+# Copies finished answers from per-spec Slack channels back to their issues and
+# restarts the Research Agent (plain Actions, no AI credits).
+#
+# A round is finished when someone in SLACK_USER_MAP replies `done` in the
+# channel or reacts :white_check_mark: to the questions message.
+#
+# Cost control: this workflow switches itself OFF when no issue is waiting for
+# answers, and spec-slack.yml switches it back ON when new questions are
+# posted. While off it uses no Actions minutes.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: spec-slack-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write    # answers comment, state comment, label removal, failure issue
+      actions: write   # dispatch the Research Agent, switch this workflow off
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy answers and restart the agent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_USER_MAP: ${{ vars.SLACK_USER_MAP }}
+        run: bash .github/scripts/spec-slack.sh sync
+
+      - name: File issue on failure
+        if: failure()
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: slack
+          priority: P2
+          dedupe: "true"
+          summary: "Answers in a spec's Slack channel could not be copied to its issue. Answer on the issue and re-add needs-spec to keep going."

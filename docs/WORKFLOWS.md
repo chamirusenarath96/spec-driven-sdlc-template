@@ -66,6 +66,30 @@ freeform templates.
 `max-ai-credits`, `max-daily-ai-credits` and `timeout-minutes` are set in each
 workflow. Raise them only after checking real usage with `gh aw logs`.
 
+### What it costs
+
+Each agent run is billed in AI credits (1 credit = $0.01, by Anthropic for
+Claude, by GitHub for Copilot), capped per run and per day by the numbers in
+the table above. A clarification round ends the run, and waiting costs no AI.
+Every restart, whether from Slack or by re-adding `needs-spec`, is a new run
+that starts from scratch and counts against the daily cap. The agent keeps its
+draft spec in the questions comment so the next run can continue from it. See
+the README, [What it costs](../README.md#what-it-costs).
+
+## Spec Slack channels (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `spec-slack.yml` | `needs-clarification` added; `needs-spec` added again; issue closed; manual with `issue` | Creates or reuses `#<prefix>-spec-<issue>-<slug>`, posts one message per question, switches the sync on; stops waiting if answered on GitHub; archives on close | `issues: write`, `actions: write` |
+| `spec-slack-sync.yml` | Every 10 minutes while switched on; manual | When someone in `SLACK_USER_MAP` says `done` or reacts ✅, copies the answers to the issue, removes `needs-clarification` and dispatches the Research Agent; switches itself off when nothing is waiting | `issues: write`, `actions: write` |
+
+Both call `.github/scripts/spec-slack.sh`; its pure parts are tested by
+`test-spec-slack.sh` and the whole round trip by `test-spec-slack-flow.sh`
+(fake Slack and `gh`). State lives in one hidden comment per issue. The
+Research Agent is restarted with `workflow_dispatch`, and gh-aw checks the
+repository role of the person who said done (`aw_context.actor`), not the
+bot's. Failures file one `slack` issue (P2), however often the job fails.
+
 ## CI / Deploy / Perf / Digest / Agent-Notify (plain GitHub Actions)
 
 `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, and
@@ -86,6 +110,10 @@ The list of events and who gets mentioned is in the
 - `details` is **not** escaped. Only pass text your own script has escaped, as
   `.github/scripts/digest.sh` does.
 - `mention` takes GitHub logins, mapped to Slack IDs by `SLACK_USER_MAP`.
+- It posts with `bot-token` + `channel` when both are set, otherwise with
+  `webhook-url`, otherwise skips with a notice. `agent-notify.yml` picks the
+  channel with `spec-slack.sh route`: the spec's channel for issues and PRs
+  linked to one ("Spec for #N", "Closes #N"), `SLACK_HOME_CHANNEL` otherwise.
 
 ### Why agent milestones aren't emitted by the agent
 
@@ -100,7 +128,8 @@ same for humans and agents.
 | `ANTHROPIC_API_KEY` | Research, Dev | Claude engine and threat detection (not needed with WIF) |
 | `COPILOT_GITHUB_TOKEN` | Review | Copilot engine |
 | `AGENT_APP_PRIVATE_KEY` (+ variable `AGENT_APP_CLIENT_ID`) | Research, Dev | Opens PRs that trigger CI, once not staged |
-| `SLACK_WEBHOOK_URL` | `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, `agent-notify.yml` | Posts to your project's Slack channel — every caller checks it's set and skips the notification silently if not |
+| `SLACK_BOT_TOKEN` (+ variables `SLACK_HOME_CHANNEL`, `SLACK_APP_PREFIX`, `SLACK_USER_MAP`) | every Slack caller, `spec-slack.yml`, `spec-slack-sync.yml` | Posts to the home channel and runs the channel per spec. Preferred over the webhook when both are set |
+| `SLACK_WEBHOOK_URL` | `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, `agent-notify.yml` | Posts to one Slack channel when there is no bot token. With neither, notifications are skipped with a notice |
 | `GITHUB_TOKEN` (default) | all workflows | Standard Actions token; `gh-aw` safe-outputs and `project-digest.yml`'s `gh` calls use this |
 
 See [`.env.example`](../.env.example) for the same list with local-dev

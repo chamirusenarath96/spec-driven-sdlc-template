@@ -8,8 +8,6 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     environment: production
     outputs:
       result: ${{ steps.deploy.outcome }}
@@ -26,10 +24,12 @@ jobs:
       # ------------------------------------------------------------
 
       - name: Notify Slack
-        if: always() && env.SLACK_WEBHOOK_URL != ''
+        if: always()
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ vars.SLACK_HOME_CHANNEL }}
           status: ${{ job.status == 'success' && 'success' || 'failure' }}
           title: "Deploy ${{ job.status }} — ${{ github.repository }}"
           summary: "${{ github.sha }} deployed to production"

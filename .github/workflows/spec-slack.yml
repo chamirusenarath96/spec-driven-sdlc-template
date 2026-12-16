@@ -1,0 +1,81 @@
+name: Spec Slack channel
+
+# One Slack channel per spec (plain Actions, no agent, no AI credits).
+#   needs-clarification added -> create or reuse #<prefix>-spec-<issue>-<slug>,
+#                                invite people, post one message per question,
+#                                switch on spec-slack-sync.yml
+#   needs-spec added again    -> someone answered on GitHub: stop waiting
+#   issue closed              -> archive the channel
+# Needs SLACK_BOT_TOKEN. Labels added by the agent only trigger this once the
+# GitHub App is set up (Level 4). See README "A Slack channel per spec".
+
+on:
+  issues:
+    types: [labeled, closed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number whose latest agent questions should be posted
+        required: true
+
+concurrency:
+  group: spec-slack-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  slack:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.action == 'closed' ||
+      github.event.label.name == 'needs-clarification' ||
+      github.event.label.name == 'needs-spec'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write    # state comment, label removal, failure issue
+      actions: write   # switch spec-slack-sync.yml on
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_APP_PREFIX: ${{ vars.SLACK_APP_PREFIX }}
+      SLACK_SPEC_CHANNEL_PRIVATE: ${{ vars.SLACK_SPEC_CHANNEL_PRIVATE }}
+      SLACK_USER_MAP: ${{ vars.SLACK_USER_MAP }}
+      SLACK_APPROVERS: ${{ vars.SLACK_APPROVERS }}
+      ISSUE: ${{ github.event.issue.number || inputs.issue }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip without a bot token
+        id: gate
+        run: |
+          if [ -z "$SLACK_BOT_TOKEN" ]; then
+            echo "::notice::SLACK_BOT_TOKEN is not set; per-spec channels are off."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Post the questions
+        if: steps.gate.outputs.run == 'true' && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'needs-clarification')
+        run: bash .github/scripts/spec-slack.sh open-round "$ISSUE"
+
+      - name: Stop waiting (answered on GitHub)
+        if: steps.gate.outputs.run == 'true' && github.event.label.name == 'needs-spec'
+        run: bash .github/scripts/spec-slack.sh resumed "$ISSUE"
+
+      - name: Archive the channel
+        if: steps.gate.outputs.run == 'true' && github.event.action == 'closed'
+        run: bash .github/scripts/spec-slack.sh close "$ISSUE"
+
+      - name: File issue on failure
+        if: failure()
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: slack
+          priority: P2
+          dedupe: "true"
+          summary: "Could not mirror issue #${{ env.ISSUE }} to its Slack channel. Answers can still be given on the issue; re-add needs-spec to restart the agent."

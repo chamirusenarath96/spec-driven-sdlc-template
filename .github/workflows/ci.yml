@@ -66,15 +66,14 @@ jobs:
     permissions:
       contents: read
       issues: write
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Notify Slack
-        if: env.SLACK_WEBHOOK_URL != ''
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ vars.SLACK_HOME_CHANNEL }}
           status: ${{ needs.test.result == 'success' && 'success' || 'failure' }}
           title: "CI ${{ needs.test.result }} — ${{ github.repository }}@${{ github.ref_name }}"
           summary: ${{ github.event.head_commit.message || github.event.pull_request.title }}
