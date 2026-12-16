@@ -21,7 +21,80 @@ Actions. Humans approve specs and merge code.
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
 | Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
-| Every key, secret and variable | [`.env.example`](.env.example) |
+| Every key, secret and variable | [Prerequisites](#prerequisites-everything-to-configure) and [`.env.example`](.env.example) |
+
+## Prerequisites: everything to configure
+
+One reference list of what has to exist before each level works. "Use this
+template" copies files only: every item below is set up by hand, once per repo
+unless it says otherwise. The levels in the next section walk through them in
+order.
+
+### Accounts and tools
+
+| Item | Needed from | Notes |
+|---|---|---|
+| GitHub repo created from this template, with Actions enabled | Level 1 | Private repos use Actions minutes from your plan |
+| [`gh`](https://cli.github.com/) CLI, signed in (`gh auth login`) | Level 1 | All commands below use it |
+| Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
+| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`) | Level 3 | Run `specify init --here --ai claude` and commit the result |
+| [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
+| Anthropic Console account, one workspace per app | Level 3 | Gives `ANTHROPIC_API_KEY` and a spend limit per app |
+| GitHub Copilot subscription | Level 3 | For the Review Agent |
+| GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
+
+### Repository secrets (`gh secret set NAME`)
+
+| Secret | Needed from | Value |
+|---|---|---|
+| `SLACK_BOT_TOKEN` | Level 2 (bot) | `xoxb-…` from the Slack app. Same value for every app |
+| `SLACK_WEBHOOK_URL` | Level 2 (webhook) | Only if you don't use the bot token |
+| `ANTHROPIC_API_KEY` | Level 3 | Key from this app's Anthropic Console workspace |
+| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read" |
+| `AGENT_APP_PRIVATE_KEY` | Level 4 | The GitHub App's private key (`.pem` contents) |
+
+### Repository variables (`gh variable set NAME --body …`)
+
+| Variable | Needed from | Value |
+|---|---|---|
+| `SLACK_HOME_CHANNEL` | Level 2 (bot) | Channel ID (`C…`) of the app's home channel |
+| `SLACK_USER_MAP` | Level 2, required at Level 5 | `{"github-login":"U…","team:core":"S…"}`. Decides who gets mentioned and who may answer in Slack |
+| `SLACK_REVIEWERS` | Level 2 (optional) | User or group ID pinged for reviews |
+| `SLACK_APPROVERS` | Level 2 (optional) | User or group ID pinged for approvals and invited to spec channels |
+| `AGENT_APP_CLIENT_ID` | Level 4 | The GitHub App's client ID |
+| `SLACK_APP_PREFIX` | Level 5 | Short app name, such as `shop`. Defaults to the repo name |
+| `SLACK_SPEC_CHANNEL_PRIVATE` | Level 5 (optional) | `true` for private spec channels |
+
+### Repository settings
+
+| Setting | Needed from | How |
+|---|---|---|
+| Labels | Level 3 | Run the **Setup labels** workflow once (Actions tab) |
+| `agent-approval` environment with you as required reviewer | Level 3 | Settings → Environments. Without reviewers the Dev Agent runs unapproved |
+| Spec Kit files committed (`.claude/commands/speckit.*.md`, `.specify/memory/constitution.md`) | Level 3 | The agents stop without them |
+| GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
+| Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
+| GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
+| GitHub Project (v2) board | Optional | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
+| CodeRabbit app | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+
+### Slack (once per workspace, then per app)
+
+| Item | Needed from | How |
+|---|---|---|
+| Slack app "Spec Bot" with bot scopes `chat:write`, `channels:manage`, `channels:read`, `channels:history`, `reactions:read` (+ `usergroups:read` to invite groups, `groups:*` for private channels) | Level 2 (bot) | Once per workspace. See [Setting up the Slack app](#setting-up-the-slack-app) |
+| Home channel per app, such as `#shop`, with the bot invited (`/invite @Spec Bot`) | Level 2 (bot) | Once per app |
+| Slack member IDs of everyone who should answer questions, in `SLACK_USER_MAP` | Level 5 | Profile → ⋮ → Copy member ID |
+| Those people have write access to the GitHub repo | Level 5 | Needed to restart the agent from Slack |
+
+### Check it works
+
+| Level | Test | Expect |
+|---|---|---|
+| 2 | Dispatch **Project Digest** | A message in the home channel |
+| 3 | Open a **Feature request** issue | A Research Agent run with previews in its summary |
+| 4 | Re-add `needs-spec` | A draft `spec:` PR and a Slack alert |
+| 5 | Open a deliberately vague feature request | A `#<prefix>-spec-<n>-…` channel with one message per question; reply `done` and the answers reach the issue within ~10 minutes |
 
 ## Setup: start small, add as you need it
 
