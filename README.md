@@ -216,6 +216,16 @@ repo. The next time the Research Agent has questions, a channel such as
 | Mark the PR ready for review | CodeRabbit (if installed) reviews it and reviewers are pinged |
 | Approve and merge | Deploy runs and Slack is updated |
 
+## How Spec Kit works
+
+Each `/speckit.*` command does one job and leaves a file behind, and the next
+command reads those files. The Research Agent runs the spec half, the Dev Agent
+the build half, and you approve in between (pink).
+
+<p align="center">
+  <img src="docs/images/spec-kit-flow.svg" width="820" alt="Spec Kit flow. Setup, once per repo: specify init installs the command files and templates; /speckit.constitution writes constitution.md. Spec, by the Research Agent on needs-spec: /speckit.specify creates the feature branch and spec.md; /speckit.clarify updates spec.md and sends open questions to the issue and the Slack channel; /speckit.plan writes plan.md, research.md, data-model.md and contracts/; /speckit.tasks writes tasks.md; /speckit.checklist optionally writes checklists. You merge the spec PR, add spec-approved and approve the run. Build, by the Dev Agent: /speckit.analyze reports gaps and stops if any; /speckit.implement writes code and tests and opens a draft PR. The Review Agent comments and you merge.">
+</p>
+
 ## The full picture: issue to merge
 
 ```mermaid
@@ -330,6 +340,15 @@ ends up in that one channel. The channel is archived when the issue closes.
 
 ### How it works
 
+<p align="center">
+  <img src="docs/images/slack-flow.svg" width="820" alt="Slack loop, top to bottom. You open a feature request. needs-spec starts the Research Agent, which posts questions and a draft spec on the issue, adds needs-clarification and ends its run, so waiting costs no AI. The label starts spec-slack.yml, which creates the channel, invites people and posts Q1 and Q2. You answer in the threads, then reply done or react with a tick. The sync reads the threads every 10 minutes, posts an Answers from Slack comment on the issue and restarts the agent on your behalf. The agent continues from the draft to plan, tasks and a spec PR. PR, approval and review alerts go to the channel. When you close the issue, the channel is archived.">
+</p>
+
+Pink is you, blue is automation, the dashed arrow is the 10-minute check.
+
+<details>
+<summary>The same flow as an editable Mermaid diagram</summary>
+
 ```mermaid
 sequenceDiagram
     autonumber
@@ -363,6 +382,8 @@ sequenceDiagram
     You->>Issue: Close the issue
     SS->>Ch: Archive the channel
 ```
+
+</details>
 
 The design rules behind it:
 
