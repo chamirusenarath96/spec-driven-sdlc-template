@@ -38,11 +38,31 @@ env:
   REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
 
 jobs:
+  # Decides whether the review job starts at all. GitHub builds a Docker
+  # action's image when its job starts, even if the step is then skipped, so
+  # checking the key inside the review job wasted about a minute per PR.
+  key-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      has_key: ${{ steps.check.outputs.has_key }}
+    steps:
+      - id: check
+        env:
+          HAS_KEY: ${{ secrets.GROQ_API_KEY != '' }}
+        run: |
+          echo "has_key=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::GROQ_API_KEY is not set; skipping AI review. See docs/CODE_REVIEW.md."
+          fi
+
   review:
+    needs: key-check
     # Drafts are skipped (agent PRs are reviewed once marked ready), as are
     # the Research Agent's spec-only PRs, matching .coderabbit.yaml.
     if: >-
-      github.event_name == 'pull_request' &&
+      needs.key-check.outputs.has_key == 'true' &&
       !github.event.pull_request.draft &&
       !startsWith(github.event.pull_request.title, 'spec:')
     runs-on: ubuntu-latest
@@ -51,20 +71,12 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-    env:
-      HAS_KEY: ${{ secrets.GROQ_API_KEY != '' }}
     steps:
-      - name: Skip without GROQ_API_KEY
-        if: env.HAS_KEY != 'true'
-        run: echo "::notice::GROQ_API_KEY is not set; skipping AI review. See docs/CODE_REVIEW.md."
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        if: env.HAS_KEY == 'true'
         with:
           persist-credentials: false
 
       - name: AI review
-        if: env.HAS_KEY == 'true'
         # SHA must match REVIEWER_SHA above (uses: cannot read env).
         uses: mara-werils/ai-code-reviewer@8093710e2dc9bcf30538e9f0345f89b7edc150cf # v1.1.0
         with:
