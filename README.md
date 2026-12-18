@@ -16,7 +16,8 @@ Actions. Humans approve specs and merge code.
 | Ticket/PM tool | **GitHub Issues + Projects (v2)** — see [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
 | Research / Dev / Review agent personas | [`.claude/agents/`](.claude/agents/) |
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
-| General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
 | Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
@@ -77,6 +78,7 @@ order.
 | GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
 | GitHub Project (v2) board | Optional | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | CodeRabbit app | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| `GROQ_API_KEY` secret for the free AI review | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 
 ### Slack (once per workspace, then per app)
 

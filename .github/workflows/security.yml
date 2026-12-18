@@ -1,0 +1,201 @@
+name: Security scan
+
+# Layer 2 of the free review + security stack (see docs/CODE_REVIEW.md):
+# three open-source scanners, no accounts or secrets needed. Each writes SARIF
+# to the Security tab (Code scanning) and attaches it to the run as an
+# artifact. Source code never leaves the runner, apart from Semgrep
+# downloading its public rule pack.
+#
+#   Trivy     dependencies (SCA), secrets and IaC misconfigurations in the tree
+#   Gitleaks  secrets in git history (PR commits on PRs, full history otherwise)
+#   Semgrep   code patterns (SAST), registry pack p/default
+#
+# Gitleaks fails the job when it finds a secret; Trivy and Semgrep fail on
+# HIGH/CRITICAL and ERROR findings respectively. To make the scan required,
+# add these checks to your ruleset on main.
+#
+# Supply-chain note: in March 2026 76 of trivy-action's 77 tags were
+# force-pushed to credential-stealing code (CVE-2026-33634). Every
+# third-party action and image below is therefore pinned to an immutable SHA
+# or digest. Bump them deliberately, never to a moving tag.
+#
+# Private repos: uploading to Code scanning needs GitHub Advanced Security.
+# Without it the upload step warns and the SARIF artifact still has results.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 3 * * 1" # weekly, to catch new CVEs in unchanged dependencies
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Trivy filesystem scan (SARIF)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0 (immutable release)
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          version: v0.69.3 # last known-good binary before the compromise
+          format: sarif
+          output: trivy.sarif
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Upload to Code scanning
+        if: always() && hashFiles('trivy.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
+
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('trivy.sarif') != ''
+        with:
+          name: trivy-sarif
+          path: trivy.sarif
+
+      # Every severity goes to the Security tab; only HIGH/CRITICAL fails the
+      # job. Reuses the binary the step above installed (and its DB cache).
+      - name: Fail on HIGH/CRITICAL
+        run: |
+          trivy fs . --scanners vuln,secret,misconfig \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --format table
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Runs the gitleaks CLI image directly. gitleaks-action would need a paid
+      # GITLEAKS_LICENSE for repos owned by an organization.
+      - name: Gitleaks
+        id: scan
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          log_opts=()
+          if [ -n "$BASE_SHA" ]; then log_opts=(--log-opts="${BASE_SHA}..${HEAD_SHA}"); fi
+          set +e
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo \
+            zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git . "${log_opts[@]}" --redact --no-banner \
+            --report-format sarif --report-path gitleaks.sarif --exit-code 2
+          code=$?
+          set -e
+          if [ "$code" -eq 2 ]; then echo "leaks=true" >> "$GITHUB_OUTPUT"; elif [ "$code" -ne 0 ]; then exit "$code"; fi
+
+      - name: Upload to Code scanning
+        if: always() && hashFiles('gitleaks.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: gitleaks.sarif
+          category: gitleaks
+
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('gitleaks.sarif') != ''
+        with:
+          name: gitleaks-sarif
+          path: gitleaks.sarif
+
+      - name: Fail on leaked secrets
+        if: steps.scan.outputs.leaks == 'true'
+        run: |
+          echo "::error::Gitleaks found secrets. Rotate them first, then remove them from history; deleting the line in a new commit is not enough."
+          exit 1
+
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    container:
+      image: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Semgrep
+        env:
+          SEMGREP_SEND_METRICS: "off"
+        run: semgrep scan --config p/default --metrics=off --sarif --output semgrep.sarif
+
+      - name: Upload to Code scanning
+        if: always() && hashFiles('semgrep.sarif') != ''
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
+
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('semgrep.sarif') != ''
+        with:
+          name: semgrep-sarif
+          path: semgrep.sarif
+
+      # Every severity goes to the Security tab; only ERROR fails the job.
+      - name: Fail on ERROR findings
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          runs = json.load(open("semgrep.sarif"))["runs"]
+          errors = [r for run in runs for r in run.get("results", []) if r.get("level") == "error"]
+          for r in errors:
+              loc = r["locations"][0]["physicalLocation"]
+              print(f"::error file={loc['artifactLocation']['uri']},line={loc['region']['startLine']}::{r['ruleId']}")
+          sys.exit(1 if errors else 0)
+          EOF
+
+  # Repo convention (.claude/skills/gha-ci-failure-triage): file a labeled
+  # issue when a scan fails on main or on the weekly schedule. On PRs the red
+  # check is the signal, so no issue is filed for those.
+  report:
+    needs: [trivy, gitleaks, semgrep]
+    if: failure() && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: File issue on failure
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: security
+          priority: P2
+          dedupe: "true"
+          summary: "Security scan failed on ${{ github.ref_name }} (${{ github.event_name }}): trivy=${{ needs.trivy.result }}, gitleaks=${{ needs.gitleaks.result }}, semgrep=${{ needs.semgrep.result }}. See the Security tab and the run's SARIF artifacts."
