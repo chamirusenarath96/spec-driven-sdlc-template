@@ -53,7 +53,7 @@ Then wait. Within a few minutes, look at the run in the Actions tab.
 - The label disappeared and nothing happened: the run is in **preview mode**
   (`staged: true`, Level 3). Its intended outputs are in the run summary.
 - The label stayed: the workflow did not start. Check that you have write
-  access, that `ANTHROPIC_API_KEY` is set, and that the lock file is compiled
+  access, that `COPILOT_GITHUB_TOKEN` is set, and that the lock file is compiled
   (`gh aw compile`).
 
 **To re-run** at any time, add `needs-spec` again. Each run is billed

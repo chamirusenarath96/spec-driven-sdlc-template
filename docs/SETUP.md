@@ -14,7 +14,7 @@ later steps assume earlier ones actually succeeded.
 | [`gh`](https://cli.github.com/) (GitHub CLI) | Repo/secret/project setup, smoke-testing | Install + `gh auth login` |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension`) | Compiles the agent workflows into runnable Actions | `gh extension install github/gh-aw --pin v1.4.8` |
 | [`specify-cli`](https://github.com/github/spec-kit) (Spec Kit) | Installs the `/speckit.*` commands the agents drive | `uv tool install specify-cli` (needs [`uv`](https://docs.astral.sh/uv/)) |
-| Claude and Copilot (as gh-aw engines) | Run the agent personas, inside Actions | An Anthropic API key (or Workload Identity Federation) and a Copilot subscription. A Claude subscription OAuth token does **not** work with gh-aw |
+| GitHub Copilot (the gh-aw engine) | Runs all three agent personas, inside Actions | A Copilot Pro (or higher) plan and a fine-grained token with "Copilot Requests: Read". Switching to Claude needs an Anthropic API key, see [WORKFLOWS.md](WORKFLOWS.md#engine-and-models) |
 | Slack app (bot token), or an incoming webhook | Where CI/deploy/perf/digest/agent notifications land; with a bot token, also a channel per spec for the agent's questions | A Slack workspace you can add an app to |
 | GitHub Projects (v2) | The pipeline's state machine / board | Nothing to install — a few clicks on github.com |
 | [CodeRabbit](https://coderabbit.ai) (optional) | General-purpose automated code review on every PR, complementing the Review Agent — see [CODE_REVIEW.md](CODE_REVIEW.md) | Install the GitHub App at coderabbit.ai (your GitHub login, an OAuth-style grant only you can authorize) |
@@ -132,9 +132,10 @@ post to that one channel, so there are no per-spec channels.
 Every key is listed in [`.env.example`](../.env.example). Workflows read repo
 secrets, not `.env`.
 
-```bash
-gh secret set ANTHROPIC_API_KEY
-```
+The agents need one AI secret: a fine-grained token (Settings → Developer
+settings → Fine-grained tokens) whose resource owner is your user account,
+with the account permission **Copilot Requests: Read**. Its owner's Copilot
+plan pays for the runs.
 
 ```bash
 gh secret set COPILOT_GITHUB_TOKEN
@@ -164,13 +165,9 @@ Or with a webhook only:
 gh secret set SLACK_WEBHOOK_URL
 ```
 
-- **One Anthropic key per app:** create an Anthropic Console workspace for
-  this project with its own spend limit, and use its key for
-  `ANTHROPIC_API_KEY`, so each app's AI spend is separate.
-- **Keyless Claude (preferred for teams):** configure Anthropic Workload
-  Identity Federation and use the commented `engine.auth` block in
-  `agent-research.md`. For the Research and Dev agents, set it on the
-  threat-detection engine as well.
+- **Organizations:** in an org-owned repo with centrally billed Copilot, you
+  can drop the token: add `copilot-requests: write` to each agent's
+  `permissions:` and recompile. This does not work in personal repos.
 - **Approval environment:** Settings → Environments → create `agent-approval`
   and add **required reviewers**. Without reviewers it approves nothing and
   the Dev Agent runs immediately.

@@ -43,5 +43,8 @@ framework, or deploy target. Fill in:
 
 - `gh-aw` is young and its frontmatter changes between releases. This template
   pins v1.4.8; bump deliberately and recompile.
-- gh-aw does not accept Claude subscription OAuth tokens. Claude needs an API
-  key or Workload Identity Federation.
+- The agents run on GitHub Copilot with a personal access token, billed to its
+  owner's AI credits. Personal repos cannot use the tokenless
+  `copilot-requests: write` route, which needs an org with central billing.
+- To run on Claude instead, gh-aw needs an Anthropic API key or Workload
+  Identity Federation. It does not accept Claude subscription OAuth tokens.

@@ -42,8 +42,7 @@ order.
 | Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
 | [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`) | Level 3 | Run `specify init --here --ai claude` and commit the result |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
-| Anthropic Console account, one workspace per app | Level 3 | Gives `ANTHROPIC_API_KEY` and a spend limit per app |
-| GitHub Copilot subscription | Level 3 | For the Review Agent |
+| GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all three agents. Usage is billed to the token owner's Copilot AI credits |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
 
 ### Repository secrets (`gh secret set NAME`)
@@ -52,8 +51,7 @@ order.
 |---|---|---|
 | `SLACK_BOT_TOKEN` | Level 2 (bot) | `xoxb-…` from the Slack app. Same value for every app |
 | `SLACK_WEBHOOK_URL` | Level 2 (webhook) | Only if you don't use the bot token |
-| `ANTHROPIC_API_KEY` | Level 3 | Key from this app's Anthropic Console workspace |
-| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read" |
+| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read", owned by the account whose Copilot plan pays. The only AI secret the agents need |
 | `AGENT_APP_PRIVATE_KEY` | Level 4 | The GitHub App's private key (`.pem` contents) |
 
 ### Repository variables (`gh variable set NAME --body …`)
@@ -174,12 +172,8 @@ Slack app):
    specify init --here --ai claude
    ```
 
-3. Add two secrets: an Anthropic API key, and a fine-grained token with
-   "Copilot Requests: Read" for the Review Agent.
-
-   ```bash
-   gh secret set ANTHROPIC_API_KEY
-   ```
+3. Add one secret: a fine-grained token with the account permission
+   "Copilot Requests: Read". All three agents run on GitHub Copilot with it.
 
    ```bash
    gh secret set COPILOT_GITHUB_TOKEN
@@ -293,7 +287,7 @@ flowchart TB
     end
 
     PROXY["API proxy<br/>holds model credentials"]
-    MODELS["Claude: Research, Dev<br/>Copilot: Review"]
+    MODELS["GitHub Copilot<br/>sonnet: Research, Dev<br/>gpt-5: Review"]
 
     subgraph plain["Plain GitHub Actions"]
         direction TB
@@ -459,9 +453,9 @@ Slack workspace: your-company
   client who must not see your other work. For that, Slack Connect (one channel
   shared between workspaces) is usually enough.
 - Put each app's channels in their own Slack sidebar section.
-- Use a separate **Anthropic Console workspace and API key per app**, each with
-  its own spend limit, so costs are reported per app. Slack is shared, AI
-  budgets are not.
+- The agents bill the Copilot plan of whoever owns `COPILOT_GITHUB_TOKEN`, so
+  every app using your token shares your monthly AI credits. Watch usage with
+  `gh aw logs`, or give a busy app its own account's token.
 
 ### Setting up the Slack app
 
@@ -530,8 +524,8 @@ apps in private channels or their own workspace.
    gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
    ```
 
-4. Create an Anthropic Console workspace for the app and set its key with
-   `gh secret set ANTHROPIC_API_KEY`.
+4. Set the agents' Copilot token with `gh secret set COPILOT_GITHUB_TOKEN`.
+   The same token works for every app.
 5. Dispatch **Project Digest** once. **Expect:** a message in `#<app>`.
 6. Open a vague feature request. **Expect:** questions in
    `#<app>-spec-<n>-…` after the Research Agent runs.
@@ -550,7 +544,7 @@ apps in private channels or their own workspace.
 
 | Meter | Billed by | When |
 |---|---|---|
-| AI tokens | Anthropic (Research, Dev), GitHub Copilot (Review) | Only while an agent run is active |
+| AI credits | GitHub Copilot (all three agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
 | Actions minutes | GitHub | Every workflow run, each job rounded up to a whole minute. Free on public repos; private repos get a monthly free quota |
 | Slack | Slack | Nothing: the Web API is free |
 
@@ -558,12 +552,14 @@ gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
 
 | Workflow | Per run | Per day, all issues | Time limit |
 |---|---|---|---|
-| Research | 200 ($2) | 1000 ($10) | 20 min |
-| Dev | 800 ($8) | 2000 ($20) | 45 min |
-| Review | 150 ($1.50) | 1000 ($10) | 15 min |
+| Research | 150 ($1.50) | 400 ($4) | 20 min |
+| Dev | 500 ($5) | 800 ($8) | 45 min |
+| Review | 50 ($0.50) | 300 ($3) | 15 min |
 
-These are ceilings, not prices: check real usage with `gh aw logs` before you
-raise them.
+These are ceilings, not prices, sized so a normal month fits in Copilot Pro's
+1,500 credits. When the plan's credits run out, runs fail until the 1st of the
+next month unless you set an overage budget in GitHub's billing settings.
+Check real usage with `gh aw logs` before you raise the caps.
 
 **Pausing, restarting and cost:**
 

@@ -19,10 +19,16 @@ permissions:
 
 # Secret: COPILOT_GITHUB_TOKEN. Organizations with centrally billed Copilot can
 # instead add `copilot-requests: write` to permissions and drop the secret.
-engine: copilot
+# A different model family from the Research and Dev agents (sonnet), so the
+# reviewer does not share the author's blind spots.
+engine:
+  id: copilot
+  model: gpt-5
 
-max-ai-credits: 150
-max-daily-ai-credits: 1000
+# AI credits (1 credit = $0.01). Copilot Pro includes 1,500 a month, so these
+# caps are sized to fit it. Raise them after checking real usage (gh aw logs).
+max-ai-credits: 50
+max-daily-ai-credits: 300
 timeout-minutes: 15
 
 safe-outputs:

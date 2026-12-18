@@ -13,7 +13,10 @@ permissions:
   issues: read
   pull-requests: read
 
-engine: claude            # keyless option: see agent-research.md
+# Copilot engine, same token and billing as agent-research.md.
+engine:
+  id: copilot
+  model: sonnet
 
 tools:
   edit:
@@ -22,14 +25,15 @@ tools:
 network:
   allowed: [defaults, node]   # swap `node` for your stack's ecosystem
 
-max-ai-credits: 800
-max-daily-ai-credits: 2000
+# AI credits (1 credit = $0.01). Copilot Pro includes 1,500 a month, so these
+# caps are sized to fit it. Raise them after checking real usage (gh aw logs).
+max-ai-credits: 500
+max-daily-ai-credits: 800
 timeout-minutes: 45
 
 safe-outputs:
   staged: true            # preview only. Remove once the previews look right.
-  threat-detection:
-    engine: claude
+  threat-detection: true
   # github-app:
   #   client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
   #   private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
@@ -49,6 +53,10 @@ safe-outputs:
 # Dev Agent
 
 Follow the persona in `.claude/agents/dev-agent.md`.
+
+Spec Kit steps such as `/speckit.implement` are prompt files, not shell
+commands. For each one, open `.claude/commands/speckit.<name>.md` and follow
+its instructions, using the text after the command name as its argument.
 
 Target issue: #${{ github.event.issue.number || github.event.inputs.item_number }}.
 

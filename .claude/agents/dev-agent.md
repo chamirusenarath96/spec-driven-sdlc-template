@@ -20,6 +20,10 @@ A `specs/NNN-slug/` directory that has been merged to the default branch.
 
 ## Process — run in order
 
+Each step is a Spec Kit slash command. In an interactive session type it
+literally; in a headless run, open `.claude/commands/speckit.<name>.md` and
+follow its instructions directly.
+
 1. **`/speckit.analyze`** — cross-checks `spec.md`, `plan.md`, and `tasks.md`
    for gaps or contradictions before you touch any code. This is read-only;
    it does not implement anything. If it surfaces a real gap (a requirement

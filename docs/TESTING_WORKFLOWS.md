@@ -156,12 +156,11 @@ branches in the sandbox itself.
 Configure:
 
 ```bash
-gh secret set ANTHROPIC_API_KEY
-```
-
-```bash
 gh secret set COPILOT_GITHUB_TOKEN
 ```
+
+That one token (fine-grained, "Copilot Requests: Read") runs all three agents
+on your Copilot plan.
 
 Then create the `agent-approval` environment (Settings → Environments) with
 yourself as a required reviewer, and install Spec Kit and commit what it adds
@@ -178,8 +177,10 @@ they would do in the run summary, so this is the safe way to test them.
 | Review | Open a PR titled `feat: test` | A preview of review comments |
 
 Inspect runs with `gh aw logs` (cost and tokens per run) and
-`gh aw audit <run-id>` (what the agent did). Each run is billed, up to the
-caps in [WORKFLOWS.md](WORKFLOWS.md#triggers-and-limits).
+`gh aw audit <run-id>` (what the agent did). Each run spends your Copilot AI
+credits, up to the caps in [WORKFLOWS.md](WORKFLOWS.md#triggers-and-limits).
+A run that fails with "Authentication failed" (403) usually means the token
+lacks "Copilot Requests: Read", or the cap or your monthly credits ran out.
 
 ### Level 4: agents that write
 
