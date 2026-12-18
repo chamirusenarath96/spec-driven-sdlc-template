@@ -49,13 +49,33 @@ jobs:
         with:
           persist-credentials: false
 
+      # Downloading the Trivy binary from GitHub releases sometimes hangs
+      # (seen in testing: curl timed out after 5 minutes). Cap the attempt and
+      # retry once before failing the job.
       - name: Trivy filesystem scan (SARIF)
+        id: trivy
+        timeout-minutes: 4
+        continue-on-error: true
         uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0 (immutable release)
         with:
           scan-type: fs
           scan-ref: .
           scanners: vuln,secret,misconfig
           version: v0.69.3 # last known-good binary before the compromise
+          format: sarif
+          output: trivy.sarif
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Trivy filesystem scan (SARIF, retry)
+        if: steps.trivy.outcome == 'failure'
+        timeout-minutes: 6
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0 (immutable release)
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret,misconfig
+          version: v0.69.3
           format: sarif
           output: trivy.sarif
           ignore-unfixed: true
