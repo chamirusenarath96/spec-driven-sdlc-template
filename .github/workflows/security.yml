@@ -15,9 +15,9 @@ name: Security scan
 # add these checks to your ruleset on main.
 #
 # Supply-chain note: in March 2026 76 of trivy-action's 77 tags were
-# force-pushed to credential-stealing code (CVE-2026-33634). Every
-# third-party action and image below is therefore pinned to an immutable SHA
-# or digest. Bump them deliberately, never to a moving tag.
+# force-pushed to credential-stealing code (CVE-2026-33634). Every action
+# below, GitHub's own actions/* included, and every image is therefore pinned
+# to an immutable SHA or digest. Bump them deliberately, never to a moving tag.
 #
 # Private repos: uploading to Code scanning needs GitHub Advanced Security.
 # Without it the upload step warns and the SARIF artifact still has results.
@@ -45,7 +45,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -69,7 +69,7 @@ jobs:
           sarif_file: trivy.sarif
           category: trivy
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && hashFiles('trivy.sarif') != ''
         with:
           name: trivy-sarif
@@ -89,7 +89,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -121,7 +121,7 @@ jobs:
           sarif_file: gitleaks.sarif
           category: gitleaks
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && hashFiles('gitleaks.sarif') != ''
         with:
           name: gitleaks-sarif
@@ -142,7 +142,7 @@ jobs:
     container:
       image: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
 
@@ -159,7 +159,7 @@ jobs:
           sarif_file: semgrep.sarif
           category: semgrep
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && hashFiles('semgrep.sarif') != ''
         with:
           name: semgrep-sarif
@@ -189,7 +189,7 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - name: File issue on failure

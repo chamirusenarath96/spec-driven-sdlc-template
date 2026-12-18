@@ -65,7 +65,7 @@ that block merges. Code scanning on a private repo needs GitHub Advanced
 Security; without it the upload is skipped with a warning and the SARIF
 artifacts still hold the results.
 
-**Pinning.** Every third-party action and image in both workflows is pinned
+**Pinning.** Every action (GitHub's own `actions/*` included) and image in both workflows is pinned
 to a commit SHA or image digest. In March 2026 76 of trivy-action's 77 tags
 were force-pushed to credential-stealing code
 ([CVE-2026-33634](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)),
