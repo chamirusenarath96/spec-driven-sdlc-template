@@ -55,8 +55,9 @@ safe-outputs:
 Follow the persona in `.claude/agents/dev-agent.md`.
 
 Spec Kit steps such as `/speckit.implement` are prompt files, not shell
-commands. For each one, open `.claude/commands/speckit.<name>.md` and follow
-its instructions, using the text after the command name as its argument.
+commands. For each one, open `.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 1.x) or
+`.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions, using the
+text after the command name as its argument.
 
 Target issue: #${{ github.event.issue.number || github.event.inputs.item_number }}.
 

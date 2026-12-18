@@ -52,12 +52,11 @@ production-incident triage.
 (`/speckit.specify`, `/speckit.plan`, `/speckit.implement`, etc. — see
 `.claude/agents/research-agent.md` and `dev-agent.md`). The runner does
 **not** need the `specify` CLI installed at workflow-run time: `specify init
---here` (a one-time local step, see [SETUP.md](SETUP.md)) writes the actual
-command files into `.claude/commands/speckit.*.md`, and those get committed
-to the repo like any other file. Claude Code reads them the same way in a
-GitHub Actions runner as it would in your terminal. If those command files
-are missing (Spec Kit was never installed), the agents will fail to find
-`.claude/commands/speckit.*.md` and stop rather than improvise the spec
+--here` (a one-time local step, see [SETUP.md](SETUP.md)) writes the step
+files into `.claude/skills/speckit-*/SKILL.md` (Spec Kit 1.x; older releases
+used `.claude/commands/speckit.*.md`), and those get committed to the repo like
+any other file. The agents open and follow them in the runner. If they are
+missing (Spec Kit was never installed), the agents stop rather than improvise the spec
 structure by hand — that's deliberate, not a bug to work around by re-adding
 freeform templates.
 
@@ -66,8 +65,9 @@ freeform templates.
 All three agents use gh-aw's `copilot` engine with one secret,
 `COPILOT_GITHUB_TOKEN`. Research and Dev use `sonnet`; Review uses `gpt-5`, a
 different model family, so it does not share the author's blind spots. Spec
-Kit steps are prompt files under `.claude/commands/`, which the agents open and
-follow, so they work on any engine.
+Kit steps are prompt files under `.claude/skills/speckit-*/` (or
+`.claude/commands/` on older Spec Kit), which the agents open and follow, so
+they work on any engine.
 
 - **Change a model:** edit `model:` under `engine:` in the `agent-*.md` file and
   run `gh aw compile`. A model your Copilot plan does not offer fails the run

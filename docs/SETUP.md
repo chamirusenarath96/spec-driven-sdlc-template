@@ -80,19 +80,26 @@ slash commands (`/speckit.specify`, `/speckit.plan`, `/speckit.implement`,
 etc.) — this step installs them.
 
 ```bash
-# Requires uv: https://docs.astral.sh/uv/
-uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
+# Requires uv: https://docs.astral.sh/uv/ . Pin a release; v1.5.1 is tested.
+uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
 
-specify init --here --ai claude
+specify init --here --integration claude --script sh
 ```
 
-**Expect:** new files under `.claude/commands/speckit.*.md` and
-`.specify/memory/`. Commit them — the GitHub Actions runner that later
-executes `agent-research.md`/`agent-dev.md` only needs the Claude Code CLI,
-not a live `specify` install; it reads these committed command files the
-same way an interactive session would. (`--ai claude` matches this
-template's agents; check `specify init --help` if the flag name has changed
-since this was written — Spec Kit's CLI surface evolves between releases.)
+**Expect:** new files under `.claude/skills/speckit-*/SKILL.md`, `.specify/`
+(scripts, templates, `memory/constitution.md`), and Spec Kit's own versions of
+`.specify/templates/*.md` replacing this template's placeholders. Commit them.
+The agents read these committed files, so the Actions runner needs no
+`specify` install.
+
+- Spec Kit releases before 1.0 used `--ai claude` and wrote
+  `.claude/commands/speckit.*.md` instead. The agents accept either layout.
+- **Windows:** if `specify.exe` is blocked ("An Application Control policy has
+  blocked this file", from Smart App Control or similar), run the same two
+  commands in WSL, or on a Linux runner with `uvx --from
+  git+https://github.com/github/spec-kit.git@v1.5.1 specify init --here
+  --force --integration claude --script sh --ignore-agent-tools
+  --non-interactive` and commit the result.
 
 Then, once, establish the project's non-negotiable principles — every spec
 and plan the agents produce is checked against this:

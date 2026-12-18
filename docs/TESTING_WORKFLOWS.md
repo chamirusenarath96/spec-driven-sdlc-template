@@ -164,7 +164,7 @@ on your Copilot plan.
 
 Then create the `agent-approval` environment (Settings → Environments) with
 yourself as a required reviewer, and install Spec Kit and commit what it adds
-(`specify init --here --ai claude`, see [SETUP.md](SETUP.md#4-install-spec-kit-and-establish-the-constitution)).
+(`specify init --here --integration claude --script sh`, see [SETUP.md](SETUP.md#4-install-spec-kit-and-establish-the-constitution)).
 
 While `staged: true` is set, agents **write nothing**. They only show what
 they would do in the run summary, so this is the safe way to test them.

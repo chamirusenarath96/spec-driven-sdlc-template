@@ -40,7 +40,7 @@ order.
 | GitHub repo created from this template, with Actions enabled | Level 1 | Private repos use Actions minutes from your plan |
 | [`gh`](https://cli.github.com/) CLI, signed in (`gh auth login`) | Level 1 | All commands below use it |
 | Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
-| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`) | Level 3 | Run `specify init --here --ai claude` and commit the result |
+| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1`) | Level 3 | Run `specify init --here --integration claude --script sh` and commit the result |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
 | GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all three agents. Usage is billed to the token owner's Copilot AI credits |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
@@ -72,7 +72,7 @@ order.
 |---|---|---|
 | Labels | Level 3 | Run the **Setup labels** workflow once (Actions tab) |
 | `agent-approval` environment with you as required reviewer | Level 3 | Settings → Environments. Without reviewers the Dev Agent runs unapproved |
-| Spec Kit files committed (`.claude/commands/speckit.*.md`, `.specify/memory/constitution.md`) | Level 3 | The agents stop without them |
+| Spec Kit files committed (`.claude/skills/speckit-*/`, `.specify/`) | Level 3 | The agents stop without them |
 | GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
 | Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
 | GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
@@ -169,7 +169,7 @@ Slack app):
    adds. The agents stop without it.
 
    ```bash
-   specify init --here --ai claude
+   specify init --here --integration claude --script sh
    ```
 
 3. Add one secret: a fine-grained token with the account permission

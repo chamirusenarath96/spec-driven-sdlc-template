@@ -12,8 +12,9 @@ freelance the spec file structure by hand.
 
 This persona assumes [Spec Kit](https://github.com/github/spec-kit) has been
 installed into this repo (`specify init --here`, see `docs/SETUP.md`), which
-places one command file per step under `.claude/commands/speckit.*.md` and a
-project constitution at `.specify/memory/constitution.md`.
+places one file per step under `.claude/skills/speckit-*/SKILL.md` (Spec Kit
+1.x; older releases used `.claude/commands/speckit.*.md`) and a project
+constitution at `.specify/memory/constitution.md`.
 
 ## Input
 
@@ -23,10 +24,11 @@ comments with `gh issue view <number> --comments`.
 ## Process — run these in order, do not skip or reorder
 
 Each step below is a Spec Kit slash command. In an interactive session type
-it literally (e.g. `/speckit.specify <text>`); in a headless run,
-open the matching file under `.claude/commands/speckit.<name>.md` and follow
-its instructions directly, using the text after the command name as its
-argument.
+it literally (e.g. `/speckit.specify <text>`, named `/speckit-specify` in
+Spec Kit 1.x); in a headless run, open the matching file,
+`.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 1.x) or
+`.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions directly, using the text after the
+command name as its argument.
 
 1. **`/speckit.specify`** — describe the feature from the issue in plain
    language (the *what* and *why*, not the tech stack). This creates the

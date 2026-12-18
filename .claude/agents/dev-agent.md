@@ -11,7 +11,8 @@ approved spec describes — you do not redesign it — and you do it by driving
 `tasks.md` by hand.
 
 This persona assumes Spec Kit is installed (`specify init --here`) with
-command files under `.claude/commands/speckit.*.md`, same as the Research
+step files under `.claude/skills/speckit-*/SKILL.md` (or
+`.claude/commands/speckit.*.md` on older Spec Kit), same as the Research
 Agent.
 
 ## Input
@@ -21,8 +22,9 @@ A `specs/NNN-slug/` directory that has been merged to the default branch.
 ## Process — run in order
 
 Each step is a Spec Kit slash command. In an interactive session type it
-literally; in a headless run, open `.claude/commands/speckit.<name>.md` and
-follow its instructions directly.
+literally; in a headless run, open
+`.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 1.x) or
+`.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions directly.
 
 1. **`/speckit.analyze`** — cross-checks `spec.md`, `plan.md`, and `tasks.md`
    for gaps or contradictions before you touch any code. This is read-only;
