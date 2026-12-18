@@ -1,0 +1,264 @@
+# Testing the workflows
+
+This guide is about testing the template's own GitHub Actions workflows: CI,
+Slack alerts, the agents, the AI review and the security scan. For your
+application's tests, see [TESTING.md](TESTING.md).
+
+## The short version
+
+1. **Test in a sandbox repo, not your real one.** Create a throwaway repo from
+   this template and point it at a test Slack channel. Agent runs cost money,
+   and testing leaves issues, labels, PRs and Slack channels behind. A sandbox
+   keeps all of that out of your real project and is easy to delete.
+2. **Start with the free, local checks** (no configuration).
+3. **Turn things on one level at a time**, and run that level's tests before
+   adding the next. Each level below lists what to configure and what to
+   expect.
+
+## 1. Create a sandbox
+
+```bash
+gh repo create my-sdlc-sandbox --template chamirusenarath96/spec-driven-sdlc-template --public --clone
+```
+
+```bash
+cd my-sdlc-sandbox
+```
+
+**Public or private?** A public sandbox gets free Actions minutes and free
+Code scanning (the Security tab). Secrets stay secret in a public repo:
+workflows from forks cannot read them. Use `--private` if the issues you test
+with should not be visible. Private repos spend your monthly Actions quota,
+and the security scan's Security-tab upload needs GitHub Advanced Security.
+Its SARIF artifacts still work.
+
+Every `gh` command below runs inside the sandbox folder, so it acts on the
+sandbox repo.
+
+**In Slack**, create a test channel such as `#sdlc-sandbox` and use it as the
+home channel. Keep your real channels out of tests.
+
+## 2. Local checks (no configuration)
+
+Run these on your own machine before pushing a workflow change. They need
+`bash`, [`jq`](https://jqlang.org), `gh` (signed in) and `python3` (the
+round-trip test runs a small fake Slack server).
+
+On Windows, use WSL, or Git Bash with `winget install jqlang.jq` and Python
+installed as `python3`. Or skip local runs: `scripts-test.yml` runs the same
+tests on every PR that touches the scripts.
+
+| Check | Command | Proves |
+|---|---|---|
+| Slack message builder | `bash .github/scripts/test-slack-payload.sh` | Messages are built and escaped correctly |
+| Spec channel logic | `bash .github/scripts/test-spec-slack.sh` | Question parsing, routing and state |
+| Spec channel round trip | `bash .github/scripts/test-spec-slack-flow.sh` | Questions → Slack → answers → issue, against a fake Slack and a fake `gh` |
+| Daily digest, dry run | `bash .github/scripts/digest.sh` | The digest builds from real repo data. Nothing is posted |
+| Agent workflows compile | `gh aw compile` and then `git status` | The `.lock.yml` files match their `.md`. A changed lock file means you must commit it |
+| Workflow syntax (optional) | [`actionlint`](https://github.com/rhysd/actionlint) | Expression, permission and shell mistakes, before GitHub sees them |
+
+The same script tests run in CI (`scripts-test.yml`) on PRs that touch the
+scripts or the Slack workflows.
+
+> `act` can run plain workflows locally, but it cannot run the agents, label
+> triggers, environments or Code scanning. A sandbox repo is the more
+> reliable test.
+
+## 3. Test level by level
+
+Each level lists what to configure, how to trigger each workflow, and what you
+should see. Set things with `gh secret set NAME` (it prompts for the value, so
+it stays out of your shell history) and `gh variable set NAME --body "…"`.
+
+### Level 1: CI, security scan, labels (nothing to configure)
+
+| Workflow | Trigger | Expect |
+|---|---|---|
+| Setup labels | `gh workflow run setup-labels.yml` | Every label in [LABELS.md](LABELS.md) appears under Issues → Labels |
+| CI | Open any PR | A green `test` check. The Slack step skips with a notice |
+| Security scan | Open any PR, or `gh workflow run security.yml` | `trivy`, `gitleaks` and `semgrep` checks. Findings under **Security → Code scanning** and as run artifacts |
+| AI review | Open a non-draft PR | Skips with a notice until `GROQ_API_KEY` is set |
+| Agent lock files | A PR that changes `.github/workflows/` | `gh-aw-compile` passes |
+
+**Test a failure on purpose.** On a branch, add `exit 1` to the `Test` step in
+`ci.yml` and open a PR. **Expect:** a red check, and an issue labeled `bug`,
+`P2`, `ci`. Revert the change, then close the issue.
+
+To check that the secret scanner works, commit a fake key that matches a
+real provider's format to a branch in the sandbox. **Expect:** `gitleaks`
+fails and names the file and line. Delete the sandbox afterwards, because the
+fake key stays in its git history.
+
+### Level 2: Slack notifications
+
+Configure **one** of these:
+
+**Incoming webhook (quickest, one channel).** In Slack, create an
+[incoming webhook](https://api.slack.com/messaging/webhooks) for
+`#sdlc-sandbox`, then:
+
+```bash
+gh secret set SLACK_WEBHOOK_URL
+```
+
+**Bot token (needed for a channel per spec).** Create the Slack app once per
+workspace (README, [Setting up the Slack app](../README.md#setting-up-the-slack-app)),
+invite it to the channel with `/invite @Spec Bot`, then:
+
+```bash
+gh secret set SLACK_BOT_TOKEN
+```
+
+```bash
+gh variable set SLACK_HOME_CHANNEL --body "C0123ABCDEF"
+```
+
+The channel ID is in Slack under the channel name → **About** (it starts with `C`).
+
+Optional, to test @mentions (member IDs start with `U`, groups with `S`):
+
+```bash
+gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
+```
+
+```bash
+gh variable set SLACK_REVIEWERS --body "U0123ABC"
+```
+
+```bash
+gh variable set SLACK_APPROVERS --body "U0123ABC"
+```
+
+**Then test each message:**
+
+| Message | Trigger | Expect in `#sdlc-sandbox` |
+|---|---|---|
+| Daily digest | `gh workflow run project-digest.yml` | Open PRs, CI and deploy state. **Run this first**: it proves the token or webhook works |
+| CI result | Open or push to a PR | "CI success/failure" with test counts. On failure, the PR author is mentioned |
+| PR alerts | Open a PR, mark it ready, request a review | "PR ready for review" mentioning `SLACK_REVIEWERS`, then "Review requested" |
+| Review submitted | Approve, or request changes on, a PR | "PR approved", or "Changes requested" mentioning the PR author |
+| Deploy | `gh workflow run deploy.yml` | "Deploy success". The first run creates a `production` environment |
+| Benchmark | `gh workflow run perf.yml` | "Performance benchmark" with placeholder numbers |
+| Label alerts | Add `spec-approved` to an issue by hand | "Dev Agent is waiting for approval", mentioning `SLACK_APPROVERS` |
+
+PRs from forks send nothing, because they cannot read secrets. Test from
+branches in the sandbox itself.
+
+**If nothing arrives:** open the run and expand the **Notify Slack** step.
+
+- "skipping" notice: no token or webhook was found. Check the secret's name.
+- `not_in_channel`: invite the bot to the channel.
+- `channel_not_found`: `SLACK_HOME_CHANNEL` must be the ID (`C…`), not the name.
+- `invalid_auth`: the token was revoked or pasted wrong. Set it again.
+
+### Level 3: agents in preview mode
+
+Configure:
+
+```bash
+gh secret set ANTHROPIC_API_KEY
+```
+
+```bash
+gh secret set COPILOT_GITHUB_TOKEN
+```
+
+Then create the `agent-approval` environment (Settings → Environments) with
+yourself as a required reviewer, and install Spec Kit and commit what it adds
+(`specify init --here --ai claude`, see [SETUP.md](SETUP.md#4-install-spec-kit-and-establish-the-constitution)).
+
+While `staged: true` is set, agents **write nothing**. They only show what
+they would do in the run summary, so this is the safe way to test them.
+
+| Agent | Trigger | Expect |
+|---|---|---|
+| Research | Open a **Feature request** issue | `needs-spec` is removed. The run summary previews a spec PR or a questions comment |
+| Research, questions path | Open a deliberately vague request ("make it faster") | The preview shows a "Questions from the Research Agent" comment |
+| Dev | Add `spec-approved` to an issue, then approve the deployment | A run that waits for your approval, then a preview |
+| Review | Open a PR titled `feat: test` | A preview of review comments |
+
+Inspect runs with `gh aw logs` (cost and tokens per run) and
+`gh aw audit <run-id>` (what the agent did). Each run is billed, up to the
+caps in [WORKFLOWS.md](WORKFLOWS.md#triggers-and-limits).
+
+### Level 4: agents that write
+
+Set up the GitHub App and remove `staged: true` **one workflow at a time**,
+starting with Research. See [SETUP.md](SETUP.md#6-set-secrets-the-approval-environment-and-the-github-app).
+Then walk one issue through every stage in [LABELS.md](LABELS.md):
+
+1. Open a Feature request. **Expect:** a draft `spec:` PR, `spec-in-review`
+   on the issue, and a Slack alert.
+2. Merge the spec PR, add `spec-approved`, approve the deployment.
+   **Expect:** a draft `feat:` PR with `Closes #N`, `in-review` on the issue,
+   CI and the security scan running on it, and Review Agent comments.
+3. Mark it ready and merge. **Expect:** the issue closes and `deploy.yml` runs.
+
+### Level 5: a Slack channel per spec
+
+Needs a bot token (Level 2) and the GitHub App (Level 4). Configure:
+
+```bash
+gh variable set SLACK_APP_PREFIX --body "sandbox"
+```
+
+`SLACK_USER_MAP` must include you, and you need write access to the repo.
+
+| Test | Expect |
+|---|---|
+| Open a vague Feature request | A `#sandbox-spec-<n>-<slug>` channel with one message per question |
+| Reply in the threads, then post `done` | Within about 10 minutes: an "Answers from Slack" comment, `needs-clarification` removed, the Research Agent running again |
+| Close the issue | The channel is archived |
+| Run a step by hand | `gh workflow run spec-slack.yml -f issue=<n>`, then `gh workflow run spec-slack-sync.yml` |
+
+See the README's [Troubleshooting](../README.md#troubleshooting) table when a
+step does not happen.
+
+### Optional: free AI review
+
+```bash
+gh secret set GROQ_API_KEY
+```
+
+**Expect:** on the next non-draft PR, a summary comment and inline
+suggestions. Comment `/review` to run it again. Only owners, members and
+collaborators can trigger it.
+
+## 4. Watching runs
+
+```bash
+gh run list --limit 10
+```
+
+```bash
+gh run watch
+```
+
+```bash
+gh run view --log-failed
+```
+
+For agent runs, use `gh aw logs` and `gh aw audit <run-id>`.
+
+## 5. Cleaning up
+
+- Close test issues. Closing an issue also archives its spec Slack channel.
+- Delete the webhook, or remove the Slack app from the test channel.
+- Delete the sandbox when you are done. This needs the `delete_repo` scope
+  (`gh auth refresh -s delete_repo`):
+
+  ```bash
+  gh repo delete my-sdlc-sandbox
+  ```
+
+## Testing a change to a workflow
+
+When you change a workflow in your real repo:
+
+1. Run the local checks in section 2.
+2. Push to a branch and open a PR. Most workflows run on PRs. Workflows that
+   run only on `main`, on a schedule or by hand can be started from your
+   branch: `gh workflow run <file> --ref <branch>`. This needs the workflow
+   to have a `workflow_dispatch` trigger and to already exist on `main`.
+3. For an agent workflow, keep `staged: true` on the branch and check the
+   preview before you merge.

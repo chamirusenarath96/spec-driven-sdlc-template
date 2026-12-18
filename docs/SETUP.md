@@ -215,6 +215,10 @@ Add a ruleset on `main`: require a pull request with one human approval and the
 
 ## 10. Smoke-test the pipeline (staged)
 
+The complete test plan, level by level, is in
+[TESTING_WORKFLOWS.md](TESTING_WORKFLOWS.md). The stages below are in
+[LABELS.md](LABELS.md).
+
 1. Open a **Feature request** issue (labeled `needs-spec` automatically).
    **Expect:** the Research Agent runs and shows previews in the run summary;
    nothing is written while `staged: true`.

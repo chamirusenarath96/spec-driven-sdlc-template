@@ -22,6 +22,8 @@ Actions. Humans approve specs and merge code.
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
 | Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
+| Every label, and what to do at each stage | [docs/LABELS.md](docs/LABELS.md) |
+| Testing the workflows (sandbox repo, Slack, each level) | [docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md) |
 | Every key, secret and variable | [Prerequisites](#prerequisites-everything-to-configure) and [`.env.example`](.env.example) |
 
 ## Prerequisites: everything to configure
@@ -90,6 +92,10 @@ order.
 | Those people have write access to the GitHub repo | Level 5 | Needed to restart the agent from Slack |
 
 ### Check it works
+
+Test in a throwaway repo made from this template, with a test Slack channel.
+The full guide, with every workflow and what to configure for it, is
+[docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md).
 
 | Level | Test | Expect |
 |---|---|---|
@@ -263,7 +269,7 @@ flowchart TB
 
 GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
 (one issue per task) is for local sessions; the CI agents do not use it. See
-[docs/AGENTS.md](docs/AGENTS.md) for labels and states.
+[docs/LABELS.md](docs/LABELS.md) for every label and what to do at each stage.
 
 ## Architecture
 

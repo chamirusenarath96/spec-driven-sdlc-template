@@ -1,5 +1,9 @@
 # Testing
 
+To test this template's GitHub Actions workflows (CI, Slack, agents, security
+scan), see [TESTING_WORKFLOWS.md](TESTING_WORKFLOWS.md). This file is for your
+application's own tests.
+
 This template ships no application code, so there is no test suite yet —
 this file is a placeholder the Dev Agent and human contributors are expected
 to keep accurate once real code exists.

@@ -46,6 +46,9 @@ them by hand. See [PROJECT_SETUP.md](PROJECT_SETUP.md).
 
 ## Labels used
 
+What to do at each stage, the failure-triage labels and who may add which
+label: [LABELS.md](LABELS.md).
+
 | Label | Meaning | Set by |
 |---|---|---|
 | `needs-spec` | Command: draft a spec (removed on start) | Human |

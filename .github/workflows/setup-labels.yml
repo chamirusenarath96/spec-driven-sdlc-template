@@ -1,6 +1,8 @@
 name: Setup labels
 
 # Run once after creating a repo from this template (labels are not copied).
+# Safe to re-run: existing labels get their color and description updated.
+# What each label means and what to do next: docs/LABELS.md.
 
 on:
   workflow_dispatch:
@@ -16,6 +18,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          for label in needs-spec needs-clarification spec spec-in-review spec-approved agent-generated in-review blocked; do
-            gh label create "$label" --force --color 5319e7
-          done
+          # name|color|description (GitHub caps descriptions at 100 characters)
+          while IFS='|' read -r name color description; do
+            [ -n "$name" ] || continue
+            gh label create "$name" --force --color "$color" --description "$description"
+          done <<'EOF'
+          needs-spec|5319e7|Command: Research Agent drafts a spec. Removed when the run starts
+          needs-clarification|d93f0b|Research Agent has questions. Answer in Slack or on the issue
+          spec|5319e7|Spec PR from the Research Agent
+          spec-in-review|fbca04|Spec PR is open. Review and merge it, then add spec-approved
+          spec-approved|0e8a16|Command: Dev Agent implements the merged spec. Removed when the run starts
+          agent-generated|1d76db|Implementation PR from the Dev Agent
+          in-review|fbca04|Implementation PR is open. Mark ready, review and merge
+          blocked|b60205|Waiting on another issue. Fix the blocker, then re-add spec-approved
+          bug|d73a4a|Something is broken. Filed automatically when a workflow fails
+          P1|b60205|Priority 1: production impact. Fix now
+          P2|d93f0b|Priority 2: blocks merging or integration
+          P3|fbca04|Priority 3: advisory, fix when convenient
+          urgent|b60205|P1 only: someone needs to act now
+          ci|c5def5|Failure in CI (ci.yml)
+          deploy|c5def5|Failure in a deploy or migration
+          slack|c5def5|Failure in the Slack spec channel workflows
+          security|c5def5|Security scan finding or failure (security.yml)
+          ai-review|c5def5|AI PR review failure (ai-review.yml)
+          EOF
