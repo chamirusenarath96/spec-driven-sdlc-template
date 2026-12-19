@@ -32,11 +32,15 @@ sync.
    │                    agent restarted) or on the issue + re-adds needs-spec
    ▼
 [Spec Ready for Review]   ── draft spec PR; human reviews and merges
-   │ label: spec-approved + approve agent-approval
+   │ UI changes (ux-required)? label: needs-ux
+   ├──▶ [UX Design] ── UX Agent: ux.md + mockups in a draft ux: PR;
+   │                   human reviews and merges
+   │ label: spec-approved (Dev Agent starts right away)
    ▼
-[Approved for Dev]  ── Dev Agent (stops if blocked or spec not merged)
+[Approved for Dev]  ── Dev Agent (stops if blocked, spec or UX not merged)
    ▼
-[In Review]         ── draft PR; Review Agent comments; human approves and merges
+[In Review]         ── draft PR; Review Agent comments; /fix runs the Fix
+   │                   Agent on the comments; human approves and merges
    ▼
 [Done]
 ```
@@ -46,11 +50,17 @@ them by hand. See [PROJECT_SETUP.md](PROJECT_SETUP.md).
 
 ## Labels used
 
+What to do at each stage, the failure-triage labels and who may add which
+label: [LABELS.md](LABELS.md).
+
 | Label | Meaning | Set by |
 |---|---|---|
 | `needs-spec` | Command: draft a spec (removed on start) | Human |
 | `needs-clarification` | Questions are waiting for answers (mirrored to the spec's Slack channel; removed when answers come back) | Research Agent |
 | `spec` / `spec-in-review` | Spec PR open | Research Agent |
+| `ux-required` | The spec has UI changes; design before build | Research Agent |
+| `needs-ux` | Command: design the front end (removed on start) | Human |
+| `ux` / `ux-in-review` | UX design PR open | UX Agent |
 | `spec-approved` | Command: implement (removed on start) | Human |
 | `agent-generated` / `in-review` | Implementation PR open | Dev Agent |
 | `blocked` | Waiting on another issue | Dev Agent |
@@ -62,6 +72,15 @@ Full behavioral contracts live in `.claude/agents/`:
 - [`research-agent.md`](../.claude/agents/research-agent.md)
 - [`dev-agent.md`](../.claude/agents/dev-agent.md)
 - [`review-agent.md`](../.claude/agents/review-agent.md)
+- [`ux-agent.md`](../.claude/agents/ux-agent.md)
+- [`fix-agent.md`](../.claude/agents/fix-agent.md)
+
+How each one works, and the full flow: [README, "The agents"](../README.md#the-agents).
+
+The UX, Dev, Review and Fix agents also read the design and accessibility
+skills vendored in `.claude/skills/`. Which agent uses which skill, which wins
+when they disagree, and where each came from:
+[`DESIGN_SKILLS.md`](../.claude/skills/DESIGN_SKILLS.md).
 
 Each is invoked by the matching workflow in `.github/workflows/agent-*.md`
 (see [WORKFLOWS.md](WORKFLOWS.md) for trigger details and budget controls).
@@ -72,9 +91,16 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-1. **Approving a spec:** merge the spec PR and add `spec-approved`.
-2. **Starting implementation:** approve the `agent-approval` environment.
-3. **Merging:** always a human. The Review Agent only comments.
+1. **Approving a spec:** merge the spec PR. For UI features, add `needs-ux`
+   and merge the UX PR too. Then add `spec-approved`, which starts the Dev
+   Agent; only admins and maintainers can add it.
+2. **Addressing review comments (optional):** comment `/fix` on the PR.
+3. **Merging:** always a human. Agents cannot approve PRs, and `main`
+   requires an approving review (see [SETUP.md](SETUP.md)).
+
+To also approve each Dev Agent run before it starts, add
+`manual-approval: agent-approval` to `agent-dev.md` and create that
+environment with required reviewers.
 
 ## Answering from Slack
 

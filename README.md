@@ -14,13 +14,16 @@ Actions. Humans approve specs and merge code.
 |---|---|
 | Spec-driven workflow (specify → clarify → plan → tasks → implement) | [Spec Kit](https://github.com/github/spec-kit) `/speckit.*` commands, installed via `specify init --here` — see [docs/SETUP.md](docs/SETUP.md) |
 | Ticket/PM tool | **GitHub Issues + Projects (v2)** — see [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
-| Research / Dev / Review agent personas | [`.claude/agents/`](.claude/agents/) |
+| Research / UX / Dev / Review / Fix agents: how each works | [The agents](#the-agents), personas in [`.claude/agents/`](.claude/agents/) |
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
-| General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
 | Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
+| Every label, and what to do at each stage | [docs/LABELS.md](docs/LABELS.md) |
+| Testing the workflows (sandbox repo, Slack, each level) | [docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md) |
 | Every key, secret and variable | [Prerequisites](#prerequisites-everything-to-configure) and [`.env.example`](.env.example) |
 
 ## Prerequisites: everything to configure
@@ -37,10 +40,9 @@ order.
 | GitHub repo created from this template, with Actions enabled | Level 1 | Private repos use Actions minutes from your plan |
 | [`gh`](https://cli.github.com/) CLI, signed in (`gh auth login`) | Level 1 | All commands below use it |
 | Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
-| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`) | Level 3 | Run `specify init --here --ai claude` and commit the result |
+| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1`) | Level 3 | Run `specify init --here --integration claude --script sh` and commit the result |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
-| Anthropic Console account, one workspace per app | Level 3 | Gives `ANTHROPIC_API_KEY` and a spend limit per app |
-| GitHub Copilot subscription | Level 3 | For the Review Agent |
+| GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all three agents. Usage is billed to the token owner's Copilot AI credits |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
 
 ### Repository secrets (`gh secret set NAME`)
@@ -49,8 +51,7 @@ order.
 |---|---|---|
 | `SLACK_BOT_TOKEN` | Level 2 (bot) | `xoxb-…` from the Slack app. Same value for every app |
 | `SLACK_WEBHOOK_URL` | Level 2 (webhook) | Only if you don't use the bot token |
-| `ANTHROPIC_API_KEY` | Level 3 | Key from this app's Anthropic Console workspace |
-| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read" |
+| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read", owned by the account whose Copilot plan pays. The only AI secret the agents need |
 | `AGENT_APP_PRIVATE_KEY` | Level 4 | The GitHub App's private key (`.pem` contents) |
 
 ### Repository variables (`gh variable set NAME --body …`)
@@ -64,19 +65,24 @@ order.
 | `AGENT_APP_CLIENT_ID` | Level 4 | The GitHub App's client ID |
 | `SLACK_APP_PREFIX` | Level 5 | Short app name, such as `shop`. Defaults to the repo name |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | Level 5 (optional) | `true` for private spec channels |
+| `SLACK_CHANNEL_SPECS` | Level 2 (optional) | Channel ID for spec alerts and the daily spec digest. See [Channels by topic](#channels-by-topic) |
+| `SLACK_CHANNEL_PRS` | Level 2 (optional) | Channel ID for PR and review alerts and the daily PR digest |
+| `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
+| `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 
 ### Repository settings
 
 | Setting | Needed from | How |
 |---|---|---|
 | Labels | Level 3 | Run the **Setup labels** workflow once (Actions tab) |
-| `agent-approval` environment with you as required reviewer | Level 3 | Settings → Environments. Without reviewers the Dev Agent runs unapproved |
-| Spec Kit files committed (`.claude/commands/speckit.*.md`, `.specify/memory/constitution.md`) | Level 3 | The agents stop without them |
+| `main` protected: PRs need 1 approval and passing checks | Level 3 | Settings → Rules → Rulesets. Agents cannot approve, so merges stay with you |
+| Spec Kit files committed (`.claude/skills/speckit-*/`, `.specify/`) | Level 3 | The agents stop without them |
 | GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
 | Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
 | GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
 | GitHub Project (v2) board | Optional | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | CodeRabbit app | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| `GROQ_API_KEY` secret for the free AI review | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 
 ### Slack (once per workspace, then per app)
 
@@ -88,6 +94,10 @@ order.
 | Those people have write access to the GitHub repo | Level 5 | Needed to restart the agent from Slack |
 
 ### Check it works
+
+Test in a throwaway repo made from this template, with a test Slack channel.
+The full guide, with every workflow and what to configure for it, is
+[docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md).
 
 | Level | Test | Expect |
 |---|---|---|
@@ -163,22 +173,18 @@ Slack app):
    adds. The agents stop without it.
 
    ```bash
-   specify init --here --ai claude
+   specify init --here --integration claude --script sh
    ```
 
-3. Add two secrets: an Anthropic API key, and a fine-grained token with
-   "Copilot Requests: Read" for the Review Agent.
-
-   ```bash
-   gh secret set ANTHROPIC_API_KEY
-   ```
+3. Add one secret: a fine-grained token with the account permission
+   "Copilot Requests: Read". All three agents run on GitHub Copilot with it.
 
    ```bash
    gh secret set COPILOT_GITHUB_TOKEN
    ```
 
-4. Create the `agent-approval` environment (Settings → Environments) and add
-   yourself as a required reviewer.
+4. Protect `main` so merges need your approval (Settings → Rules → Rulesets,
+   see [SETUP.md](docs/SETUP.md)).
 5. Open a **Feature request** issue and read the preview in the run summary.
 
 ### Level 4: agents that write
@@ -205,63 +211,181 @@ repo. The next time the Research Agent has questions, a channel such as
 `#shop-spec-12-promo-codes` appears. See
 [A Slack channel per spec](#a-slack-channel-per-spec).
 
-## Using it day to day
+## The agents
 
-| You do | The system does |
-|---|---|
-| Open a Feature request issue | Research Agent drafts a spec or asks questions |
-| Answer in the spec's Slack channel, then reply `done` or react ✅ (Level 5) | Answers are copied to the issue within ~10 minutes and the Research Agent restarts |
-| Or answer on the issue, then re-add `needs-spec` | Research Agent tries again |
-| Merge the spec PR, add `spec-approved`, approve the run | Dev Agent opens a draft PR |
-| Mark the PR ready for review | CodeRabbit (if installed) reviews it and reviewers are pinged |
-| Approve and merge | Deploy runs and Slack is updated |
+Five agents, each a GitHub Agentic Workflow (`.github/workflows/agent-*.md`,
+compiled to `*.lock.yml`) with a persona in [`.claude/agents/`](.claude/agents/).
+All run on GitHub Copilot through `COPILOT_GITHUB_TOKEN`, in a sandboxed job
+with a read-only token. They never write to GitHub directly: they propose
+outputs (a PR, a comment, a label), threat detection scans them, and only then
+does a separate job apply them. While `staged: true` is set, nothing is applied
+and the proposals only appear in the run summary.
+
+| Agent | Starts when | Reads | Produces | Model | Credit cap (run / day) |
+|---|---|---|---|---|---|
+| **Research** | `needs-spec` on an issue | The issue and its comments, the codebase | `specs/NNN-slug/` (spec, plan, tasks) as a draft `spec:` PR, or a round of questions | `sonnet` | 150 / 400 |
+| **UX** | `needs-ux` on an issue, after the spec PR is merged | The spec, the existing front end | `ux.md` and HTML mockups as a draft `ux:` PR, or design questions | `sonnet` | 150 / 300 |
+| **Dev** | `spec-approved` on an issue, after the spec (and UX) PRs are merged | The spec, `ux.md`, the codebase | Code and tests as a draft `feat:` PR | `sonnet` | 500 / 800 |
+| **Review** | A `feat:` or `agent-generated` PR is opened or updated | The diff, the spec, `ux.md` | One review comment per criterion, plus inline comments. Never approves | `gpt-5` | 50 / 300 |
+| **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
+
+### Research Agent
+
+Turns a feature request into a Spec Kit spec. It runs `/speckit.specify` and
+`/speckit.clarify`. If material questions remain, it asks them all in one
+comment and adds `needs-clarification`; you answer in Slack or on the issue and
+it runs again. Otherwise it runs `/speckit.plan` and `/speckit.tasks`, and ends
+`spec.md` with a **UI/UX** section that says whether design is required. It
+opens a draft `spec:` PR and adds `spec-in-review`, plus `ux-required` when the
+feature changes anything a person sees or uses in a graphical interface.
+
+### UX Agent
+
+Designs the front end before any UI code is written. After the spec PR is
+merged, add `needs-ux`. The agent studies the existing components and styles,
+then writes `specs/NNN-slug/ux.md` (user flows, screens, every state with its
+copy, components, accessibility to WCAG 2.2 AA, responsive behaviour, design
+tokens, and front-end acceptance checks) and one self-contained HTML mockup per
+screen under `mockups/`. It opens a draft `ux:` PR and adds `ux-in-review`. If
+it needs a decision only a person can make, it asks on the issue instead; you
+answer and re-add `needs-ux`.
+
+### Dev Agent
+
+Implements the merged spec with `/speckit.analyze` and `/speckit.implement`,
+writes tests for every acceptance criterion, runs them, and opens a draft
+`feat:` PR that closes the issue. It stops with a comment if the issue is
+blocked, the spec is not merged, `/speckit.analyze` finds a gap, or the spec
+needs UX and `ux.md` is not merged yet (it adds `blocked` and asks for
+`needs-ux`). UI work follows `ux.md` and the mockups exactly.
+
+### Review Agent
+
+Reviews every agent PR against its spec, on a different model family from the
+author so it does not share the same blind spots. It marks each acceptance
+criterion (and each UX check, when `ux.md` exists) as met or unmet, flags
+security issues, scope creep and weakened tests, and leaves inline comments. It
+only comments: a human approves and merges.
+
+### Fix Agent
+
+Closes the loop on review feedback. Comment `/fix` on a PR, optionally with what
+to focus on (`/fix only the error handling`). It reads every unresolved review
+thread from any reviewer, checks each against the spec, fixes what is in scope,
+runs the tests, and pushes one commit to the PR branch. It replies on each
+comment it acted on and posts a table of every comment as fixed, not changed
+(with the reason), or needs a person. The spec wins over a comment, and it
+never deletes or weakens tests. Only admins and maintainers can start it.
+
+### Design and accessibility skills
+
+The front-end agents read four vendored skill sets in
+[`.claude/skills/`](.claude/skills/DESIGN_SKILLS.md), each pinned to a commit
+and read in full before it was added:
+
+| Skill | From | Used by |
+|---|---|---|
+| `frontend-design` | Anthropic | UX (visual direction), Dev (where `ux.md` is silent) |
+| `bencium-controlled-ux-designer` | Bencium | UX (design system, motion, responsive) |
+| `web-design-guidelines` | Vercel | UX (checks mockups), Dev (checks UI code), Review (reviews UI files) |
+| AccessLint `accessibility-*` | AccessLint | UX and Review (WCAG 2.2 checkpoints, severity and evidence grades), Fix (accessibility fixes) |
+
+[`DESIGN_SKILLS.md`](.claude/skills/DESIGN_SKILLS.md) says which skill wins
+when they disagree (spec and `ux.md` first, then accessibility), how the
+agents handle "ask before deciding" with nobody there to answer, and the
+licences. AccessLint's live scans need `npx` and a browser, which the runner
+doesn't allow, so on CI the agents use its methodology for static checks only.
+Locally, Claude Code picks the skills up too.
+
+## The full flow, start to end
+
+```mermaid
+flowchart TB
+    START(["You open a Feature request issue<br/>(label needs-spec)"])
+
+    subgraph SPEC["1. Spec: Research Agent"]
+        R1["/speckit.specify + /speckit.clarify"]
+        RQ{"Open questions?"}
+        RA["Questions in Slack (specs channel)<br/>or on the issue"]
+        R2["/speckit.plan + /speckit.tasks<br/>+ UI/UX decision"]
+        R3["Draft spec: PR<br/>labels spec-in-review (+ ux-required)"]
+    end
+
+    H1{{"You review and merge the spec PR"}}
+    UXQ{"ux-required?"}
+
+    subgraph UX["2. Design: UX Agent (front-end features only)"]
+        U0{{"You add needs-ux"}}
+        U1["ux.md + HTML mockups"]
+        U2["Draft ux: PR<br/>label ux-in-review"]
+        U3{{"You review and merge the UX PR"}}
+    end
+
+    H2{{"You add spec-approved"}}
+
+    subgraph BUILD["3. Build: Dev Agent"]
+        D1{"Blocked, spec or UX<br/>not merged, or gap?"}
+        D2["/speckit.analyze + /speckit.implement<br/>code + tests, UI from ux.md"]
+        D3["Draft feat: PR, label in-review"]
+        DX["Comment and stop"]
+    end
+
+    subgraph CHECK["4. Checks on every PR"]
+        C1["CI + Security scan<br/>(Trivy, Gitleaks, Semgrep)"]
+        C2["Review Agent: criteria met / unmet"]
+        C3["AI review, CodeRabbit,<br/>Copilot review (optional)"]
+    end
+
+    subgraph FIX["5. Fix loop: Fix Agent"]
+        F0{{"You comment /fix"}}
+        F1["Commit on the PR branch<br/>+ replies + summary"]
+    end
+
+    H3{{"You approve and merge<br/>(main requires your review)"}}
+    DEPLOY(["Deploy runs, issue closes,<br/>Slack CI/CD channel updated"])
+
+    START --> R1 --> RQ
+    RQ -->|yes| RA --> R1
+    RQ -->|no| R2 --> R3 --> H1 --> UXQ
+    UXQ -->|yes| U0 --> U1 --> U2 --> U3 --> H2
+    UXQ -->|no| H2
+    H2 --> D1
+    D1 -->|yes| DX
+    D1 -->|no| D2 --> D3 --> C1 & C2 & C3
+    C2 --> H3
+    C3 --> H3
+    C1 --> H3
+    H3 -->|changes needed| F0 --> F1 --> C1
+    H3 -->|approved| DEPLOY
+```
+
+Where you are involved, and nowhere else:
+
+| Step | You do | Label | Slack (with channels by topic) |
+|---|---|---|---|
+| Start | Open a Feature request issue | `needs-spec` (added by the template) | |
+| Questions | Answer in the specs channel thread, then reply `done`; or answer on the issue and re-add `needs-spec` | `needs-clarification` | Specs: one message per question |
+| Spec review | Review and merge the `spec:` PR | `spec-in-review` | Specs: "Spec ready for review" |
+| Design (UI features) | Add `needs-ux`, then review and merge the `ux:` PR | `ux-required`, `needs-ux`, `ux-in-review` | Specs: "UX Agent started", "UX design ready for review" |
+| Build | Add `spec-approved` | `spec-approved`, then `in-review` | Specs: "Dev Agent started"; PRs: "PR opened" |
+| Review | Read the Review Agent's review; comment `/fix` to have comments addressed | | PRs: review submitted; CI/CD: CI result |
+| Merge | Approve and merge | | CI/CD: deploy result |
+| Every weekday | Read the digests | | General: everything; Specs: questions waiting, specs and UX in review; PRs: open PRs and who they wait on |
+
+GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
+(one issue per task) is for local sessions; the CI agents do not use it. See
+[docs/LABELS.md](docs/LABELS.md) for every label and what to do at each stage.
 
 ## How Spec Kit works
 
 Each `/speckit.*` command does one job and leaves a file behind, and the next
 command reads those files. The Research Agent runs the spec half, the Dev Agent
-the build half, and you approve in between (pink).
+the build half, and you approve in between (pink). Front-end features get a UX design step between
+the spec and the build (see [The agents](#the-agents)).
 
 <p align="center">
   <img src="docs/images/spec-kit-flow.svg" width="820" alt="Spec Kit flow. Setup, once per repo: specify init installs the command files and templates; /speckit.constitution writes constitution.md. Spec, by the Research Agent on needs-spec: /speckit.specify creates the feature branch and spec.md; /speckit.clarify updates spec.md and sends open questions to the issue and the Slack channel; /speckit.plan writes plan.md, research.md, data-model.md and contracts/; /speckit.tasks writes tasks.md; /speckit.checklist optionally writes checklists. You merge the spec PR, add spec-approved and approve the run. Build, by the Dev Agent: /speckit.analyze reports gaps and stops if any; /speckit.implement writes code and tests and opens a draft PR. The Review Agent comments and you merge.">
 </p>
-
-## The full picture: issue to merge
-
-```mermaid
-flowchart TB
-    subgraph Human["Human"]
-        H1["Raise issue (needs-spec)"]
-        H2["Answer in the spec's Slack channel<br/>(or on the issue + re-add needs-spec)"]
-        H3["Merge spec PR,<br/>label spec-approved,<br/>approve environment"]
-        H4["Approve and merge"]
-    end
-    subgraph RA["Research Agent"]
-        R1["/speckit.specify + clarify/"]
-        R2{"Open questions?"}
-        R3["/speckit.plan + tasks/"]
-        R4["Draft spec PR"]
-    end
-    subgraph DA["Dev Agent"]
-        D1{"Blocked or<br/>spec not merged?"}
-        D2["/speckit.analyze + implement/"]
-        D3["Draft implementation PR"]
-        D4["Comment and stop"]
-    end
-    subgraph RV["Review Agent"]
-        V1["Comment review against<br/>acceptance criteria"]
-    end
-
-    H1 --> R1 --> R2
-    R2 -->|yes| H2 --> R1
-    R2 -->|no| R3 --> R4 --> H3 --> D1
-    D1 -->|yes| D4
-    D1 -->|no| D2 --> D3 --> V1 --> H4
-```
-
-GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
-(one issue per task) is for local sessions; the CI agents do not use it. See
-[docs/AGENTS.md](docs/AGENTS.md) for labels and states.
 
 ## Architecture
 
@@ -272,12 +396,12 @@ flowchart TB
     subgraph repo["GitHub repository"]
         IS["Issues + labels<br/>(Projects board)"]
         SRC["Personas, Spec Kit commands,<br/>specs/, code"]
-        PR["Draft spec and feat PRs"]
+        PR["Draft spec, ux and feat PRs"]
     end
 
     subgraph agentic["Agentic workflows (agent-*.md compiled to *.lock.yml)"]
         direction TB
-        GATE["Activation: role check, daily budget,<br/>agent-approval (Dev only)"]
+        GATE["Activation: role check, daily budget"]
         AG["Sandboxed agent job<br/>read-only token, network firewall"]
         TD["Threat detection"]
         SO["Safe-outputs job<br/>staged = preview only"]
@@ -285,7 +409,7 @@ flowchart TB
     end
 
     PROXY["API proxy<br/>holds model credentials"]
-    MODELS["Claude: Research, Dev<br/>Copilot: Review"]
+    MODELS["GitHub Copilot<br/>sonnet: Research, UX, Dev, Fix<br/>gpt-5: Review"]
 
     subgraph plain["Plain GitHub Actions"]
         direction TB
@@ -451,9 +575,9 @@ Slack workspace: your-company
   client who must not see your other work. For that, Slack Connect (one channel
   shared between workspaces) is usually enough.
 - Put each app's channels in their own Slack sidebar section.
-- Use a separate **Anthropic Console workspace and API key per app**, each with
-  its own spend limit, so costs are reported per app. Slack is shared, AI
-  budgets are not.
+- The agents bill the Copilot plan of whoever owns `COPILOT_GITHUB_TOKEN`, so
+  every app using your token shares your monthly AI credits. Watch usage with
+  `gh aw logs`, or give a busy app its own account's token.
 
 ### Setting up the Slack app
 
@@ -487,6 +611,7 @@ Per repo (each new app):
 | `SLACK_USER_MAP` | variable | `{"github-login":"U…","team:core":"S…"}`: who can answer, and who gets mentioned |
 | `SLACK_APPROVERS` | variable | Users or groups invited to every spec channel and pinged for approvals |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | variable | `true` for private spec channels (needs the `groups:*` scopes) |
+| `SLACK_CHANNEL_SPECS`, `SLACK_CHANNEL_PRS`, `SLACK_CHANNEL_CICD`, `SLACK_SPEC_THREADS` | variables | Optional: split messages by topic. See [Channels by topic](#channels-by-topic) |
 
 Slack member and channel IDs are under a profile's or channel's **⋮ → Copy
 ID**. Repos under a personal GitHub account need the token set in each repo:
@@ -522,8 +647,8 @@ apps in private channels or their own workspace.
    gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
    ```
 
-4. Create an Anthropic Console workspace for the app and set its key with
-   `gh secret set ANTHROPIC_API_KEY`.
+4. Set the agents' Copilot token with `gh secret set COPILOT_GITHUB_TOKEN`.
+   The same token works for every app.
 5. Dispatch **Project Digest** once. **Expect:** a message in `#<app>`.
 6. Open a vague feature request. **Expect:** questions in
    `#<app>-spec-<n>-…` after the Research Agent runs.
@@ -542,7 +667,7 @@ apps in private channels or their own workspace.
 
 | Meter | Billed by | When |
 |---|---|---|
-| AI tokens | Anthropic (Research, Dev), GitHub Copilot (Review) | Only while an agent run is active |
+| AI credits | GitHub Copilot (all five agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
 | Actions minutes | GitHub | Every workflow run, each job rounded up to a whole minute. Free on public repos; private repos get a monthly free quota |
 | Slack | Slack | Nothing: the Web API is free |
 
@@ -550,12 +675,19 @@ gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
 
 | Workflow | Per run | Per day, all issues | Time limit |
 |---|---|---|---|
-| Research | 200 ($2) | 1000 ($10) | 20 min |
-| Dev | 800 ($8) | 2000 ($20) | 45 min |
-| Review | 150 ($1.50) | 1000 ($10) | 15 min |
+| Research | 150 ($1.50) | 400 ($4) | 20 min |
+| Dev | 500 ($5) | 800 ($8) | 45 min |
+| Review | 50 ($0.50) | 300 ($3) | 15 min |
+| UX | 150 ($1.50) | 300 ($3) | 25 min |
+| Fix | 150 ($1.50) | 400 ($4) | 30 min |
 
-These are ceilings, not prices: check real usage with `gh aw logs` before you
-raise them.
+Measured in the sandbox for a small feature (a CLI tool with 15 tests):
+Research 29, Dev 24 and Review 1 credit, about $0.55 from issue to reviewed PR.
+
+These are ceilings, not prices, sized so a normal month fits in Copilot Pro's
+1,500 credits. When the plan's credits run out, runs fail until the 1st of the
+next month unless you set an overage budget in GitHub's billing settings.
+Check real usage with `gh aw logs` before you raise the caps.
 
 **Pausing, restarting and cost:**
 
@@ -576,8 +708,36 @@ raise them.
 All sources are plain Actions workflows, so no message depends on an agent
 choosing to send it. People are @mentioned only when they need to act. With a
 bot token, alerts about a spec go to that spec's channel once it exists, and
-everything else goes to `SLACK_HOME_CHANNEL`. With only a webhook, everything
-goes to the webhook's channel.
+everything else goes to `SLACK_HOME_CHANNEL`, unless you split them by topic
+(below). With only a webhook, everything goes to the webhook's channel.
+
+### Channels by topic
+
+Set any of these repository variables to a channel ID (`C…`) and invite the bot
+there. Anything without its own channel still goes to `SLACK_HOME_CHANNEL`,
+which stays the general channel.
+
+| Variable | Gets |
+|---|---|
+| `SLACK_CHANNEL_SPECS` | "Spec ready for review", "Dev Agent started", the daily spec digest (questions waiting, specs in review, spec PRs from the last 24 hours, task progress), and agent questions if `SLACK_SPEC_THREADS` is `true` |
+| `SLACK_CHANNEL_PRS` | PR opened or ready, review requested, review submitted, and a daily list of open PRs and who each is waiting on |
+| `SLACK_CHANNEL_CICD` | CI results, deploys, weekly benchmarks |
+| `SLACK_HOME_CHANNEL` | The full daily digest, and anything above whose channel is not set |
+
+**Agent questions.** By default each spec gets its own channel
+(`#<prefix>-spec-<issue>-<slug>`), created when the agent asks questions and
+archived when the issue closes. With `SLACK_SPEC_THREADS=true` and
+`SLACK_CHANNEL_SPECS` set, no channels are created: each round of questions is
+posted in the specs channel, one message per question with answers in its
+thread, and you reply `done` in the thread of the round's first message (or
+react ✅ to it).
+
+```bash
+gh variable set SLACK_CHANNEL_SPECS --body "C0123SPECS"
+gh variable set SLACK_CHANNEL_PRS --body "C0123PRS"
+gh variable set SLACK_CHANNEL_CICD --body "C0123CICD"
+gh variable set SLACK_SPEC_THREADS --body "true"
+```
 
 | When | Message | Mentions |
 |---|---|---|
@@ -585,12 +745,13 @@ goes to the webhook's channel.
 | Review requested | PR title and link | The requested reviewer |
 | Changes requested | Review link | PR author |
 | CI finishes | Result, tests, coverage | PR author, on failure |
-| `spec-approved` added | Dev Agent waiting for approval | `SLACK_APPROVERS` |
+| `spec-in-review` added | Spec ready for review | `SLACK_APPROVERS` |
+| `spec-approved` added | Dev Agent started | Nobody |
 | `needs-clarification` added | The questions, one message each, in the spec's channel (bot token); a "has questions" alert otherwise | Issue author, `SLACK_APPROVERS` |
 | Answers copied back | Confirmation in the spec's channel | Whoever said done |
 | Issue closed | Spec channel archived | Nobody |
 | Deploy, weekly benchmark | Status and numbers | Nobody |
-| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state | Nobody |
+| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state; plus a PR digest and a spec digest when their channels are set | Nobody |
 
 A mention falls back to `SLACK_REVIEWERS` when the author is not in the user
 map. Labels and PRs created by agents trigger these alerts only after the

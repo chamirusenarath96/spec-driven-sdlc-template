@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# Writes the daily digest to $GITHUB_OUTPUT (fields, details) and prints it.
+# Writes the daily digest to $GITHUB_OUTPUT and prints it:
+#   fields, details        the general digest (everything)
+#   pr_details             open PRs only, for SLACK_CHANNEL_PRS
+#   spec_fields, spec_details  the spec pipeline only, for SLACK_CHANNEL_SPECS
 # Needs GH_TOKEN and a checkout of the default branch.
 set -euo pipefail
 
@@ -54,11 +57,43 @@ fields=$(jq -nc \
    ["Questions to answer", $q], ["Specs in review", $review], ["Code in review", $dev],
    ["Blocked", $blocked], ["Open PRs", $open]] | map({label: .[0], value: .[1]})')
 
-printf '%s\n%s\n' "$fields" "$details"
+# Spec pipeline: what the Research Agent produced and what waits on people.
+issues_with() {
+  gh issue list --label "$1" --state open --limit 30 --json number,title,url,updatedAt \
+    --jq 'sort_by(.updatedAt) | reverse | .[] | "• <\(.url)|#\(.number)> \(.title[0:70] | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "/"))"'
+}
+since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u +%Y-%m-%dT00:00:00Z)
+new_specs=$(gh pr list --state all --limit 50 --search "spec: in:title created:>=$since" --json number,title,url,state \
+  --jq '.[] | select(.title | startswith("spec: ")) | "• <\(.url)|#\(.number)> \(.title[0:70] | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "/")) (\(.state | ascii_downcase))"' 2>/dev/null || true)
+section() { printf '*%s*\n%s\n\n' "$1" "${2:-None}"; }
+spec_details="$(section "Questions waiting for you" "$(issues_with needs-clarification || true)")
+
+$(section "Specs ready for review" "$(issues_with spec-in-review || true)")
+
+$(section "UX designs ready for review" "$(issues_with ux-in-review || true)")
+
+$(section "Spec PRs from the last 24 hours" "$new_specs")
+
+$(section "Feature progress" "${task_lines:-No specs with tasks yet}")"
+spec_fields=$(jq -nc --arg spec "$(count needs-spec)" --arg q "$(count needs-clarification)" \
+  --arg review "$(count spec-in-review)" --arg ux "$(count ux-in-review)" --arg approved "$(count spec-approved)" '
+  [["Waiting for a spec", $spec], ["Questions to answer", $q], ["Specs in review", $review], ["UX in review", $ux], ["Approved for dev", $approved]]
+  | map({label: .[0], value: .[1]})')
+pr_details="*Open pull requests*
+${pr_lines:-None}"
+
+printf '%s\n%s\n\n%s\n' "$fields" "$details" "$spec_details"
 delim="EOF_$(openssl rand -hex 12)"
 {
   echo "fields=$fields"
   echo "details<<$delim"
   echo "$details"
+  echo "$delim"
+  echo "pr_details<<$delim"
+  echo "$pr_details"
+  echo "$delim"
+  echo "spec_fields=$spec_fields"
+  echo "spec_details<<$delim"
+  echo "$spec_details"
   echo "$delim"
 } >>"${GITHUB_OUTPUT:-/dev/null}"

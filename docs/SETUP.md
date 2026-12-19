@@ -14,7 +14,7 @@ later steps assume earlier ones actually succeeded.
 | [`gh`](https://cli.github.com/) (GitHub CLI) | Repo/secret/project setup, smoke-testing | Install + `gh auth login` |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension`) | Compiles the agent workflows into runnable Actions | `gh extension install github/gh-aw --pin v1.4.8` |
 | [`specify-cli`](https://github.com/github/spec-kit) (Spec Kit) | Installs the `/speckit.*` commands the agents drive | `uv tool install specify-cli` (needs [`uv`](https://docs.astral.sh/uv/)) |
-| Claude and Copilot (as gh-aw engines) | Run the agent personas, inside Actions | An Anthropic API key (or Workload Identity Federation) and a Copilot subscription. A Claude subscription OAuth token does **not** work with gh-aw |
+| GitHub Copilot (the gh-aw engine) | Runs all three agent personas, inside Actions | A Copilot Pro (or higher) plan and a fine-grained token with "Copilot Requests: Read". Switching to Claude needs an Anthropic API key, see [WORKFLOWS.md](WORKFLOWS.md#engine-and-models) |
 | Slack app (bot token), or an incoming webhook | Where CI/deploy/perf/digest/agent notifications land; with a bot token, also a channel per spec for the agent's questions | A Slack workspace you can add an app to |
 | GitHub Projects (v2) | The pipeline's state machine / board | Nothing to install — a few clicks on github.com |
 | [CodeRabbit](https://coderabbit.ai) (optional) | General-purpose automated code review on every PR, complementing the Review Agent — see [CODE_REVIEW.md](CODE_REVIEW.md) | Install the GitHub App at coderabbit.ai (your GitHub login, an OAuth-style grant only you can authorize) |
@@ -80,19 +80,26 @@ slash commands (`/speckit.specify`, `/speckit.plan`, `/speckit.implement`,
 etc.) — this step installs them.
 
 ```bash
-# Requires uv: https://docs.astral.sh/uv/
-uv tool install specify-cli --from git+https://github.com/github/spec-kit.git
+# Requires uv: https://docs.astral.sh/uv/ . Pin a release; v1.5.1 is tested.
+uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
 
-specify init --here --ai claude
+specify init --here --integration claude --script sh
 ```
 
-**Expect:** new files under `.claude/commands/speckit.*.md` and
-`.specify/memory/`. Commit them — the GitHub Actions runner that later
-executes `agent-research.md`/`agent-dev.md` only needs the Claude Code CLI,
-not a live `specify` install; it reads these committed command files the
-same way an interactive session would. (`--ai claude` matches this
-template's agents; check `specify init --help` if the flag name has changed
-since this was written — Spec Kit's CLI surface evolves between releases.)
+**Expect:** new files under `.claude/skills/speckit-*/SKILL.md`, `.specify/`
+(scripts, templates, `memory/constitution.md`), and Spec Kit's own versions of
+`.specify/templates/*.md` replacing this template's placeholders. Commit them.
+The agents read these committed files, so the Actions runner needs no
+`specify` install.
+
+- Spec Kit releases before 1.0 used `--ai claude` and wrote
+  `.claude/commands/speckit.*.md` instead. The agents accept either layout.
+- **Windows:** if `specify.exe` is blocked ("An Application Control policy has
+  blocked this file", from Smart App Control or similar), run the same two
+  commands in WSL, or on a Linux runner with `uvx --from
+  git+https://github.com/github/spec-kit.git@v1.5.1 specify init --here
+  --force --integration claude --script sh --ignore-agent-tools
+  --non-interactive` and commit the result.
 
 Then, once, establish the project's non-negotiable principles — every spec
 and plan the agents produce is checked against this:
@@ -132,9 +139,10 @@ post to that one channel, so there are no per-spec channels.
 Every key is listed in [`.env.example`](../.env.example). Workflows read repo
 secrets, not `.env`.
 
-```bash
-gh secret set ANTHROPIC_API_KEY
-```
+The agents need one AI secret: a fine-grained token (Settings → Developer
+settings → Fine-grained tokens) whose resource owner is your user account,
+with the account permission **Copilot Requests: Read**. Its owner's Copilot
+plan pays for the runs.
 
 ```bash
 gh secret set COPILOT_GITHUB_TOKEN
@@ -164,16 +172,13 @@ Or with a webhook only:
 gh secret set SLACK_WEBHOOK_URL
 ```
 
-- **One Anthropic key per app:** create an Anthropic Console workspace for
-  this project with its own spend limit, and use its key for
-  `ANTHROPIC_API_KEY`, so each app's AI spend is separate.
-- **Keyless Claude (preferred for teams):** configure Anthropic Workload
-  Identity Federation and use the commented `engine.auth` block in
-  `agent-research.md`. For the Research and Dev agents, set it on the
-  threat-detection engine as well.
-- **Approval environment:** Settings → Environments → create `agent-approval`
-  and add **required reviewers**. Without reviewers it approves nothing and
-  the Dev Agent runs immediately.
+- **Organizations:** in an org-owned repo with centrally billed Copilot, you
+  can drop the token: add `copilot-requests: write` to each agent's
+  `permissions:` and recompile. This does not work in personal repos.
+- **Protect `main`:** Settings → Rules → Rulesets → New branch ruleset on the
+  default branch: **Require a pull request before merging** with 1 required
+  approval, and **Require status checks to pass** (CI, Security scan). Agents
+  cannot approve PRs, so every merge stays a human decision.
 - **Labels:** run the **Setup labels** workflow once.
 - **GitHub App (before leaving staged mode):** PRs opened with the default
   `GITHUB_TOKEN` do not trigger CI, the Review Agent or Slack messages. Create
@@ -215,6 +220,10 @@ Add a ruleset on `main`: require a pull request with one human approval and the
 
 ## 10. Smoke-test the pipeline (staged)
 
+The complete test plan, level by level, is in
+[TESTING_WORKFLOWS.md](TESTING_WORKFLOWS.md). The stages below are in
+[LABELS.md](LABELS.md).
+
 1. Open a **Feature request** issue (labeled `needs-spec` automatically).
    **Expect:** the Research Agent runs and shows previews in the run summary;
    nothing is written while `staged: true`.
@@ -226,8 +235,8 @@ Add a ruleset on `main`: require a pull request with one human approval and the
    `#<prefix>-spec-<n>-…` channel with one message per question. Answer in the
    threads, reply `done`, and within ~10 minutes the answers appear on the
    issue and the Research Agent runs again.
-5. Merge it, label the issue `spec-approved`, approve the `agent-approval`
-   deployment. **Expect:** a draft `feat:` PR, CI, and a review comment.
+5. Merge it and label the issue `spec-approved`. **Expect:** a draft `feat:`
+   PR, CI, and a review comment.
 6. Dispatch `perf.yml` and `project-digest.yml` once to check Slack.
 
 ## Not included, by design

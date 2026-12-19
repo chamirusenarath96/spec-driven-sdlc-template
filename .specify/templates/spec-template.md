@@ -39,3 +39,11 @@ each one directly.
 ## Migrations needed
 
 <None, or: describe schema/data migration and backwards-compatibility.>
+
+## UI/UX
+
+<Keep one line. "required" sends the merged spec to the UX Agent (label
+needs-ux) before the Dev Agent builds it.>
+
+UI/UX design: required. <which screens or components>
+UI/UX design: not required. <why: CLI, API, backend or config only>

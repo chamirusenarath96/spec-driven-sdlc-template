@@ -1,0 +1,161 @@
+name: AI review (free)
+
+# Layer 1 of the free review + security stack (see docs/CODE_REVIEW.md):
+# an LLM reviewer that posts a summary and inline comments with suggested
+# code blocks on every PR. Uses AI Code Reviewer
+# (https://github.com/mara-werils/ai-code-reviewer, MIT) with Groq's free tier
+# and Llama 3.3 70B by default.
+#
+# Setup: one secret. Without it every job skips with a notice.
+#   gh secret set GROQ_API_KEY      # free key: https://console.groq.com
+#
+# Like CodeRabbit and the Review Agent, it only comments: it never approves,
+# requests changes or blocks a merge.
+#
+# Every action here is pinned to a commit SHA, not a tag. The reviewer is a
+# small community project that runs with a token that can write PR comments,
+# so read its diff before moving the pin. Never switch this workflow to
+# pull_request_target.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # `/review` in a PR comment re-runs the review on demand.
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: true
+
+env:
+  # Pin shared by both jobs: v1.1.0 of mara-werils/ai-code-reviewer.
+  REVIEWER_SHA: 8093710e2dc9bcf30538e9f0345f89b7edc150cf
+  # Groq model; empty uses the reviewer's default for the provider.
+  REVIEW_MODEL: ${{ vars.AI_REVIEW_MODEL }}
+
+jobs:
+  # Decides whether the review job starts at all. GitHub builds a Docker
+  # action's image when its job starts, even if the step is then skipped, so
+  # checking the key inside the review job wasted about a minute per PR.
+  key-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      has_key: ${{ steps.check.outputs.has_key }}
+    steps:
+      - id: check
+        env:
+          HAS_KEY: ${{ secrets.GROQ_API_KEY != '' }}
+        run: |
+          echo "has_key=$HAS_KEY" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::notice::GROQ_API_KEY is not set; skipping AI review. See docs/CODE_REVIEW.md."
+          fi
+
+  review:
+    needs: key-check
+    # Drafts are skipped (agent PRs are reviewed once marked ready), as are
+    # the Research Agent's spec-only PRs, matching .coderabbit.yaml.
+    if: >-
+      needs.key-check.outputs.has_key == 'true' &&
+      !github.event.pull_request.draft &&
+      !startsWith(github.event.pull_request.title, 'spec:')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: AI review
+        # SHA must match REVIEWER_SHA above (uses: cannot read env).
+        uses: mara-werils/ai-code-reviewer@8093710e2dc9bcf30538e9f0345f89b7edc150cf # v1.1.0
+        with:
+          provider: groq
+          model: ${{ env.REVIEW_MODEL }}
+          review_style: concise
+          max_comments: "15"
+          auto_approve: "false"
+          label_pr: "false"
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+
+      - name: File issue on failure
+        if: failure()
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: ai-review
+          priority: P3
+          dedupe: "true"
+          summary: "AI review failed on PR #${{ github.event.pull_request.number }}. Check GROQ_API_KEY, the Groq quota and the model name."
+
+  # The action itself only handles pull_request events (src/action.py exits on
+  # anything else), so `/review` runs the same pinned code through its CLI.
+  on-demand:
+    if: >-
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/review') &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    env:
+      HAS_KEY: ${{ secrets.GROQ_API_KEY != '' }}
+    steps:
+      - name: Skip without GROQ_API_KEY
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::GROQ_API_KEY is not set; skipping AI review. See docs/CODE_REVIEW.md."
+
+      - name: Acknowledge the command
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions" \
+            -f content=eyes --silent
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        if: env.HAS_KEY == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install the reviewer at the pinned commit
+        if: env.HAS_KEY == 'true'
+        run: pip install "git+https://github.com/mara-werils/ai-code-reviewer@${REVIEWER_SHA}"
+
+      - name: AI review
+        if: env.HAS_KEY == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          args=(review --repo "$GITHUB_REPOSITORY" --pr "$PR_NUMBER" --provider groq --post)
+          if [ -n "$REVIEW_MODEL" ]; then args+=(--model "$REVIEW_MODEL"); fi
+          pr-reviewer "${args[@]}"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: failure()
+        with:
+          persist-credentials: false
+      - name: File issue on failure
+        if: failure()
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: ai-review
+          priority: P3
+          dedupe: "true"
+          summary: "On-demand /review failed on PR #${{ github.event.issue.number }}. Check GROQ_API_KEY, the Groq quota and the model name."

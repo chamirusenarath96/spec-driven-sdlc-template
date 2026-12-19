@@ -93,18 +93,37 @@ runs:
         NOTIFY_CHANNEL: ${{ steps.mode.outputs.mode == 'bot' && inputs.channel || '' }}
       run: bash "$GITHUB_ACTION_PATH/../../scripts/slack-payload.sh" | tee "$RUNNER_TEMP/slack-payload.json"
 
+    # errors: true makes a Slack-side error (not_in_channel, invalid_auth,
+    # channel_not_found...) fail the step instead of passing silently;
+    # continue-on-error keeps that from failing the caller's job, and the
+    # last step turns it into a visible warning.
     - name: Post with the incoming webhook
+      id: post-webhook
       if: steps.mode.outputs.mode == 'webhook'
-      uses: slackapi/slack-github-action@v2.0.0
+      continue-on-error: true
+      uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v2.0.0
       with:
         webhook: ${{ inputs.webhook-url }}
         webhook-type: incoming-webhook
         payload-file-path: ${{ runner.temp }}/slack-payload.json
+        errors: true
 
     - name: Post with the bot token
+      id: post-bot
       if: steps.mode.outputs.mode == 'bot'
-      uses: slackapi/slack-github-action@v2.0.0
+      continue-on-error: true
+      uses: slackapi/slack-github-action@485a9d42d3a73031f12ec201c457e2162c45d02d # v2.0.0
       with:
         method: chat.postMessage
         token: ${{ inputs.bot-token }}
         payload-file-path: ${{ runner.temp }}/slack-payload.json
+        errors: true
+
+    - name: Report a failed Slack post
+      if: steps.post-webhook.outcome == 'failure' || steps.post-bot.outcome == 'failure'
+      shell: bash
+      env:
+        RESPONSE: ${{ steps.post-bot.outputs.response || steps.post-webhook.outputs.response }}
+        MODE: ${{ steps.mode.outputs.mode }}
+      run: |
+        echo "::warning title=Slack message not delivered::Slack rejected the $MODE post: ${RESPONSE:-see the step log above}. Common causes: not_in_channel (run /invite @YourBot in the channel), channel_not_found (SLACK_HOME_CHANNEL must be the C... ID), invalid_auth (re-copy SLACK_BOT_TOKEN). See docs/TESTING_WORKFLOWS.md."

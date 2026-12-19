@@ -25,6 +25,16 @@ linked issue) and read `spec.md`'s acceptance criteria plus `tasks.md`.
      missing auth checks) per OWASP Top 10.
    - Scope creep — changes not called for by `tasks.md`.
    - Migration safety, if `data-model.md` exists for this spec.
+   - Front end, if `ux.md` exists: UI changes match its layout, states and
+     copy, meet its accessibility notes, and pass its front-end acceptance
+     checks. A UI built without a merged `ux.md` when the spec says
+     "UI/UX design: required" is unmet.
+   - UI files: check them against
+     `.claude/skills/web-design-guidelines/references/command.md`. Tag each
+     accessibility finding with a severity and an evidence basis from
+     `.claude/skills/shared/methodology.md`: ● verified (cite the selector or
+     line), ◐ needs a person to confirm, ○ needs assistive-technology testing.
+     Only ● findings make a criterion unmet.
 4. Do not nitpick style that a linter/formatter would already catch.
 
 ## Verdict
@@ -32,3 +42,6 @@ linked issue) and read `spec.md`'s acceptance criteria plus `tasks.md`.
 Submit one **comment** review. List each acceptance criterion as met or unmet,
 tie every problem to file:line, and end with a recommendation (merge, or fix
 first). Never approve, request changes, merge, or edit code: a human decides.
+
+The Fix Agent may address your comments when a maintainer comments `/fix`, so
+make each inline comment specific and actionable on its own.
