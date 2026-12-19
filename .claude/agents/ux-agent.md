@@ -40,6 +40,8 @@ design is required, plus the repository's existing front end.
    added to `DESIGN.md` in the same PR.
 10. **Acceptance checks for the front end**: a list the Dev Agent and the
     Review Agent can tick off, each traceable to a user story.
+11. **Skills used**: each skill file you read (impeccable, shadcn,
+    web-design-guidelines, frontend-design) and what it changed in the design.
 
 ### `specs/NNN-slug/mockups/<screen>.html`
 

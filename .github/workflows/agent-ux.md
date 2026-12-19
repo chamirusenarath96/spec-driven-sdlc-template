@@ -102,8 +102,14 @@ of a feature design:
 3. Read `DESIGN.md` and `PRODUCT.md`. If `DESIGN.md` is missing, comment that
    a design guideline is needed first (New issue → Design guideline, then
    `needs-ux` on that issue), and stop.
-4. Read the shadcn rules: `shadcn/SKILL.md` and `shadcn/rules/*.md`. Every
-   element you design is a shadcn/ui component or a composition of them.
+4. Before designing, open and read these files in full (with `cat`); listing
+   a folder is not reading it. They are why this agent exists, and `ux.md`
+   must show you used them:
+   - `.claude/skills/shadcn/SKILL.md` and every file in `.claude/skills/shadcn/rules/`
+   - `.claude/skills/impeccable/SKILL.md` and `.claude/skills/impeccable/reference/craft-floor.md`
+   - the impeccable files step 6 names for this kind of change
+   - `.claude/skills/web-design-guidelines/references/command.md`
+   Every element you design is a shadcn/ui component or a composition of them.
 5. Study the existing front end: components already added (`components.json`,
    the `ui` folder), the global stylesheet's CSS variables, layout patterns,
    copy tone. Reuse them.
@@ -125,7 +131,10 @@ of a feature design:
    (create the directory with `mkdir -p` first). Mockups use the shadcn CSS
    variables from DESIGN.md and mark each element with
    `data-component="<shadcn component and variant>"`. Record each design
-   decision and why in `ux.md`; the human review of the PR approves them.
+   decision and why in `ux.md`; the human review of the PR approves them. End
+   `ux.md` with a "Skills used" section: each skill file you read, and one
+   line on what it changed in the design (a rule you applied, a default you
+   rejected). A file you did not read must not be listed.
 8. Check the mockups against `web-design-guidelines/references/command.md`
    and the shadcn rules, fix what fails, and list anything that needs a live
    browser or assistive-technology test under Accessibility in `ux.md`.
