@@ -20,7 +20,9 @@ engine:
 
 tools:
   edit:
-  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "npm ci", "npm test:*", "npm run:*"]
+  # mkdir: the edit tool cannot create parent directories, so without it the
+  # agent cannot add files under a folder that does not exist yet.
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir -p:*", "npm ci", "npm test:*", "npm run:*"]
 
 network:
   allowed: [defaults, node]   # swap `node` for your stack's ecosystem
@@ -66,7 +68,8 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
 2. Find the merged `specs/NNN-slug/` directory for this issue. If it is not on
    the default branch, comment that the spec PR must be merged first and stop.
 3. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
-4. Run `/speckit.implement`, then the tests and linter.
+4. Run `/speckit.implement`, then the tests and linter. Create any missing
+   directory with `mkdir -p <dir>` before writing files into it.
 5. Open one pull request with `Closes #<issue>` and a link to the spec, and add
    the label `in-review`. If tests could not run, say so in the description.
 
