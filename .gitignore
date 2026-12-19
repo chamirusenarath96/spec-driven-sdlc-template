@@ -25,9 +25,11 @@ Thumbs.db
 npm-debug.log*
 
 
-# Agent skills are installed from .claude/skills.lock.json at the pinned commit
-# (python3 .github/scripts/skills.py install), never committed. Only skills
-# written for this repo are tracked.
-.claude/skills/*
-!.claude/skills/gha-ci-failure-triage/
-!.claude/skills/DESIGN_SKILLS.md
+# Agent skills installed from .claude/skills.lock.json at the pinned commit
+# (python3 .github/scripts/skills.py install), never committed. One line per
+# skill in the lock file; the installer warns if one is missing here. Other
+# skills in .claude/skills/ (Spec Kit's speckit-*, this repo's own) are tracked.
+.claude/skills/frontend-design/
+.claude/skills/web-design-guidelines/
+.claude/skills/impeccable/
+.claude/skills/shadcn/

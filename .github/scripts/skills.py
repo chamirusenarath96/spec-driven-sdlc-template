@@ -25,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -293,7 +294,12 @@ def cmd_install(args) -> int:
             target = dest / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        print(f"installed {dest.relative_to(ROOT).as_posix()} ({len(files)} files)")
+        rel_dest = dest.relative_to(ROOT).as_posix()
+        print(f"installed {rel_dest} ({len(files)} files)")
+        if (ROOT / ".git").exists() and shutil.which("git"):
+            ignored = subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", rel_dest + "/SKILL.md"]).returncode == 0
+            if not ignored:
+                print(f"::warning::{rel_dest}/ is not in .gitignore; add it so installed skills are never committed")
     return 0
 
 
