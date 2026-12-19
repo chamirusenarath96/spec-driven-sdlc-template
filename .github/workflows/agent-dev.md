@@ -25,7 +25,9 @@ tools:
   edit:
   # mkdir: the edit tool cannot create parent directories, so without it the
   # agent cannot add files under a folder that does not exist yet.
-  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir -p:*", "npm ci", "npm test:*", "npm run:*"]
+  # Copilot CLI matches entries by command name ("mkdir:*", "npm test:*"),
+  # so an entry with flags such as "mkdir -p:*" never matches.
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "npm ci", "npm test:*", "npm run:*"]
 
 network:
   allowed: [defaults, node]   # swap `node` for your stack's ecosystem
