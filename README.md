@@ -65,6 +65,10 @@ order.
 | `AGENT_APP_CLIENT_ID` | Level 4 | The GitHub App's client ID |
 | `SLACK_APP_PREFIX` | Level 5 | Short app name, such as `shop`. Defaults to the repo name |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | Level 5 (optional) | `true` for private spec channels |
+| `SLACK_CHANNEL_SPECS` | Level 2 (optional) | Channel ID for spec alerts and the daily spec digest. See [Channels by topic](#channels-by-topic) |
+| `SLACK_CHANNEL_PRS` | Level 2 (optional) | Channel ID for PR and review alerts and the daily PR digest |
+| `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
+| `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 
 ### Repository settings
 
@@ -489,6 +493,7 @@ Per repo (each new app):
 | `SLACK_USER_MAP` | variable | `{"github-login":"U…","team:core":"S…"}`: who can answer, and who gets mentioned |
 | `SLACK_APPROVERS` | variable | Users or groups invited to every spec channel and pinged for approvals |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | variable | `true` for private spec channels (needs the `groups:*` scopes) |
+| `SLACK_CHANNEL_SPECS`, `SLACK_CHANNEL_PRS`, `SLACK_CHANNEL_CICD`, `SLACK_SPEC_THREADS` | variables | Optional: split messages by topic. See [Channels by topic](#channels-by-topic) |
 
 Slack member and channel IDs are under a profile's or channel's **⋮ → Copy
 ID**. Repos under a personal GitHub account need the token set in each repo:
@@ -580,8 +585,36 @@ Check real usage with `gh aw logs` before you raise the caps.
 All sources are plain Actions workflows, so no message depends on an agent
 choosing to send it. People are @mentioned only when they need to act. With a
 bot token, alerts about a spec go to that spec's channel once it exists, and
-everything else goes to `SLACK_HOME_CHANNEL`. With only a webhook, everything
-goes to the webhook's channel.
+everything else goes to `SLACK_HOME_CHANNEL`, unless you split them by topic
+(below). With only a webhook, everything goes to the webhook's channel.
+
+### Channels by topic
+
+Set any of these repository variables to a channel ID (`C…`) and invite the bot
+there. Anything without its own channel still goes to `SLACK_HOME_CHANNEL`,
+which stays the general channel.
+
+| Variable | Gets |
+|---|---|
+| `SLACK_CHANNEL_SPECS` | "Spec ready for review", "Dev Agent waiting for approval", the daily spec digest (questions waiting, specs in review, spec PRs from the last 24 hours, task progress), and agent questions if `SLACK_SPEC_THREADS` is `true` |
+| `SLACK_CHANNEL_PRS` | PR opened or ready, review requested, review submitted, and a daily list of open PRs and who each is waiting on |
+| `SLACK_CHANNEL_CICD` | CI results, deploys, weekly benchmarks |
+| `SLACK_HOME_CHANNEL` | The full daily digest, and anything above whose channel is not set |
+
+**Agent questions.** By default each spec gets its own channel
+(`#<prefix>-spec-<issue>-<slug>`), created when the agent asks questions and
+archived when the issue closes. With `SLACK_SPEC_THREADS=true` and
+`SLACK_CHANNEL_SPECS` set, no channels are created: each round of questions is
+posted in the specs channel, one message per question with answers in its
+thread, and you reply `done` in the thread of the round's first message (or
+react ✅ to it).
+
+```bash
+gh variable set SLACK_CHANNEL_SPECS --body "C0123SPECS"
+gh variable set SLACK_CHANNEL_PRS --body "C0123PRS"
+gh variable set SLACK_CHANNEL_CICD --body "C0123CICD"
+gh variable set SLACK_SPEC_THREADS --body "true"
+```
 
 | When | Message | Mentions |
 |---|---|---|
@@ -589,12 +622,13 @@ goes to the webhook's channel.
 | Review requested | PR title and link | The requested reviewer |
 | Changes requested | Review link | PR author |
 | CI finishes | Result, tests, coverage | PR author, on failure |
+| `spec-in-review` added | Spec ready for review | `SLACK_APPROVERS` |
 | `spec-approved` added | Dev Agent waiting for approval | `SLACK_APPROVERS` |
 | `needs-clarification` added | The questions, one message each, in the spec's channel (bot token); a "has questions" alert otherwise | Issue author, `SLACK_APPROVERS` |
 | Answers copied back | Confirmation in the spec's channel | Whoever said done |
 | Issue closed | Spec channel archived | Nobody |
 | Deploy, weekly benchmark | Status and numbers | Nobody |
-| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state | Nobody |
+| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state; plus a PR digest and a spec digest when their channels are set | Nobody |
 
 A mention falls back to `SLACK_REVIEWERS` when the author is not in the user
 map. Labels and PRs created by agents trigger these alerts only after the

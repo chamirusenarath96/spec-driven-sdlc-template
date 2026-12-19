@@ -135,6 +135,8 @@ The list of events and who gets mentioned is in the
   `webhook-url`, otherwise skips with a notice. `agent-notify.yml` picks the
   channel with `spec-slack.sh route`: the spec's channel for issues and PRs
   linked to one ("Spec for #N", "Closes #N"), `SLACK_HOME_CHANNEL` otherwise.
+  The optional `SLACK_CHANNEL_SPECS`, `SLACK_CHANNEL_PRS` and
+  `SLACK_CHANNEL_CICD` override this per topic (README, "Channels by topic").
 
 ### Why agent milestones aren't emitted by the agent
 
