@@ -17,8 +17,8 @@ spec = importlib.util.spec_from_file_location("skills", HERE / "skills.py")
 skills = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(skills)
 
-ZW = "​"   # zero-width space
-BIDI = "‮"  # right-to-left override
+ZW = "\u200b"   # zero-width space
+BIDI = "\u202e"  # right-to-left override
 
 CLEAN = {
     "SKILL.md": b"---\nname: tidy\ndescription: Keeps spacing consistent.\n---\n\n# Tidy\n\nUse an 8px spacing scale.\n",

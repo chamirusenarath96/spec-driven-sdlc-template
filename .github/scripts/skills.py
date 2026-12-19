@@ -52,6 +52,10 @@ def save_lock(lock: dict, path: Path | None = None) -> None:
 
 
 def http_get(url: str, accept: str | None = None) -> bytes:
+    # Only fixed https GitHub endpoints: never file:// or another scheme, even
+    # if a lock entry is edited to inject one.
+    if not (url.startswith(RAW.split("{", 1)[0]) or url.startswith(API + "/")):
+        raise ValueError(f"refusing to fetch {url!r}: not a GitHub https URL")
     headers = {"User-Agent": "skills-installer"}
     if accept:
         headers["Accept"] = accept
@@ -61,7 +65,7 @@ def http_get(url: str, accept: str | None = None) -> bytes:
     last = None
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as resp:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected  # scheme and host checked above
                 return resp.read()
         except urllib.error.HTTPError as err:
             if err.code == 404:
@@ -107,7 +111,7 @@ def fetch_skill(skill: dict, ref: str | None = None) -> dict[str, bytes]:
 
 # ---------------------------------------------------------------- vetting
 
-HIDDEN = re.compile("[​-‏‪-‮⁠-⁤⁦-⁩﻿\U000e0000-\U000e007f]")
+HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")
 EXEC_EXT = {".sh", ".bash", ".zsh", ".ps1", ".psm1", ".cmd", ".bat", ".js", ".mjs", ".cjs",
             ".ts", ".py", ".rb", ".pl", ".php", ".exe", ".dll", ".so", ".dylib", ".bin", ".jar", ".wasm"}
 TEXT_EXT = {".md", ".txt", ".json", ".yml", ".yaml", ""}
