@@ -32,7 +32,7 @@ sync.
    │                    agent restarted) or on the issue + re-adds needs-spec
    ▼
 [Spec Ready for Review]   ── draft spec PR; human reviews and merges
-   │ label: spec-approved + approve agent-approval
+   │ label: spec-approved (Dev Agent starts right away)
    ▼
 [Approved for Dev]  ── Dev Agent (stops if blocked or spec not merged)
    ▼
@@ -75,9 +75,14 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-1. **Approving a spec:** merge the spec PR and add `spec-approved`.
-2. **Starting implementation:** approve the `agent-approval` environment.
-3. **Merging:** always a human. The Review Agent only comments.
+1. **Approving a spec:** merge the spec PR and add `spec-approved`. That
+   starts the Dev Agent; only admins and maintainers can add it.
+2. **Merging:** always a human. Agents cannot approve PRs, and `main`
+   requires an approving review (see [SETUP.md](SETUP.md)).
+
+To also approve each Dev Agent run before it starts, add
+`manual-approval: agent-approval` to `agent-dev.md` and create that
+environment with required reviewers.
 
 ## Answering from Slack
 

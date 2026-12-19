@@ -5,8 +5,11 @@ on:
   label_command:
     name: spec-approved   # add only after the spec PR is merged
     events: [issues]
+  # Only admins and maintainers can start it. Merging the PR it opens stays
+  # manual (protect main, docs/SETUP.md). To require approval before every
+  # run as well, add `manual-approval: agent-approval` (an environment with
+  # required reviewers) and recompile.
   roles: [admin, maintainer]
-  manual-approval: agent-approval   # environment must have required reviewers
 
 permissions:
   contents: read

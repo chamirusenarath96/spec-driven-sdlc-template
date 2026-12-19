@@ -105,12 +105,11 @@ You can remove `spec-in-review` once the spec PR is merged.
 |---|---|
 | Means | Command: the Dev Agent should implement the merged spec |
 | Set by | You (maintainer or admin), **after** the spec PR is merged |
-| Starts | `agent-dev.md` (Dev Agent). It first waits for approval of the `agent-approval` environment. The label is **removed when the run starts** |
-| Slack | "Dev Agent is waiting for approval", mentioning `SLACK_APPROVERS` |
+| Starts | `agent-dev.md` (Dev Agent), straight away. The label is **removed when the run starts** |
+| Slack | "Dev Agent started", with a link to the run |
 
-**What to do:** add the label, then open the run (Actions tab, or the link in
-the Slack alert) and click **Review deployments → Approve**. Nothing runs
-until you approve.
+**What to do:** add the label only once the spec PR is merged. The Dev Agent
+opens a draft PR; reviewing and merging it is up to you.
 
 If the agent stops with a comment instead of a PR, read it. The usual causes
 are that the spec PR is not merged yet (merge it and add `spec-approved`
@@ -171,7 +170,7 @@ run. Close the issue when the job passes again.
 | Label | Who | Why |
 |---|---|---|
 | `needs-spec` | write, maintainer, admin | Starts a paid agent run |
-| `spec-approved` | maintainer, admin, plus approval of `agent-approval` | Starts an agent that writes code |
+| `spec-approved` | maintainer, admin | Starts an agent that writes code (its PR still needs your merge) |
 | Everything else | Agents and workflows | Shows state. You may remove these by hand to tidy up |
 
 A label added by another workflow with the default `GITHUB_TOKEN` does not

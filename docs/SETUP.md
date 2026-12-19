@@ -175,9 +175,10 @@ gh secret set SLACK_WEBHOOK_URL
 - **Organizations:** in an org-owned repo with centrally billed Copilot, you
   can drop the token: add `copilot-requests: write` to each agent's
   `permissions:` and recompile. This does not work in personal repos.
-- **Approval environment:** Settings → Environments → create `agent-approval`
-  and add **required reviewers**. Without reviewers it approves nothing and
-  the Dev Agent runs immediately.
+- **Protect `main`:** Settings → Rules → Rulesets → New branch ruleset on the
+  default branch: **Require a pull request before merging** with 1 required
+  approval, and **Require status checks to pass** (CI, Security scan). Agents
+  cannot approve PRs, so every merge stays a human decision.
 - **Labels:** run the **Setup labels** workflow once.
 - **GitHub App (before leaving staged mode):** PRs opened with the default
   `GITHUB_TOKEN` do not trigger CI, the Review Agent or Slack messages. Create
@@ -234,8 +235,8 @@ The complete test plan, level by level, is in
    `#<prefix>-spec-<n>-…` channel with one message per question. Answer in the
    threads, reply `done`, and within ~10 minutes the answers appear on the
    issue and the Research Agent runs again.
-5. Merge it, label the issue `spec-approved`, approve the `agent-approval`
-   deployment. **Expect:** a draft `feat:` PR, CI, and a review comment.
+5. Merge it and label the issue `spec-approved`. **Expect:** a draft `feat:`
+   PR, CI, and a review comment.
 6. Dispatch `perf.yml` and `project-digest.yml` once to check Slack.
 
 ## Not included, by design

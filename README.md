@@ -75,7 +75,7 @@ order.
 | Setting | Needed from | How |
 |---|---|---|
 | Labels | Level 3 | Run the **Setup labels** workflow once (Actions tab) |
-| `agent-approval` environment with you as required reviewer | Level 3 | Settings → Environments. Without reviewers the Dev Agent runs unapproved |
+| `main` protected: PRs need 1 approval and passing checks | Level 3 | Settings → Rules → Rulesets. Agents cannot approve, so merges stay with you |
 | Spec Kit files committed (`.claude/skills/speckit-*/`, `.specify/`) | Level 3 | The agents stop without them |
 | GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
 | Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
@@ -183,8 +183,8 @@ Slack app):
    gh secret set COPILOT_GITHUB_TOKEN
    ```
 
-4. Create the `agent-approval` environment (Settings → Environments) and add
-   yourself as a required reviewer.
+4. Protect `main` so merges need your approval (Settings → Rules → Rulesets,
+   see [SETUP.md](docs/SETUP.md)).
 5. Open a **Feature request** issue and read the preview in the run summary.
 
 ### Level 4: agents that write
@@ -283,7 +283,7 @@ flowchart TB
 
     subgraph agentic["Agentic workflows (agent-*.md compiled to *.lock.yml)"]
         direction TB
-        GATE["Activation: role check, daily budget,<br/>agent-approval (Dev only)"]
+        GATE["Activation: role check, daily budget"]
         AG["Sandboxed agent job<br/>read-only token, network firewall"]
         TD["Threat detection"]
         SO["Safe-outputs job<br/>staged = preview only"]
@@ -596,7 +596,7 @@ which stays the general channel.
 
 | Variable | Gets |
 |---|---|
-| `SLACK_CHANNEL_SPECS` | "Spec ready for review", "Dev Agent waiting for approval", the daily spec digest (questions waiting, specs in review, spec PRs from the last 24 hours, task progress), and agent questions if `SLACK_SPEC_THREADS` is `true` |
+| `SLACK_CHANNEL_SPECS` | "Spec ready for review", "Dev Agent started", the daily spec digest (questions waiting, specs in review, spec PRs from the last 24 hours, task progress), and agent questions if `SLACK_SPEC_THREADS` is `true` |
 | `SLACK_CHANNEL_PRS` | PR opened or ready, review requested, review submitted, and a daily list of open PRs and who each is waiting on |
 | `SLACK_CHANNEL_CICD` | CI results, deploys, weekly benchmarks |
 | `SLACK_HOME_CHANNEL` | The full daily digest, and anything above whose channel is not set |
@@ -623,7 +623,7 @@ gh variable set SLACK_SPEC_THREADS --body "true"
 | Changes requested | Review link | PR author |
 | CI finishes | Result, tests, coverage | PR author, on failure |
 | `spec-in-review` added | Spec ready for review | `SLACK_APPROVERS` |
-| `spec-approved` added | Dev Agent waiting for approval | `SLACK_APPROVERS` |
+| `spec-approved` added | Dev Agent started | Nobody |
 | `needs-clarification` added | The questions, one message each, in the spec's channel (bot token); a "has questions" alert otherwise | Issue author, `SLACK_APPROVERS` |
 | Answers copied back | Confirmation in the spec's channel | Whoever said done |
 | Issue closed | Spec channel archived | Nobody |

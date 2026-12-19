@@ -24,7 +24,7 @@ a PR whose lock files are stale.
 | Workflow | Trigger | Who | Engine | AI credits run / day |
 |---|---|---|---|---|
 | `agent-research.md` | `needs-spec` label on an issue | admin, maintainer, write | Copilot (`sonnet`) | 150 / 400 |
-| `agent-dev.md` | `spec-approved` label + `agent-approval` environment | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
+| `agent-dev.md` | `spec-approved` label | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
 | `agent-review.md` | `feat:` / `agent-generated` PR opened or updated | admin, maintainer, write | Copilot (`gpt-5`) | 50 / 300 |
 
 Command labels are removed when the run starts; add the label again to re-run.

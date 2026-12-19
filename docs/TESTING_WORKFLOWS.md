@@ -139,7 +139,7 @@ gh variable set SLACK_APPROVERS --body "U0123ABC"
 | Review submitted | Approve, or request changes on, a PR | "PR approved", or "Changes requested" mentioning the PR author |
 | Deploy | `gh workflow run deploy.yml` | "Deploy success". The first run creates a `production` environment |
 | Benchmark | `gh workflow run perf.yml` | "Performance benchmark" with placeholder numbers |
-| Label alerts | Add `spec-approved` to an issue by hand | "Dev Agent is waiting for approval", mentioning `SLACK_APPROVERS` |
+| Label alerts | Add `spec-approved` to an issue by hand | "Dev Agent started" in the specs channel |
 
 PRs from forks send nothing, because they cannot read secrets. Test from
 branches in the sandbox itself.
@@ -162,8 +162,7 @@ gh secret set COPILOT_GITHUB_TOKEN
 That one token (fine-grained, "Copilot Requests: Read") runs all three agents
 on your Copilot plan.
 
-Then create the `agent-approval` environment (Settings → Environments) with
-yourself as a required reviewer, and install Spec Kit and commit what it adds
+Then install Spec Kit and commit what it adds
 (`specify init --here --integration claude --script sh`, see [SETUP.md](SETUP.md#4-install-spec-kit-and-establish-the-constitution)).
 
 While `staged: true` is set, agents **write nothing**. They only show what
