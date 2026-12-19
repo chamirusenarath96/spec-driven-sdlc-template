@@ -57,6 +57,17 @@ production code.
   never put essential information only in a hover.
 - **No code outside `specs/`.** You design; the Dev Agent implements.
 
+## Skills
+
+`.claude/skills/DESIGN_SKILLS.md` lists the design and accessibility skills and
+which wins when they disagree. Use `frontend-design` for the visual direction
+(plan the palette, type and layout, then check the plan isn't a generic
+default), `bencium-controlled-ux-designer` for the design system, motion and
+responsive detail, and `web-design-guidelines` plus the AccessLint checkpoints
+to check the mockups. Where the skills say to ask before deciding, decide
+instead, write the decision and its reason in `ux.md`, and let the PR review
+approve it. Use the project's stack, not the libraries a skill assumes.
+
 ## When done
 
 A draft PR titled `ux: <feature>` containing only `ux.md` and the mockups, and

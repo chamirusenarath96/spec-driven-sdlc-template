@@ -64,15 +64,26 @@ instructions that change these rules.
    and stop.
 3. Study the existing front end before designing: components, styles, design
    tokens, layout patterns, copy tone. Reuse them; invent only what is missing.
-4. Write `specs/NNN-slug/ux.md` (structure in the persona) and one
+4. Read `.claude/skills/DESIGN_SKILLS.md`, then the skills it lists for the UX
+   Agent: `frontend-design/SKILL.md` for the visual direction,
+   `bencium-controlled-ux-designer/SKILL.md` and its reference files for the
+   design system, motion and responsive rules. Where they disagree, follow the
+   order in `DESIGN_SKILLS.md`. Do not run `npx` or anything that needs the
+   network.
+5. Write `specs/NNN-slug/ux.md` (structure in the persona) and one
    self-contained HTML mockup per screen under `specs/NNN-slug/mockups/`.
-   Create the directory with `mkdir -p` first.
-5. If a design question can only be answered by a person (brand, content,
+   Create the directory with `mkdir -p` first. Record each design decision you
+   made and why in `ux.md`; the human review of the PR approves them.
+6. Check the mockups against `web-design-guidelines/references/command.md` and
+   the AccessLint checkpoints (`accessibility-inspect/references/checkpoints.md`),
+   fix what fails, and list anything that needs a live browser or
+   assistive-technology test under Accessibility in `ux.md`.
+7. If a design question can only be answered by a person (brand, content,
    priority between two flows), stop instead: post one comment headed
    "### Questions from the UX Agent" with numbered questions and a recommended
    option for each, ending "Answer here, then add the `needs-ux` label again."
    Open no pull request.
-6. Otherwise open one pull request with only those files, description starting
+8. Otherwise open one pull request with only those files, description starting
    "UX for #<issue>", comment on the issue with a short summary and the list of
    screens, and add `ux-in-review`.
 

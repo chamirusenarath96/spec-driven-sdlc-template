@@ -48,6 +48,11 @@ mockups are the design. Build exactly that: layout, every state, copy,
 accessibility and responsive behaviour. If `ux.md` is not merged yet, stop and
 ask for the `needs-ux` label rather than designing the UI yourself.
 
+Where `ux.md` leaves a detail open, follow `.claude/skills/frontend-design/SKILL.md`.
+Before you open the PR, check your UI code against
+`.claude/skills/web-design-guidelines/references/command.md` and fix what fails.
+`.claude/skills/DESIGN_SKILLS.md` says which source wins when they disagree.
+
 ## Rules
 
 - Never mark a task done without a passing test that would fail without your

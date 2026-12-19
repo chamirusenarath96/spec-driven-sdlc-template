@@ -77,6 +77,11 @@ Full behavioral contracts live in `.claude/agents/`:
 
 How each one works, and the full flow: [README, "The agents"](../README.md#the-agents).
 
+The UX, Dev, Review and Fix agents also read the design and accessibility
+skills vendored in `.claude/skills/`. Which agent uses which skill, which wins
+when they disagree, and where each came from:
+[`DESIGN_SKILLS.md`](../.claude/skills/DESIGN_SKILLS.md).
+
 Each is invoked by the matching workflow in `.github/workflows/agent-*.md`
 (see [WORKFLOWS.md](WORKFLOWS.md) for trigger details and budget controls).
 

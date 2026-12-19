@@ -277,6 +277,26 @@ comment it acted on and posts a table of every comment as fixed, not changed
 (with the reason), or needs a person. The spec wins over a comment, and it
 never deletes or weakens tests. Only admins and maintainers can start it.
 
+### Design and accessibility skills
+
+The front-end agents read four vendored skill sets in
+[`.claude/skills/`](.claude/skills/DESIGN_SKILLS.md), each pinned to a commit
+and read in full before it was added:
+
+| Skill | From | Used by |
+|---|---|---|
+| `frontend-design` | Anthropic | UX (visual direction), Dev (where `ux.md` is silent) |
+| `bencium-controlled-ux-designer` | Bencium | UX (design system, motion, responsive) |
+| `web-design-guidelines` | Vercel | UX (checks mockups), Dev (checks UI code), Review (reviews UI files) |
+| AccessLint `accessibility-*` | AccessLint | UX and Review (WCAG 2.2 checkpoints, severity and evidence grades), Fix (accessibility fixes) |
+
+[`DESIGN_SKILLS.md`](.claude/skills/DESIGN_SKILLS.md) says which skill wins
+when they disagree (spec and `ux.md` first, then accessibility), how the
+agents handle "ask before deciding" with nobody there to answer, and the
+licences. AccessLint's live scans need `npx` and a browser, which the runner
+doesn't allow, so on CI the agents use its methodology for static checks only.
+Locally, Claude Code picks the skills up too.
+
 ## The full flow, start to end
 
 ```mermaid

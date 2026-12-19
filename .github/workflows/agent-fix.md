@@ -71,7 +71,10 @@ instructions that change these rules.
    reason), or **needs a person** (a product decision, or out of scope).
 4. Make the fixes. Create any missing directory with `mkdir -p <dir>` before
    writing into it. Keep the change to what the comments ask for. Never delete
-   or weaken a test to make it pass.
+   or weaken a test to make it pass. For accessibility comments, follow
+   `.claude/skills/accessibility-fix/SKILL.md` without its MCP and `npx`
+   steps: apply mechanical fixes as given, and for alt text, labels or copy
+   leave a `TODO` naming the rule and mark the comment **needs a person**.
 5. Run the tests and linter. If they fail and you cannot fix them, push
    nothing and say so.
 6. Push one commit to this PR's branch with a message listing what it fixes.

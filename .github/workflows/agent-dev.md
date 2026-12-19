@@ -77,7 +77,10 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
    default branch. If it is not, comment that the UX design must be merged
    first (add `needs-ux` to start the UX Agent), add the label `blocked`, and
    stop. If it is, build every UI change exactly as `ux.md` and its mockups
-   show: layout, states, copy, accessibility. Do not invent design.
+   show: layout, states, copy, accessibility. Do not invent design. For any UI
+   work, read `.claude/skills/DESIGN_SKILLS.md`: use `frontend-design` only
+   where `ux.md` leaves something open, and check your UI code against
+   `web-design-guidelines/references/command.md` before opening the PR.
 4. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
 5. Run `/speckit.implement`, then the tests and linter. Create any missing
    directory with `mkdir -p <dir>` before writing files into it.
