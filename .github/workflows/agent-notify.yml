@@ -84,7 +84,8 @@ jobs:
     if: >-
       github.event_name == 'issues' &&
       (github.event.label.name == 'spec-approved' || github.event.label.name == 'needs-clarification' ||
-       github.event.label.name == 'spec-in-review')
+       github.event.label.name == 'spec-in-review' || github.event.label.name == 'ux-in-review' ||
+       github.event.label.name == 'needs-ux')
     runs-on: ubuntu-latest
     env:
       HAS_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN != '' }}
@@ -108,10 +109,10 @@ jobs:
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel: ${{ steps.route.outputs.channel }}
           status: ${{ github.event.label.name == 'needs-clarification' && 'warning' || 'info' }}
-          title: ${{ github.event.label.name == 'spec-approved' && 'Dev Agent started' || github.event.label.name == 'spec-in-review' && 'Spec ready for review' || 'Research Agent has questions' }}
+          title: ${{ github.event.label.name == 'spec-approved' && 'Dev Agent started' || github.event.label.name == 'spec-in-review' && 'Spec ready for review' || github.event.label.name == 'needs-ux' && 'UX Agent started' || github.event.label.name == 'ux-in-review' && 'UX design ready for review' || 'Research Agent has questions' }}
           summary: "#${{ github.event.issue.number }} ${{ github.event.issue.title }}"
           mention: ${{ github.event.label.name == 'needs-clarification' && github.event.issue.user.login || '' }}
-          mention-fallback: ${{ github.event.label.name == 'spec-in-review' && vars.SLACK_APPROVERS || '' }}
+          mention-fallback: ${{ (github.event.label.name == 'spec-in-review' || github.event.label.name == 'ux-in-review') && vars.SLACK_APPROVERS || '' }}
           user-map: ${{ vars.SLACK_USER_MAP }}
-          link: ${{ github.event.label.name == 'spec-approved' && format('{0}/{1}/actions', github.server_url, github.repository) || github.event.issue.html_url }}
-          link-text: ${{ github.event.label.name == 'spec-approved' && 'Follow the run' || github.event.label.name == 'spec-in-review' && 'Open issue and spec PR' || 'Answer questions' }}
+          link: ${{ (github.event.label.name == 'spec-approved' || github.event.label.name == 'needs-ux') && format('{0}/{1}/actions', github.server_url, github.repository) || github.event.issue.html_url }}
+          link-text: ${{ (github.event.label.name == 'spec-approved' || github.event.label.name == 'needs-ux') && 'Follow the run' || github.event.label.name == 'spec-in-review' && 'Open issue and spec PR' || github.event.label.name == 'ux-in-review' && 'Open issue and UX PR' || 'Answer questions' }}

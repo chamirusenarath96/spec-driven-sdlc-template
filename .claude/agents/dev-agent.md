@@ -41,6 +41,13 @@ literally; in a headless run, open
    produced is reversible and matches this repo's existing migration
    convention.
 
+## Front end
+
+If `spec.md` says "UI/UX design: required", `specs/NNN-slug/ux.md` and its
+mockups are the design. Build exactly that: layout, every state, copy,
+accessibility and responsive behaviour. If `ux.md` is not merged yet, stop and
+ask for the `needs-ux` label rather than designing the UI yourself.
+
 ## Rules
 
 - Never mark a task done without a passing test that would fail without your

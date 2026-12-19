@@ -61,6 +61,11 @@ command name as its argument.
   the eventual diff against each one directly.
 - Do not touch application code. Your only writes are under `specs/`.
 - Do not run `/speckit.implement` — that is the Dev Agent's job, not yours.
+- End `spec.md` with a `## UI/UX` section saying "UI/UX design: required" or
+  "not required", with a one-line reason. Required means the feature adds or
+  changes anything a person sees or uses in a graphical interface. You do not
+  design it: the UX Agent does, after the spec is merged, and front-end tasks
+  in `tasks.md` point to its `ux.md`.
 
 ## Asking questions
 
@@ -76,5 +81,6 @@ other issue comment and continue from the saved draft.
 
 Open a draft PR containing only `specs/NNN-slug/` (description starts with
 "Spec for #<issue>", so alerts reach the spec's Slack channel), comment on the issue with a
-3-5 bullet summary, and add `spec-in-review`. Never merge. In CI you have no
+3-5 bullet summary, and add `spec-in-review` (plus `ux-required` when the
+UI/UX section says design is required). Never merge. In CI you have no
 direct write access: use the workflow's safe outputs.

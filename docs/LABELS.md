@@ -23,10 +23,15 @@ flowchart LR
     B -->|questions| C["<b>needs-clarification</b>"]
     C -->|"answers + needs-spec again<br/>(or done in Slack)"| B
     B -->|spec ready| D["<b>spec-in-review</b><br/>spec PR labeled <b>spec</b>"]
-    D -->|"merge spec PR,<br/>add <b>spec-approved</b>,<br/>approve run"| E{"Dev Agent"}
+    D -->|"UI changes: merge spec PR,<br/>add <b>needs-ux</b>"| U{"UX Agent"}
+    U -->|design ready| V["<b>ux-in-review</b><br/>PR labeled <b>ux</b>"]
+    V -->|"merge UX PR,<br/>add <b>spec-approved</b>"| E
+    D -->|"no UI: merge spec PR,<br/>add <b>spec-approved</b>"| E{"Dev Agent"}
     E -->|another issue open| F["<b>blocked</b>"]
     F -->|"blocker closed,<br/>add spec-approved again"| E
     E -->|code ready| G["<b>in-review</b><br/>PR labeled <b>agent-generated</b>"]
+    G -->|"comment /fix"| X{"Fix Agent"}
+    X -->|commit on the PR| G
     G -->|"review and merge"| H["Done<br/>(issue closes)"]
 ```
 
@@ -99,6 +104,26 @@ from it rather than starting again.
 
 You can remove `spec-in-review` once the spec PR is merged.
 
+If the issue also has **`ux-required`**, the spec's UI/UX section says the
+feature changes the interface. Go to step 3a next, not step 4.
+
+### 3a. `needs-ux`, `ux-in-review` (issue) and `ux` (PR): design the front end
+
+| | |
+|---|---|
+| Means | `ux-required`: the spec has UI changes. `needs-ux`: command, start the UX Agent. `ux-in-review`: a draft `ux: …` PR holds `ux.md` and HTML mockups |
+| Set by | Research Agent (`ux-required`), you (`needs-ux`, after the spec PR is merged), UX Agent (`ux-in-review` on the issue, `ux` on the PR) |
+| Starts | `agent-ux.md` (UX Agent). `needs-ux` is **removed when the run starts** |
+| Slack | "UX Agent started", then "UX design ready for review", in the specs channel |
+
+**What to do:** after merging the spec PR, add `needs-ux`. When the `ux:` PR
+appears, open the mockups (download the HTML files, or view them in the PR's
+file view) and read `ux.md`: flows, states, copy and accessibility. Change it
+by commenting or pushing edits, or merge it. If the agent asked questions
+instead ("### Questions from the UX Agent"), answer on the issue and add
+`needs-ux` again. Then add `spec-approved`. The Dev Agent refuses to build a
+`ux-required` feature until `ux.md` is merged.
+
 ### 4. `spec-approved`: build it
 
 | | |
@@ -135,8 +160,10 @@ PR, then add `spec-approved` again).
 | Starts | CI, the Review Agent (comments against the spec's acceptance criteria), the security scan, and once the PR is marked ready, CodeRabbit and the AI review |
 
 **What to do:** mark the PR **ready for review**, read the review comments
-and the Security tab, and fix or push changes. Comment `/review` to run the
-AI review again after changes. Approve and merge: this is always a person's
+and the Security tab. To have the comments addressed, comment **`/fix`**
+(optionally `/fix <what to focus on>`): the Fix Agent pushes a commit to the
+PR, replies on each comment and posts a summary. Or push changes yourself.
+Comment `/review` to run the AI review again after changes. Approve and merge: this is always a person's
 decision. Merging closes the issue, and `deploy.yml` runs.
 
 ## Triage labels: when a workflow fails
@@ -170,7 +197,9 @@ run. Close the issue when the job passes again.
 | Label | Who | Why |
 |---|---|---|
 | `needs-spec` | write, maintainer, admin | Starts a paid agent run |
+| `needs-ux` | write, maintainer, admin | Starts a paid agent run (design files only) |
 | `spec-approved` | maintainer, admin | Starts an agent that writes code (its PR still needs your merge) |
+| `/fix` comment | maintainer, admin | Starts an agent that pushes to the PR branch |
 | Everything else | Agents and workflows | Shows state. You may remove these by hand to tidy up |
 
 A label added by another workflow with the default `GITHUB_TOKEN` does not

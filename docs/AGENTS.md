@@ -32,11 +32,15 @@ sync.
    │                    agent restarted) or on the issue + re-adds needs-spec
    ▼
 [Spec Ready for Review]   ── draft spec PR; human reviews and merges
+   │ UI changes (ux-required)? label: needs-ux
+   ├──▶ [UX Design] ── UX Agent: ux.md + mockups in a draft ux: PR;
+   │                   human reviews and merges
    │ label: spec-approved (Dev Agent starts right away)
    ▼
-[Approved for Dev]  ── Dev Agent (stops if blocked or spec not merged)
+[Approved for Dev]  ── Dev Agent (stops if blocked, spec or UX not merged)
    ▼
-[In Review]         ── draft PR; Review Agent comments; human approves and merges
+[In Review]         ── draft PR; Review Agent comments; /fix runs the Fix
+   │                   Agent on the comments; human approves and merges
    ▼
 [Done]
 ```
@@ -54,6 +58,9 @@ label: [LABELS.md](LABELS.md).
 | `needs-spec` | Command: draft a spec (removed on start) | Human |
 | `needs-clarification` | Questions are waiting for answers (mirrored to the spec's Slack channel; removed when answers come back) | Research Agent |
 | `spec` / `spec-in-review` | Spec PR open | Research Agent |
+| `ux-required` | The spec has UI changes; design before build | Research Agent |
+| `needs-ux` | Command: design the front end (removed on start) | Human |
+| `ux` / `ux-in-review` | UX design PR open | UX Agent |
 | `spec-approved` | Command: implement (removed on start) | Human |
 | `agent-generated` / `in-review` | Implementation PR open | Dev Agent |
 | `blocked` | Waiting on another issue | Dev Agent |
@@ -65,6 +72,10 @@ Full behavioral contracts live in `.claude/agents/`:
 - [`research-agent.md`](../.claude/agents/research-agent.md)
 - [`dev-agent.md`](../.claude/agents/dev-agent.md)
 - [`review-agent.md`](../.claude/agents/review-agent.md)
+- [`ux-agent.md`](../.claude/agents/ux-agent.md)
+- [`fix-agent.md`](../.claude/agents/fix-agent.md)
+
+How each one works, and the full flow: [README, "The agents"](../README.md#the-agents).
 
 Each is invoked by the matching workflow in `.github/workflows/agent-*.md`
 (see [WORKFLOWS.md](WORKFLOWS.md) for trigger details and budget controls).
@@ -75,9 +86,11 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-1. **Approving a spec:** merge the spec PR and add `spec-approved`. That
-   starts the Dev Agent; only admins and maintainers can add it.
-2. **Merging:** always a human. Agents cannot approve PRs, and `main`
+1. **Approving a spec:** merge the spec PR. For UI features, add `needs-ux`
+   and merge the UX PR too. Then add `spec-approved`, which starts the Dev
+   Agent; only admins and maintainers can add it.
+2. **Addressing review comments (optional):** comment `/fix` on the PR.
+3. **Merging:** always a human. Agents cannot approve PRs, and `main`
    requires an approving review (see [SETUP.md](SETUP.md)).
 
 To also approve each Dev Agent run before it starts, add

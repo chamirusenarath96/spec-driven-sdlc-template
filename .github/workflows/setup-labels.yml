@@ -27,9 +27,13 @@ jobs:
           needs-clarification|d93f0b|Research Agent has questions. Answer in Slack or on the issue
           spec|5319e7|Spec PR from the Research Agent
           spec-in-review|fbca04|Spec PR is open. Review and merge it, then add spec-approved
+          ux-required|c2e0c6|The spec has UI changes. After merging it, add needs-ux before spec-approved
+          needs-ux|5319e7|Command: UX Agent designs the front end for the merged spec. Removed when the run starts
+          ux|5319e7|UX design PR from the UX Agent
+          ux-in-review|fbca04|UX design PR is open. Review and merge it, then add spec-approved
           spec-approved|0e8a16|Command: Dev Agent implements the merged spec. Removed when the run starts
           agent-generated|1d76db|Implementation PR from the Dev Agent
-          in-review|fbca04|Implementation PR is open. Mark ready, review and merge
+          in-review|fbca04|Implementation PR is open. Review it; comment /fix to have the Fix Agent address comments
           blocked|b60205|Waiting on another issue. Fix the blocker, then re-add spec-approved
           bug|d73a4a|Something is broken. Filed automatically when a workflow fails
           P1|b60205|Priority 1: production impact. Fix now

@@ -70,12 +70,14 @@ spec_details="$(section "Questions waiting for you" "$(issues_with needs-clarifi
 
 $(section "Specs ready for review" "$(issues_with spec-in-review || true)")
 
+$(section "UX designs ready for review" "$(issues_with ux-in-review || true)")
+
 $(section "Spec PRs from the last 24 hours" "$new_specs")
 
 $(section "Feature progress" "${task_lines:-No specs with tasks yet}")"
 spec_fields=$(jq -nc --arg spec "$(count needs-spec)" --arg q "$(count needs-clarification)" \
-  --arg review "$(count spec-in-review)" --arg approved "$(count spec-approved)" '
-  [["Waiting for a spec", $spec], ["Questions to answer", $q], ["Specs in review", $review], ["Approved for dev", $approved]]
+  --arg review "$(count spec-in-review)" --arg ux "$(count ux-in-review)" --arg approved "$(count spec-approved)" '
+  [["Waiting for a spec", $spec], ["Questions to answer", $q], ["Specs in review", $review], ["UX in review", $ux], ["Approved for dev", $approved]]
   | map({label: .[0], value: .[1]})')
 pr_details="*Open pull requests*
 ${pr_lines:-None}"

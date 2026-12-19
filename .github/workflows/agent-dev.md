@@ -72,10 +72,16 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
    open, comment which one, add the label `blocked`, and stop.
 2. Find the merged `specs/NNN-slug/` directory for this issue. If it is not on
    the default branch, comment that the spec PR must be merged first and stop.
-3. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
-4. Run `/speckit.implement`, then the tests and linter. Create any missing
+3. **Front end.** If `spec.md` says "UI/UX design: required" (or the issue
+   has the label `ux-required`), `specs/NNN-slug/ux.md` must also be on the
+   default branch. If it is not, comment that the UX design must be merged
+   first (add `needs-ux` to start the UX Agent), add the label `blocked`, and
+   stop. If it is, build every UI change exactly as `ux.md` and its mockups
+   show: layout, states, copy, accessibility. Do not invent design.
+4. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
+5. Run `/speckit.implement`, then the tests and linter. Create any missing
    directory with `mkdir -p <dir>` before writing files into it.
-5. Open one pull request with `Closes #<issue>` and a link to the spec, and add
+6. Open one pull request with `Closes #<issue>` and a link to the spec, and add
    the label `in-review`. If tests could not run, say so in the description.
 
 You cannot write to GitHub directly; use safe outputs.

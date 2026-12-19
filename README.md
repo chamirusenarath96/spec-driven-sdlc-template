@@ -14,7 +14,7 @@ Actions. Humans approve specs and merge code.
 |---|---|
 | Spec-driven workflow (specify → clarify → plan → tasks → implement) | [Spec Kit](https://github.com/github/spec-kit) `/speckit.*` commands, installed via `specify init --here` — see [docs/SETUP.md](docs/SETUP.md) |
 | Ticket/PM tool | **GitHub Issues + Projects (v2)** — see [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
-| Research / Dev / Review agent personas | [`.claude/agents/`](.claude/agents/) |
+| Research / UX / Dev / Review / Fix agents: how each works | [The agents](#the-agents), personas in [`.claude/agents/`](.claude/agents/) |
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
 | General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
@@ -211,63 +211,161 @@ repo. The next time the Research Agent has questions, a channel such as
 `#shop-spec-12-promo-codes` appears. See
 [A Slack channel per spec](#a-slack-channel-per-spec).
 
-## Using it day to day
+## The agents
 
-| You do | The system does |
-|---|---|
-| Open a Feature request issue | Research Agent drafts a spec or asks questions |
-| Answer in the spec's Slack channel, then reply `done` or react ✅ (Level 5) | Answers are copied to the issue within ~10 minutes and the Research Agent restarts |
-| Or answer on the issue, then re-add `needs-spec` | Research Agent tries again |
-| Merge the spec PR, add `spec-approved`, approve the run | Dev Agent opens a draft PR |
-| Mark the PR ready for review | CodeRabbit (if installed) reviews it and reviewers are pinged |
-| Approve and merge | Deploy runs and Slack is updated |
+Five agents, each a GitHub Agentic Workflow (`.github/workflows/agent-*.md`,
+compiled to `*.lock.yml`) with a persona in [`.claude/agents/`](.claude/agents/).
+All run on GitHub Copilot through `COPILOT_GITHUB_TOKEN`, in a sandboxed job
+with a read-only token. They never write to GitHub directly: they propose
+outputs (a PR, a comment, a label), threat detection scans them, and only then
+does a separate job apply them. While `staged: true` is set, nothing is applied
+and the proposals only appear in the run summary.
+
+| Agent | Starts when | Reads | Produces | Model | Credit cap (run / day) |
+|---|---|---|---|---|---|
+| **Research** | `needs-spec` on an issue | The issue and its comments, the codebase | `specs/NNN-slug/` (spec, plan, tasks) as a draft `spec:` PR, or a round of questions | `sonnet` | 150 / 400 |
+| **UX** | `needs-ux` on an issue, after the spec PR is merged | The spec, the existing front end | `ux.md` and HTML mockups as a draft `ux:` PR, or design questions | `sonnet` | 150 / 300 |
+| **Dev** | `spec-approved` on an issue, after the spec (and UX) PRs are merged | The spec, `ux.md`, the codebase | Code and tests as a draft `feat:` PR | `sonnet` | 500 / 800 |
+| **Review** | A `feat:` or `agent-generated` PR is opened or updated | The diff, the spec, `ux.md` | One review comment per criterion, plus inline comments. Never approves | `gpt-5` | 50 / 300 |
+| **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
+
+### Research Agent
+
+Turns a feature request into a Spec Kit spec. It runs `/speckit.specify` and
+`/speckit.clarify`. If material questions remain, it asks them all in one
+comment and adds `needs-clarification`; you answer in Slack or on the issue and
+it runs again. Otherwise it runs `/speckit.plan` and `/speckit.tasks`, and ends
+`spec.md` with a **UI/UX** section that says whether design is required. It
+opens a draft `spec:` PR and adds `spec-in-review`, plus `ux-required` when the
+feature changes anything a person sees or uses in a graphical interface.
+
+### UX Agent
+
+Designs the front end before any UI code is written. After the spec PR is
+merged, add `needs-ux`. The agent studies the existing components and styles,
+then writes `specs/NNN-slug/ux.md` (user flows, screens, every state with its
+copy, components, accessibility to WCAG 2.2 AA, responsive behaviour, design
+tokens, and front-end acceptance checks) and one self-contained HTML mockup per
+screen under `mockups/`. It opens a draft `ux:` PR and adds `ux-in-review`. If
+it needs a decision only a person can make, it asks on the issue instead; you
+answer and re-add `needs-ux`.
+
+### Dev Agent
+
+Implements the merged spec with `/speckit.analyze` and `/speckit.implement`,
+writes tests for every acceptance criterion, runs them, and opens a draft
+`feat:` PR that closes the issue. It stops with a comment if the issue is
+blocked, the spec is not merged, `/speckit.analyze` finds a gap, or the spec
+needs UX and `ux.md` is not merged yet (it adds `blocked` and asks for
+`needs-ux`). UI work follows `ux.md` and the mockups exactly.
+
+### Review Agent
+
+Reviews every agent PR against its spec, on a different model family from the
+author so it does not share the same blind spots. It marks each acceptance
+criterion (and each UX check, when `ux.md` exists) as met or unmet, flags
+security issues, scope creep and weakened tests, and leaves inline comments. It
+only comments: a human approves and merges.
+
+### Fix Agent
+
+Closes the loop on review feedback. Comment `/fix` on a PR, optionally with what
+to focus on (`/fix only the error handling`). It reads every unresolved review
+thread from any reviewer, checks each against the spec, fixes what is in scope,
+runs the tests, and pushes one commit to the PR branch. It replies on each
+comment it acted on and posts a table of every comment as fixed, not changed
+(with the reason), or needs a person. The spec wins over a comment, and it
+never deletes or weakens tests. Only admins and maintainers can start it.
+
+## The full flow, start to end
+
+```mermaid
+flowchart TB
+    START(["You open a Feature request issue<br/>(label needs-spec)"])
+
+    subgraph SPEC["1. Spec: Research Agent"]
+        R1["/speckit.specify + /speckit.clarify"]
+        RQ{"Open questions?"}
+        RA["Questions in Slack (specs channel)<br/>or on the issue"]
+        R2["/speckit.plan + /speckit.tasks<br/>+ UI/UX decision"]
+        R3["Draft spec: PR<br/>labels spec-in-review (+ ux-required)"]
+    end
+
+    H1{{"You review and merge the spec PR"}}
+    UXQ{"ux-required?"}
+
+    subgraph UX["2. Design: UX Agent (front-end features only)"]
+        U0{{"You add needs-ux"}}
+        U1["ux.md + HTML mockups"]
+        U2["Draft ux: PR<br/>label ux-in-review"]
+        U3{{"You review and merge the UX PR"}}
+    end
+
+    H2{{"You add spec-approved"}}
+
+    subgraph BUILD["3. Build: Dev Agent"]
+        D1{"Blocked, spec or UX<br/>not merged, or gap?"}
+        D2["/speckit.analyze + /speckit.implement<br/>code + tests, UI from ux.md"]
+        D3["Draft feat: PR, label in-review"]
+        DX["Comment and stop"]
+    end
+
+    subgraph CHECK["4. Checks on every PR"]
+        C1["CI + Security scan<br/>(Trivy, Gitleaks, Semgrep)"]
+        C2["Review Agent: criteria met / unmet"]
+        C3["AI review, CodeRabbit,<br/>Copilot review (optional)"]
+    end
+
+    subgraph FIX["5. Fix loop: Fix Agent"]
+        F0{{"You comment /fix"}}
+        F1["Commit on the PR branch<br/>+ replies + summary"]
+    end
+
+    H3{{"You approve and merge<br/>(main requires your review)"}}
+    DEPLOY(["Deploy runs, issue closes,<br/>Slack CI/CD channel updated"])
+
+    START --> R1 --> RQ
+    RQ -->|yes| RA --> R1
+    RQ -->|no| R2 --> R3 --> H1 --> UXQ
+    UXQ -->|yes| U0 --> U1 --> U2 --> U3 --> H2
+    UXQ -->|no| H2
+    H2 --> D1
+    D1 -->|yes| DX
+    D1 -->|no| D2 --> D3 --> C1 & C2 & C3
+    C2 --> H3
+    C3 --> H3
+    C1 --> H3
+    H3 -->|changes needed| F0 --> F1 --> C1
+    H3 -->|approved| DEPLOY
+```
+
+Where you are involved, and nowhere else:
+
+| Step | You do | Label | Slack (with channels by topic) |
+|---|---|---|---|
+| Start | Open a Feature request issue | `needs-spec` (added by the template) | |
+| Questions | Answer in the specs channel thread, then reply `done`; or answer on the issue and re-add `needs-spec` | `needs-clarification` | Specs: one message per question |
+| Spec review | Review and merge the `spec:` PR | `spec-in-review` | Specs: "Spec ready for review" |
+| Design (UI features) | Add `needs-ux`, then review and merge the `ux:` PR | `ux-required`, `needs-ux`, `ux-in-review` | Specs: "UX Agent started", "UX design ready for review" |
+| Build | Add `spec-approved` | `spec-approved`, then `in-review` | Specs: "Dev Agent started"; PRs: "PR opened" |
+| Review | Read the Review Agent's review; comment `/fix` to have comments addressed | | PRs: review submitted; CI/CD: CI result |
+| Merge | Approve and merge | | CI/CD: deploy result |
+| Every weekday | Read the digests | | General: everything; Specs: questions waiting, specs and UX in review; PRs: open PRs and who they wait on |
+
+GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
+(one issue per task) is for local sessions; the CI agents do not use it. See
+[docs/LABELS.md](docs/LABELS.md) for every label and what to do at each stage.
 
 ## How Spec Kit works
 
 Each `/speckit.*` command does one job and leaves a file behind, and the next
 command reads those files. The Research Agent runs the spec half, the Dev Agent
-the build half, and you approve in between (pink).
+the build half, and you approve in between (pink). Front-end features get a UX design step between
+the spec and the build (see [The agents](#the-agents)).
 
 <p align="center">
   <img src="docs/images/spec-kit-flow.svg" width="820" alt="Spec Kit flow. Setup, once per repo: specify init installs the command files and templates; /speckit.constitution writes constitution.md. Spec, by the Research Agent on needs-spec: /speckit.specify creates the feature branch and spec.md; /speckit.clarify updates spec.md and sends open questions to the issue and the Slack channel; /speckit.plan writes plan.md, research.md, data-model.md and contracts/; /speckit.tasks writes tasks.md; /speckit.checklist optionally writes checklists. You merge the spec PR, add spec-approved and approve the run. Build, by the Dev Agent: /speckit.analyze reports gaps and stops if any; /speckit.implement writes code and tests and opens a draft PR. The Review Agent comments and you merge.">
 </p>
-
-## The full picture: issue to merge
-
-```mermaid
-flowchart TB
-    subgraph Human["Human"]
-        H1["Raise issue (needs-spec)"]
-        H2["Answer in the spec's Slack channel<br/>(or on the issue + re-add needs-spec)"]
-        H3["Merge spec PR,<br/>label spec-approved,<br/>approve environment"]
-        H4["Approve and merge"]
-    end
-    subgraph RA["Research Agent"]
-        R1["/speckit.specify + clarify/"]
-        R2{"Open questions?"}
-        R3["/speckit.plan + tasks/"]
-        R4["Draft spec PR"]
-    end
-    subgraph DA["Dev Agent"]
-        D1{"Blocked or<br/>spec not merged?"}
-        D2["/speckit.analyze + implement/"]
-        D3["Draft implementation PR"]
-        D4["Comment and stop"]
-    end
-    subgraph RV["Review Agent"]
-        V1["Comment review against<br/>acceptance criteria"]
-    end
-
-    H1 --> R1 --> R2
-    R2 -->|yes| H2 --> R1
-    R2 -->|no| R3 --> R4 --> H3 --> D1
-    D1 -->|yes| D4
-    D1 -->|no| D2 --> D3 --> V1 --> H4
-```
-
-GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
-(one issue per task) is for local sessions; the CI agents do not use it. See
-[docs/LABELS.md](docs/LABELS.md) for every label and what to do at each stage.
 
 ## Architecture
 
@@ -278,7 +376,7 @@ flowchart TB
     subgraph repo["GitHub repository"]
         IS["Issues + labels<br/>(Projects board)"]
         SRC["Personas, Spec Kit commands,<br/>specs/, code"]
-        PR["Draft spec and feat PRs"]
+        PR["Draft spec, ux and feat PRs"]
     end
 
     subgraph agentic["Agentic workflows (agent-*.md compiled to *.lock.yml)"]
@@ -291,7 +389,7 @@ flowchart TB
     end
 
     PROXY["API proxy<br/>holds model credentials"]
-    MODELS["GitHub Copilot<br/>sonnet: Research, Dev<br/>gpt-5: Review"]
+    MODELS["GitHub Copilot<br/>sonnet: Research, UX, Dev, Fix<br/>gpt-5: Review"]
 
     subgraph plain["Plain GitHub Actions"]
         direction TB
@@ -549,7 +647,7 @@ apps in private channels or their own workspace.
 
 | Meter | Billed by | When |
 |---|---|---|
-| AI credits | GitHub Copilot (all three agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
+| AI credits | GitHub Copilot (all five agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
 | Actions minutes | GitHub | Every workflow run, each job rounded up to a whole minute. Free on public repos; private repos get a monthly free quota |
 | Slack | Slack | Nothing: the Web API is free |
 
@@ -560,6 +658,11 @@ gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
 | Research | 150 ($1.50) | 400 ($4) | 20 min |
 | Dev | 500 ($5) | 800 ($8) | 45 min |
 | Review | 50 ($0.50) | 300 ($3) | 15 min |
+| UX | 150 ($1.50) | 300 ($3) | 25 min |
+| Fix | 150 ($1.50) | 400 ($4) | 30 min |
+
+Measured in the sandbox for a small feature (a CLI tool with 15 tests):
+Research 29, Dev 24 and Review 1 credit, about $0.55 from issue to reviewed PR.
 
 These are ceilings, not prices, sized so a normal month fits in Copilot Pro's
 1,500 credits. When the plan's credits run out, runs fail until the 1st of the
