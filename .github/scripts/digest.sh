@@ -64,7 +64,7 @@ issues_with() {
 }
 since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u +%Y-%m-%dT00:00:00Z)
 new_specs=$(gh pr list --state all --limit 50 --search "spec: in:title created:>=$since" --json number,title,url,state \
-  --jq '.[] | "• <\(.url)|#\(.number)> \(.title[0:70] | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "/")) (\(.state | ascii_downcase))"' 2>/dev/null || true)
+  --jq '.[] | select(.title | startswith("spec: ")) | "• <\(.url)|#\(.number)> \(.title[0:70] | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "/")) (\(.state | ascii_downcase))"' 2>/dev/null || true)
 section() { printf '*%s*\n%s\n\n' "$1" "${2:-None}"; }
 spec_details="$(section "Questions waiting for you" "$(issues_with needs-clarification || true)")
 
