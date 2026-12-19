@@ -51,6 +51,15 @@ def save_lock(lock: dict, path: Path | None = None) -> None:
     (path or LOCK).write_text(json.dumps(lock, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 
+# An opener with no file://, ftp:// or data: handler: only https can be fetched,
+# whatever URL reaches it. (urllib.request.urlopen would accept file://.)
+HTTPS_ONLY = urllib.request.OpenerDirector()
+for _handler in (urllib.request.HTTPSHandler(), urllib.request.HTTPRedirectHandler(),
+                 urllib.request.HTTPDefaultErrorHandler(), urllib.request.HTTPErrorProcessor(),
+                 urllib.request.UnknownHandler()):
+    HTTPS_ONLY.add_handler(_handler)
+
+
 def http_get(url: str, accept: str | None = None) -> bytes:
     # Only fixed https GitHub endpoints: never file:// or another scheme, even
     # if a lock entry is edited to inject one.
@@ -65,7 +74,7 @@ def http_get(url: str, accept: str | None = None) -> bytes:
     last = None
     for attempt in range(3):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected  # scheme and host checked above
+            with HTTPS_ONLY.open(urllib.request.Request(url, headers=headers), timeout=30) as resp:
                 return resp.read()
         except urllib.error.HTTPError as err:
             if err.code == 404:
