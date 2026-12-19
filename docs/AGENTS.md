@@ -59,7 +59,8 @@ label: [LABELS.md](LABELS.md).
 | `needs-clarification` | Questions are waiting for answers (mirrored to the spec's Slack channel; removed when answers come back) | Research Agent |
 | `spec` / `spec-in-review` | Spec PR open | Research Agent |
 | `ux-required` | The spec has UI changes; design before build | Research Agent |
-| `needs-ux` | Command: design the front end (removed on start) | Human |
+| `needs-ux` | Command: design the front end (removed on start) | Start UX Agent workflow, or a human |
+| `design-system` | Design guideline issue; `needs-ux` on it writes `DESIGN.md` | Setup labels / issue form |
 | `ux` / `ux-in-review` | UX design PR open | UX Agent |
 | `spec-approved` | Command: implement (removed on start) | Human |
 | `agent-generated` / `in-review` | Implementation PR open | Dev Agent |
@@ -74,12 +75,16 @@ Full behavioral contracts live in `.claude/agents/`:
 - [`review-agent.md`](../.claude/agents/review-agent.md)
 - [`ux-agent.md`](../.claude/agents/ux-agent.md)
 - [`fix-agent.md`](../.claude/agents/fix-agent.md)
+- The UI Agent (`/ui <command>`) has no persona file; its rules are in
+  [`agent-ui.md`](../.github/workflows/agent-ui.md) and `DESIGN_SKILLS.md`.
 
 How each one works, and the full flow: [README, "The agents"](../README.md#the-agents).
 
-The UX, Dev, Review and Fix agents also read the design and accessibility
-skills vendored in `.claude/skills/`. Which agent uses which skill, which wins
-when they disagree, and where each came from:
+The UX, Dev, Review, Fix and UI agents also read the design skills pinned in
+`.claude/skills.lock.json` (impeccable, shadcn, web-design-guidelines,
+frontend-design), installed at the start of each run and vetted first. They
+build with shadcn/ui and follow `DESIGN.md`. Which agent uses which skill,
+which wins when they disagree, and how skills are vetted and updated:
 [`DESIGN_SKILLS.md`](../.claude/skills/DESIGN_SKILLS.md).
 
 Each is invoked by the matching workflow in `.github/workflows/agent-*.md`
@@ -91,10 +96,11 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-1. **Approving a spec:** merge the spec PR. For UI features, add `needs-ux`
-   and merge the UX PR too. Then add `spec-approved`, which starts the Dev
+1. **Approving a spec:** merge the spec PR. For UI features, the UX Agent
+   starts (or add `needs-ux`); merge the UX PR too. Then add `spec-approved`, which starts the Dev
    Agent; only admins and maintainers can add it.
-2. **Addressing review comments (optional):** comment `/fix` on the PR.
+2. **Addressing review comments (optional):** comment `/fix` on the PR, or
+   `/ui <command>` to refine its UI.
 3. **Merging:** always a human. Agents cannot approve PRs, and `main`
    requires an approving review (see [SETUP.md](SETUP.md)).
 

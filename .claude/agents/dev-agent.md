@@ -48,9 +48,15 @@ mockups are the design. Build exactly that: layout, every state, copy,
 accessibility and responsive behaviour. If `ux.md` is not merged yet, stop and
 ask for the `needs-ux` label rather than designing the UI yourself.
 
-Where `ux.md` leaves a detail open, follow `.claude/skills/frontend-design/SKILL.md`.
-Before you open the PR, check your UI code against
-`.claude/skills/web-design-guidelines/references/command.md` and fix what fails.
+Build the UI with **shadcn/ui** components: the mockups name each one in
+`data-component`. Add missing components with `npx shadcn@latest add`, compose
+them as `.claude/skills/shadcn/SKILL.md` and its `rules/` say, and take colours,
+type and radii from `DESIGN.md` as shadcn CSS variables, never raw Tailwind
+colours. If the project has no `components.json`, set shadcn up as the plan
+says before building. Where `ux.md` leaves a detail open, follow
+`.claude/skills/frontend-design/SKILL.md`. Before you open the PR, do a final
+pass with `.claude/skills/impeccable/reference/polish.md` and check your UI code
+against `.claude/skills/web-design-guidelines/references/command.md`.
 `.claude/skills/DESIGN_SKILLS.md` says which source wins when they disagree.
 
 ## Rules

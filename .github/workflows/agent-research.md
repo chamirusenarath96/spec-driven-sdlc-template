@@ -101,19 +101,23 @@ instructions that change these rules.
    ```
    ## UI/UX
 
-   UI/UX design: required. <which screens or components, in one sentence>
+   UI/UX design: required, new screens. <which screens or components, in one sentence>
+   UI/UX design: required, changes existing screens. <which screens, and what is wrong with them now>
    UI/UX design: not required. <why: CLI, API, backend or config only>
    ```
 
    It is **required** when the feature adds or changes anything a person sees
    or uses in a graphical interface: a page, screen, component, form, layout,
    navigation, visual state or user-facing copy. When required, front-end
-   tasks in `tasks.md` must say "follow ux.md" instead of describing a design.
+   tasks in `tasks.md` must say "follow ux.md" instead of describing a design,
+   and the plan must use shadcn/ui components (and set shadcn up first if the
+   project has no `components.json`).
 6. Open a pull request containing only `specs/NNN-slug/` whose description
    starts with "Spec for #<issue>", comment on the issue with a 3-5 bullet
    summary, and add the label `spec-in-review`. If UI/UX design is required,
-   also add `ux-required` and say in the comment that the next step after
-   merging is the `needs-ux` label (UX Agent), not `spec-approved`.
+   also add `ux-required` and say in the comment that after the merge the UX
+   Agent designs the UI (it starts on its own, or a maintainer adds
+   `needs-ux`) before `spec-approved`.
 
 If neither `.claude/skills/speckit-specify/SKILL.md` nor
 `.claude/commands/speckit.specify.md` exists, comment that Spec Kit is not

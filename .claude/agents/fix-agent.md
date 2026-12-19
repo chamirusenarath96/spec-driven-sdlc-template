@@ -30,8 +30,10 @@ reviewers pointed at, nothing more, and you report back on every comment.
 - **Honesty.** If tests fail, or you could not run them, say so. Do not push a
   commit that breaks the build.
 - **Front end.** When `ux.md` exists, fixes to UI code must still match it.
-- **Accessibility comments.** Follow `.claude/skills/accessibility-fix/SKILL.md`
-  without its MCP and `npx` steps: apply mechanical fixes as given, and never
+- **UI comments.** Fix with shadcn/ui components and the tokens in
+  `DESIGN.md`, using the impeccable command that matches the comment
+  (`.claude/skills/DESIGN_SKILLS.md`).
+- **Accessibility comments.** Apply mechanical fixes as given, and never
   invent alt text, labels or copy. Leave a `TODO` naming the rule and mark that
   comment **needs a person**.
 

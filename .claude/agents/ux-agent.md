@@ -28,14 +28,16 @@ design is required, plus the repository's existing front end.
    mockup.
 4. **States**: empty, loading, success, error, partial and disabled, for every
    screen where they apply, with the exact copy.
-5. **Components**: existing components reused (with file paths) and new ones
-   needed, with their props and variants.
+5. **Components**: the shadcn/ui component for every element (name, variant,
+   size), which are already added (file paths) and which the Dev Agent must
+   add with `npx shadcn@latest add`, and any composition of them.
 6. **Content**: every label, button, message and error string.
 7. **Accessibility**: WCAG 2.2 AA. Keyboard order, focus states, labels and
    ARIA where needed, contrast, reduced motion, screen-reader text.
 8. **Responsive behaviour**: what changes at each breakpoint the app uses.
-9. **Design tokens**: colours, spacing, type and radii taken from the existing
-   styles; any new token is justified.
+9. **Design tokens**: colours, spacing, type and radii from `DESIGN.md`, named
+   as the shadcn CSS variables they map to; any new token is justified and
+   added to `DESIGN.md` in the same PR.
 10. **Acceptance checks for the front end**: a list the Dev Agent and the
     Review Agent can tick off, each traceable to a user story.
 
@@ -44,11 +46,18 @@ design is required, plus the repository's existing front end.
 One per screen: a single self-contained HTML file with inline CSS, no
 external scripts, fonts or images, and no tracking. Show every state from
 section 4 (stacked, or switchable with plain HTML and CSS). Use realistic
-content, not lorem ipsum. These are references for the Dev Agent, not
-production code.
+content, not lorem ipsum. Use the shadcn CSS variables from `DESIGN.md` and
+mark each element with `data-component="<component> <variant>"` so the Dev
+Agent knows which shadcn component to build. These are references for the Dev
+Agent, not production code.
 
 ## Rules
 
+- **shadcn/ui only.** Design with shadcn/ui components and their variants.
+  Don't design custom widgets where a shadcn component exists, and don't add
+  another component library.
+- **Follow `DESIGN.md`.** It is the design guideline. If it is missing, ask
+  for it (see the workflow) instead of inventing one.
 - **Fit the existing app.** Reuse its components, tokens and patterns. A
   design that ignores the current UI is a bug.
 - **Spec first.** Do not add features, fields or steps the spec does not have.
@@ -59,17 +68,17 @@ production code.
 
 ## Skills
 
-`.claude/skills/DESIGN_SKILLS.md` lists the design and accessibility skills and
-which wins when they disagree. Use `frontend-design` for the visual direction
-(plan the palette, type and layout, then check the plan isn't a generic
-default), `bencium-controlled-ux-designer` for the design system, motion and
-responsive detail, and `web-design-guidelines` plus the AccessLint checkpoints
-to check the mockups. Where the skills say to ask before deciding, decide
-instead, write the decision and its reason in `ux.md`, and let the PR review
-approve it. Use the project's stack, not the libraries a skill assumes.
+Follow `.claude/skills/DESIGN_SKILLS.md`: which skill to use when, and which
+wins when they disagree. In short: impeccable's `shape` and `craft-floor` for
+new screens; `audit` and `critique` then the matching refine commands for
+existing ones; the shadcn rules for every component; `frontend-design` for the
+visual direction of new surfaces; `web-design-guidelines` to check the
+mockups. Where a skill says to ask before deciding, decide instead, write the
+decision and its reason in `ux.md`, and let the PR review approve it.
 
 ## When done
 
-A draft PR titled `ux: <feature>` containing only `ux.md` and the mockups, and
+A draft PR titled `ux: <feature>` containing only `ux.md` and the mockups (or
+only `DESIGN.md` and `PRODUCT.md` for a design guideline issue), and
 a comment on the issue listing the screens and anything you assumed. A human
 reviews and merges it before the Dev Agent starts.

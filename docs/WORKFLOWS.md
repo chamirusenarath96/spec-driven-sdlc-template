@@ -26,8 +26,16 @@ a PR whose lock files are stale.
 | `agent-research.md` | `needs-spec` label on an issue | admin, maintainer, write | Copilot (`sonnet`) | 150 / 400 |
 | `agent-dev.md` | `spec-approved` label | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
 | `agent-review.md` | `feat:` / `agent-generated` PR opened or updated | admin, maintainer, write | Copilot (`gpt-5`) | 50 / 300 |
-| `agent-ux.md` | `needs-ux` label, after the spec PR is merged | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
+| `agent-ux.md` | `needs-ux` label (added by `agent-ux-trigger.yml` when a spec that needs UI merges) | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
 | `agent-fix.md` | `/fix` comment on a PR (or inline review comment) | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
+| `agent-ui.md` | `/ui <command>` comment on a PR | admin, maintainer | Copilot (`sonnet`) | 150 / 300 |
+
+The UX, Dev, Review, Fix and UI workflows first install the skills pinned in
+`.claude/skills.lock.json` (a pre-agent step, outside the firewall) and stop
+if any fails its hash or vetting check. Related plain workflows:
+`agent-ux-trigger.yml` (adds `needs-ux` after a spec merge; needs
+`AGENT_TRIGGER_TOKEN`), `skills-vet.yml` (gate on lock changes) and
+`skills-update.yml` (weekly pin-bump PR).
 
 Command labels are removed when the run starts; add the label again to re-run.
 The Research and Dev workflows can also be dispatched manually with

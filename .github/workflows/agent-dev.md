@@ -27,16 +27,26 @@ tools:
   # agent cannot add files under a folder that does not exist yet.
   # Copilot CLI matches entries by command name ("mkdir:*", "npm test:*"),
   # so an entry with flags such as "mkdir -p:*" never matches.
-  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "npm ci", "npm test:*", "npm run:*"]
+  # "npx shadcn@latest" lets it add shadcn/ui components; nothing else via npx.
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "npm ci", "npm test:*", "npm run:*", "npx shadcn@latest:*"]
 
 network:
-  allowed: [defaults, node]   # swap `node` for your stack's ecosystem
+  # ui.shadcn.com: the shadcn CLI downloads components from its registry.
+  allowed: [defaults, node, ui.shadcn.com]   # swap `node` for your stack's ecosystem
 
 # AI credits (1 credit = $0.01). Copilot Pro includes 1,500 a month, so these
 # caps are sized to fit it. Raise them after checking real usage (gh aw logs).
 max-ai-credits: 500
 max-daily-ai-credits: 800
 timeout-minutes: 45
+
+# Installs the design skills pinned in .claude/skills.lock.json before the
+# agent starts (outside the agent's firewall). Fails the run if a skill's
+# source, content hash or vetting check does not pass, so the agent never
+# reads an unvetted skill.
+steps:
+  - name: Install vetted agent skills
+    run: python3 .github/scripts/skills.py install
 
 safe-outputs:
   staged: true            # preview only. Remove once the previews look right.
@@ -49,7 +59,8 @@ safe-outputs:
     title-prefix: "feat: "
     labels: [agent-generated]
     # Exclusive allowlist: adjust to your project layout.
-    allowed-files: ["src/**", "tests/**", "specs/**"]
+    # components.json and package*.json change when shadcn components are added.
+    allowed-files: ["src/**", "tests/**", "specs/**", "components.json", "package.json", "package-lock.json"]
   add-comment:
     max: 1
   add-labels:
@@ -78,9 +89,14 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
    first (add `needs-ux` to start the UX Agent), add the label `blocked`, and
    stop. If it is, build every UI change exactly as `ux.md` and its mockups
    show: layout, states, copy, accessibility. Do not invent design. For any UI
-   work, read `.claude/skills/DESIGN_SKILLS.md`: use `frontend-design` only
-   where `ux.md` leaves something open, and check your UI code against
-   `web-design-guidelines/references/command.md` before opening the PR.
+   work, follow `.claude/skills/DESIGN_SKILLS.md`: build with **shadcn/ui**
+   components (each mockup element's `data-component` names it; add missing
+   ones with `npx shadcn@latest add <name>`, never by copying files from
+   GitHub), compose them as `shadcn/SKILL.md` and `shadcn/rules/*.md` say, and
+   use the tokens in `DESIGN.md` as shadcn CSS variables, never raw colours.
+   Use `frontend-design` only where `ux.md` leaves something open. Before
+   opening the PR, do a final pass with `impeccable/reference/polish.md` and
+   check your UI code against `web-design-guidelines/references/command.md`.
 4. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
 5. Run `/speckit.implement`, then the tests and linter. Create any missing
    directory with `mkdir -p <dir>` before writing files into it.

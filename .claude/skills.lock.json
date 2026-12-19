@@ -1,0 +1,114 @@
+{
+  "$comment": "Agent skills, installed by .github/scripts/skills.py at the pinned commit. Edit an entry (or point repo at a fork) to customize; run `python3 .github/scripts/skills.py pin` after editing to refresh sha256. Every change here is vetted by .github/workflows/skills-vet.yml and needs a human merge.",
+  "install_dir": ".claude/skills",
+  "allowed_sources": [
+    "anthropics/skills",
+    "vercel-labs/agent-skills",
+    "pbakaus/impeccable",
+    "shadcn-ui/ui"
+  ],
+  "safe_hosts": [
+    "github.com",
+    "raw.githubusercontent.com",
+    "impeccable.style",
+    "ui.shadcn.com",
+    "localhost",
+    "127.0.0.1",
+    "www.w3.org",
+    "developer.mozilla.org",
+    "www.apache.org"
+  ],
+  "skills": [
+    {
+      "name": "frontend-design",
+      "repo": "anthropics/skills",
+      "path": "skills/frontend-design",
+      "ref": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "track": "main",
+      "license_id": "Apache-2.0",
+      "include": [
+        "SKILL.md",
+        "LICENSE.txt"
+      ],
+      "sha256": "sha256:89a6e59de80320a32e8b4c597a329ef3c503f624a2e68874bb0475dfb66dbf4b"
+    },
+    {
+      "name": "web-design-guidelines",
+      "repo": "vercel-labs/agent-skills",
+      "path": "skills/web-design-guidelines",
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "track": "main",
+      "license_id": "MIT (stated in the repository README; the repository has no LICENSE file)",
+      "include": [
+        "SKILL.md",
+        "references/command.md"
+      ],
+      "sha256": "sha256:1b705fed7c88985d38a3c8b7b1180b62214d5adb0433adadc43c5350b41ce7d9"
+    },
+    {
+      "name": "impeccable",
+      "repo": "pbakaus/impeccable",
+      "path": ".claude/skills/impeccable",
+      "ref": "46fe6de8d5e75961bf8c950f2b6126ca9044c7a6",
+      "track": "main",
+      "license_id": "Apache-2.0",
+      "license": "LICENSE",
+      "$include_note": "Markdown playbooks only. scripts/ is left out on purpose: its launcher downloads and runs a native binary. Without it the skill uses its documented 'launcher unavailable' path (reads PRODUCT.md and DESIGN.md directly). Commands that need the launcher or a browser (live, generate, new-work's decision page, detect, motion-capture) are not installed.",
+      "include": [
+        "SKILL.md",
+        "reference/craft-floor.md",
+        "reference/shape.md",
+        "reference/init.md",
+        "reference/document.md",
+        "reference/operate.md",
+        "reference/critique.md",
+        "reference/critique-rubric.md",
+        "reference/audit.md",
+        "reference/polish.md",
+        "reference/layout.md",
+        "reference/typeset.md",
+        "reference/colorize.md",
+        "reference/clarify.md",
+        "reference/adapt.md",
+        "reference/harden.md",
+        "reference/distill.md",
+        "reference/quieter.md",
+        "reference/bolder.md",
+        "reference/animate.md",
+        "reference/onboard.md"
+      ],
+      "sha256": "sha256:d9edbc72ccb2b9c4ddd0db2baa876a54cd6447efcb0a734fc5020c6c4e1054de"
+    },
+    {
+      "name": "shadcn",
+      "repo": "shadcn-ui/ui",
+      "path": "skills/shadcn",
+      "ref": "b37b8de86abf8da35698ac8a0249118959330ed6",
+      "track": "main",
+      "license_id": "MIT",
+      "license": "LICENSE.md",
+      "include": [
+        "SKILL.md",
+        "customization.md",
+        "rules/styling.md",
+        "rules/composition.md",
+        "rules/forms.md",
+        "rules/icons.md",
+        "rules/base-vs-radix.md"
+      ],
+      "vet_allow": [
+        {
+          "rule": "allowed-tools",
+          "file": "SKILL.md",
+          "reason": "Grants only `npx/pnpm dlx/bunx shadcn@latest`, the official shadcn CLI. The gh-aw agents ignore this field; their bash allowlist in each workflow decides what runs."
+        },
+        {
+          "rule": "dynamic-command",
+          "file": "SKILL.md",
+          "reason": "`npx shadcn@latest info --json` prints project config. Copilot CLI shows it as text and does not run it; in local Claude Code it runs the official CLI."
+        }
+      ],
+      "sha256": "sha256:35dae812e6421b70889161225877604683a9aa7f872d60abc3874cb4dca1ae5b"
+    }
+  ]
+}

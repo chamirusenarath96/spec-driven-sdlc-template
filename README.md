@@ -53,6 +53,7 @@ order.
 | `SLACK_WEBHOOK_URL` | Level 2 (webhook) | Only if you don't use the bot token |
 | `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read", owned by the account whose Copilot plan pays. The only AI secret the agents need |
 | `AGENT_APP_PRIVATE_KEY` | Level 4 | The GitHub App's private key (`.pem` contents) |
+| `AGENT_TRIGGER_TOKEN` | Optional | Starts the UX Agent by itself when a spec merges. Fine-grained token of a maintainer, this repo only, "Issues: Read and write". Without it you add `needs-ux` by hand |
 
 ### Repository variables (`gh variable set NAME --body …`)
 
@@ -213,7 +214,7 @@ repo. The next time the Research Agent has questions, a channel such as
 
 ## The agents
 
-Five agents, each a GitHub Agentic Workflow (`.github/workflows/agent-*.md`,
+Six agents, each a GitHub Agentic Workflow (`.github/workflows/agent-*.md`,
 compiled to `*.lock.yml`) with a persona in [`.claude/agents/`](.claude/agents/).
 All run on GitHub Copilot through `COPILOT_GITHUB_TOKEN`, in a sandboxed job
 with a read-only token. They never write to GitHub directly: they propose
@@ -224,10 +225,11 @@ and the proposals only appear in the run summary.
 | Agent | Starts when | Reads | Produces | Model | Credit cap (run / day) |
 |---|---|---|---|---|---|
 | **Research** | `needs-spec` on an issue | The issue and its comments, the codebase | `specs/NNN-slug/` (spec, plan, tasks) as a draft `spec:` PR, or a round of questions | `sonnet` | 150 / 400 |
-| **UX** | `needs-ux` on an issue, after the spec PR is merged | The spec, the existing front end | `ux.md` and HTML mockups as a draft `ux:` PR, or design questions | `sonnet` | 150 / 300 |
+| **UX** | `needs-ux`, added automatically when a spec that needs UI merges; or on a Design guideline issue | The spec, `DESIGN.md`, the existing front end | `ux.md` and HTML mockups as a draft `ux:` PR, or design questions; `DESIGN.md` + `PRODUCT.md` for a design guideline | `sonnet` | 150 / 300 |
 | **Dev** | `spec-approved` on an issue, after the spec (and UX) PRs are merged | The spec, `ux.md`, the codebase | Code and tests as a draft `feat:` PR | `sonnet` | 500 / 800 |
 | **Review** | A `feat:` or `agent-generated` PR is opened or updated | The diff, the spec, `ux.md` | One review comment per criterion, plus inline comments. Never approves | `gpt-5` | 50 / 300 |
 | **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
+| **UI** | A maintainer comments `/ui <command>` on a PR | The PR's UI files, `DESIGN.md`, `ux.md` | `audit`/`critique`: findings as a comment. Other commands: a commit on the PR branch | `sonnet` | 150 / 300 |
 
 ### Research Agent
 
@@ -241,9 +243,13 @@ feature changes anything a person sees or uses in a graphical interface.
 
 ### UX Agent
 
-Designs the front end before any UI code is written. After the spec PR is
-merged, add `needs-ux`. The agent studies the existing components and styles,
-then writes `specs/NNN-slug/ux.md` (user flows, screens, every state with its
+Designs the front end before any UI code is written. When a spec PR whose
+UI/UX section says "required" merges, **Start UX Agent** adds `needs-ux` for
+you (this needs the `AGENT_TRIGGER_TOKEN` secret; without it, it comments and
+posts to Slack asking you to add the label). The agent reads `DESIGN.md`, the
+shadcn rules and the existing components. For new screens it uses impeccable's
+`shape` and `craft-floor`; for changes to existing screens it first runs
+impeccable's `audit` and `critique` and records the findings. Then it writes `specs/NNN-slug/ux.md` (user flows, screens, every state with its
 copy, components, accessibility to WCAG 2.2 AA, responsive behaviour, design
 tokens, and front-end acceptance checks) and one self-contained HTML mockup per
 screen under `mockups/`. It opens a draft `ux:` PR and adds `ux-in-review`. If
@@ -257,7 +263,9 @@ writes tests for every acceptance criterion, runs them, and opens a draft
 `feat:` PR that closes the issue. It stops with a comment if the issue is
 blocked, the spec is not merged, `/speckit.analyze` finds a gap, or the spec
 needs UX and `ux.md` is not merged yet (it adds `blocked` and asks for
-`needs-ux`). UI work follows `ux.md` and the mockups exactly.
+`needs-ux`). UI work follows `ux.md` and the mockups exactly, built with
+shadcn/ui components and the `DESIGN.md` tokens, with impeccable's `polish` as
+the last pass.
 
 ### Review Agent
 
@@ -277,25 +285,52 @@ comment it acted on and posts a table of every comment as fixed, not changed
 (with the reason), or needs a person. The spec wins over a comment, and it
 never deletes or weakens tests. Only admins and maintainers can start it.
 
-### Design and accessibility skills
+### UI Agent
 
-The front-end agents read four vendored skill sets in
-[`.claude/skills/`](.claude/skills/DESIGN_SKILLS.md), each pinned to a commit
-and read in full before it was added:
+Refines the UI in an open PR with one impeccable command. Comment
+`/ui <command> [what to focus on]`, for example `/ui audit`, `/ui critique`,
+`/ui polish the settings form`, `/ui harden`, `/ui adapt`. `audit` and
+`critique` change nothing and reply with findings, each with the `/ui` command
+that would fix it; `polish`, `layout`, `typeset`, `colorize`, `clarify`,
+`adapt`, `harden`, `distill`, `quieter`, `bolder`, `animate` and `onboard`
+push one commit to the PR branch. It works only on UI files the PR changes,
+keeps to shadcn/ui and `DESIGN.md`, and never overrides a merged `ux.md`. Only
+admins and maintainers can start it.
 
-| Skill | From | Used by |
+### Design guideline, components and skills
+
+- **`DESIGN.md`** at the repo root is the design guideline every front-end
+  agent follows. When you run **Setup labels** on a new repo without one, it
+  opens a "Choose a design guideline" issue: pick a shadcn/ui preset, your
+  brand, a public design system or "let the UX Agent propose", answer a few
+  questions, and add `needs-ux`. The UX Agent writes `DESIGN.md` and
+  `PRODUCT.md` as a `ux:` PR. Later: **New issue → Design guideline**.
+- **shadcn/ui** is the component library for everything the agents build or
+  refine. Mockups name the shadcn component for each element, the Dev Agent
+  adds components with `npx shadcn@latest add`, and review checks the shadcn
+  rules.
+- **Skills are dependencies, not copies.**
+  [`.claude/skills.lock.json`](.claude/skills.lock.json) pins each skill to a
+  repository, commit and content hash, and every agent run installs them first
+  (`python3 .github/scripts/skills.py install`; run it locally for Claude Code).
+  Point an entry at your fork to customize it.
+
+| Skill | From | Used for |
 |---|---|---|
-| `frontend-design` | Anthropic | UX (visual direction), Dev (where `ux.md` is silent) |
-| `bencium-controlled-ux-designer` | Bencium | UX (design system, motion, responsive) |
-| `web-design-guidelines` | Vercel | UX (checks mockups), Dev (checks UI code), Review (reviews UI files) |
-| AccessLint `accessibility-*` | AccessLint | UX and Review (WCAG 2.2 checkpoints, severity and evidence grades), Fix (accessibility fixes) |
+| `impeccable` | pbakaus/impeccable | New screens (`shape`, `craft-floor`), refining existing ones (`audit`, `critique`, then `polish`, `layout`, `typeset`, `colorize`, `clarify`, `adapt`, `harden`, ...), writing `DESIGN.md` |
+| `shadcn` | shadcn-ui/ui | Which component to use and how to compose it |
+| `web-design-guidelines` | Vercel | Checking mockups, UI code and PRs |
+| `frontend-design` | Anthropic | Visual direction for new surfaces |
 
-[`DESIGN_SKILLS.md`](.claude/skills/DESIGN_SKILLS.md) says which skill wins
-when they disagree (spec and `ux.md` first, then accessibility), how the
-agents handle "ask before deciding" with nobody there to answer, and the
-licences. AccessLint's live scans need `npx` and a browser, which the runner
-doesn't allow, so on CI the agents use its methodology for static checks only.
-Locally, Claude Code picks the skills up too.
+**Vetting.** **Skills vet** runs on every change to the lock file: allowlisted
+source, full commit SHA, content hash, then a scan for hidden Unicode,
+instructions in HTML comments, prompt injection, secret reads, exfiltration,
+pipe-to-shell, encoded payloads, bundled scripts and `allowed-tools` grants,
+plus Gitleaks and Semgrep. A blocking finding fails the check and the agents
+refuse to start; its tests prove a planted bad skill is blocked. **Skills
+update** checks upstream weekly and opens a PR with the diff; nothing changes
+until you merge it. The gate helps your review; it doesn't replace reading the
+diff. Details: [`DESIGN_SKILLS.md`](.claude/skills/DESIGN_SKILLS.md).
 
 ## The full flow, start to end
 
@@ -315,7 +350,7 @@ flowchart TB
     UXQ{"ux-required?"}
 
     subgraph UX["2. Design: UX Agent (front-end features only)"]
-        U0{{"You add needs-ux"}}
+        U0["needs-ux added automatically<br/>(or by you)"]
         U1["ux.md + HTML mockups"]
         U2["Draft ux: PR<br/>label ux-in-review"]
         U3{{"You review and merge the UX PR"}}
@@ -336,8 +371,8 @@ flowchart TB
         C3["AI review, CodeRabbit,<br/>Copilot review (optional)"]
     end
 
-    subgraph FIX["5. Fix loop: Fix Agent"]
-        F0{{"You comment /fix"}}
+    subgraph FIX["5. Fix loop: Fix and UI Agents"]
+        F0{{"You comment /fix<br/>or /ui &lt;command&gt;"}}
         F1["Commit on the PR branch<br/>+ replies + summary"]
     end
 
@@ -363,12 +398,13 @@ Where you are involved, and nowhere else:
 
 | Step | You do | Label | Slack (with channels by topic) |
 |---|---|---|---|
+| Once per repo | Answer the "Choose a design guideline" issue, add `needs-ux`, merge the `ux:` PR with `DESIGN.md` | `design-system`, `needs-ux` | |
 | Start | Open a Feature request issue | `needs-spec` (added by the template) | |
 | Questions | Answer in the specs channel thread, then reply `done`; or answer on the issue and re-add `needs-spec` | `needs-clarification` | Specs: one message per question |
 | Spec review | Review and merge the `spec:` PR | `spec-in-review` | Specs: "Spec ready for review" |
-| Design (UI features) | Add `needs-ux`, then review and merge the `ux:` PR | `ux-required`, `needs-ux`, `ux-in-review` | Specs: "UX Agent started", "UX design ready for review" |
+| Design (UI features) | Review and merge the `ux:` PR (`needs-ux` is added when the spec merges, or add it yourself) | `ux-required`, `needs-ux`, `ux-in-review` | Specs: "UX Agent started", "UX design ready for review" |
 | Build | Add `spec-approved` | `spec-approved`, then `in-review` | Specs: "Dev Agent started"; PRs: "PR opened" |
-| Review | Read the Review Agent's review; comment `/fix` to have comments addressed | | PRs: review submitted; CI/CD: CI result |
+| Review | Read the Review Agent's review; comment `/fix` to have comments addressed, `/ui <command>` to refine the UI | | PRs: review submitted; CI/CD: CI result |
 | Merge | Approve and merge | | CI/CD: deploy result |
 | Every weekday | Read the digests | | General: everything; Specs: questions waiting, specs and UX in review; PRs: open PRs and who they wait on |
 

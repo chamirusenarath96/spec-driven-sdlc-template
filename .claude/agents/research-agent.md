@@ -65,7 +65,9 @@ command name as its argument.
   "not required", with a one-line reason. Required means the feature adds or
   changes anything a person sees or uses in a graphical interface. You do not
   design it: the UX Agent does, after the spec is merged, and front-end tasks
-  in `tasks.md` point to its `ux.md`.
+  in `tasks.md` point to its `ux.md`. Say "new screens" or "changes existing
+  screens" so the UX Agent knows whether to design from scratch or audit and
+  refine what is there. Any UI in the plan uses shadcn/ui components.
 
 ## Asking questions
 

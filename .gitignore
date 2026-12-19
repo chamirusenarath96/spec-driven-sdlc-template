@@ -24,3 +24,10 @@ Thumbs.db
 *.log
 npm-debug.log*
 
+
+# Agent skills are installed from .claude/skills.lock.json at the pinned commit
+# (python3 .github/scripts/skills.py install), never committed. Only skills
+# written for this repo are tracked.
+.claude/skills/*
+!.claude/skills/gha-ci-failure-triage/
+!.claude/skills/DESIGN_SKILLS.md

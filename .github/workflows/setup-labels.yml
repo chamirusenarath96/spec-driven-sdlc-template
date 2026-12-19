@@ -2,12 +2,15 @@ name: Setup labels
 
 # Run once after creating a repo from this template (labels are not copied).
 # Safe to re-run: existing labels get their color and description updated.
+# If the repo has no DESIGN.md yet, it also opens the "Design guideline" issue
+# so you choose how the UI should look before the first UI spec.
 # What each label means and what to do next: docs/LABELS.md.
 
 on:
   workflow_dispatch:
 
 permissions:
+  contents: read
   issues: write
 
 jobs:
@@ -27,7 +30,8 @@ jobs:
           needs-clarification|d93f0b|Research Agent has questions. Answer in Slack or on the issue
           spec|5319e7|Spec PR from the Research Agent
           spec-in-review|fbca04|Spec PR is open. Review and merge it, then add spec-approved
-          ux-required|c2e0c6|The spec has UI changes. After merging it, add needs-ux before spec-approved
+          ux-required|c2e0c6|The spec has UI changes. needs-ux is added when the spec PR merges
+          design-system|c2e0c6|Design guideline issue. Add needs-ux to have the UX Agent write DESIGN.md
           needs-ux|5319e7|Command: UX Agent designs the front end for the merged spec. Removed when the run starts
           ux|5319e7|UX design PR from the UX Agent
           ux-in-review|fbca04|UX design PR is open. Review and merge it, then add spec-approved
@@ -45,4 +49,36 @@ jobs:
           slack|c5def5|Failure in the Slack spec channel workflows
           security|c5def5|Security scan finding or failure (security.yml)
           ai-review|c5def5|AI PR review failure (ai-review.yml)
+          skills|c5def5|Failure in the skills vet or update workflows
+          agent-trigger|c5def5|Failure starting an agent automatically (agent-ux-trigger.yml)
+          EOF
+
+  design-guideline:
+    needs: labels
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Open the design guideline issue if DESIGN.md is missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -f DESIGN.md ]; then echo "DESIGN.md exists"; exit 0; fi
+          if [ -n "$(gh issue list --label design-system --state open --json number --jq '.[0].number')" ]; then
+            echo "A design guideline issue is already open"; exit 0
+          fi
+          gh issue create --label design-system --title "Choose a design guideline" --body-file - <<'EOF'
+          This repo has no `DESIGN.md` yet. The agents build every UI with **shadcn/ui** components; `DESIGN.md` decides how they look.
+
+          1. Edit this issue, or close it and open **New issue → Design guideline**, and answer:
+             - **Guideline:** shadcn/ui default look, a shadcn preset code from ui.shadcn.com, your existing brand (colours, fonts, logo), a public design system to map onto shadcn/ui, or "let the UX Agent propose".
+             - **Product:** what it is and who uses it, in two or three sentences.
+             - **Kind of surface:** app/tool, reading, marketing, or a mix.
+             - **Light/dark:** both, light only or dark only.
+             - **Accessibility:** WCAG 2.2 AA (default) or AAA where practical.
+             - **References** you like and don't like, and anything the design must or must not do.
+          2. Add the `needs-ux` label. The UX Agent writes `DESIGN.md` and `PRODUCT.md` and opens a `ux:` pull request.
+          3. Review and merge it before the first spec that has UI.
           EOF

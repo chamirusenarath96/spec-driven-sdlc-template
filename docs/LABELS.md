@@ -23,7 +23,7 @@ flowchart LR
     B -->|questions| C["<b>needs-clarification</b>"]
     C -->|"answers + needs-spec again<br/>(or done in Slack)"| B
     B -->|spec ready| D["<b>spec-in-review</b><br/>spec PR labeled <b>spec</b>"]
-    D -->|"UI changes: merge spec PR,<br/>add <b>needs-ux</b>"| U{"UX Agent"}
+    D -->|"UI changes: merge spec PR,<br/><b>needs-ux</b> added for you"| U{"UX Agent"}
     U -->|design ready| V["<b>ux-in-review</b><br/>PR labeled <b>ux</b>"]
     V -->|"merge UX PR,<br/>add <b>spec-approved</b>"| E
     D -->|"no UI: merge spec PR,<br/>add <b>spec-approved</b>"| E{"Dev Agent"}
@@ -112,17 +112,33 @@ feature changes the interface. Go to step 3a next, not step 4.
 | | |
 |---|---|
 | Means | `ux-required`: the spec has UI changes. `needs-ux`: command, start the UX Agent. `ux-in-review`: a draft `ux: …` PR holds `ux.md` and HTML mockups |
-| Set by | Research Agent (`ux-required`), you (`needs-ux`, after the spec PR is merged), UX Agent (`ux-in-review` on the issue, `ux` on the PR) |
+| Set by | Research Agent (`ux-required`), **Start UX Agent** (`needs-ux`, when the spec PR merges, if `AGENT_TRIGGER_TOKEN` is set) or you, UX Agent (`ux-in-review` on the issue, `ux` on the PR) |
 | Starts | `agent-ux.md` (UX Agent). `needs-ux` is **removed when the run starts** |
 | Slack | "UX Agent started", then "UX design ready for review", in the specs channel |
 
-**What to do:** after merging the spec PR, add `needs-ux`. When the `ux:` PR
+**What to do:** merge the spec PR. `needs-ux` is added for you; if the
+`AGENT_TRIGGER_TOKEN` secret isn't set, a comment and a Slack message ask you
+to add it. The repo needs a `DESIGN.md` first (see "`design-system`" below).
+For changes to existing screens the agent audits and critiques the current UI
+before redesigning it; the findings are in `ux.md`. When the `ux:` PR
 appears, open the mockups (download the HTML files, or view them in the PR's
 file view) and read `ux.md`: flows, states, copy and accessibility. Change it
 by commenting or pushing edits, or merge it. If the agent asked questions
 instead ("### Questions from the UX Agent"), answer on the issue and add
 `needs-ux` again. Then add `spec-approved`. The Dev Agent refuses to build a
 `ux-required` feature until `ux.md` is merged.
+
+### `design-system`: choose the design guideline (once per repo)
+
+| | |
+|---|---|
+| Means | The issue holds the answers to "which design guideline do we follow" |
+| Set by | **Setup labels** (opens the issue when there is no `DESIGN.md`) or the **Design guideline** issue form |
+| Starts | Nothing by itself. Add `needs-ux` and the UX Agent writes `DESIGN.md` and `PRODUCT.md` as a `ux:` PR |
+
+**What to do:** answer the questions, add `needs-ux`, review and merge the PR.
+Every UI the agents build after that uses shadcn/ui components styled by
+`DESIGN.md`.
 
 ### 4. `spec-approved`: build it
 
@@ -162,7 +178,9 @@ PR, then add `spec-approved` again).
 **What to do:** mark the PR **ready for review**, read the review comments
 and the Security tab. To have the comments addressed, comment **`/fix`**
 (optionally `/fix <what to focus on>`): the Fix Agent pushes a commit to the
-PR, replies on each comment and posts a summary. Or push changes yourself.
+PR, replies on each comment and posts a summary. To refine the UI, comment
+**`/ui <command>`** (`/ui audit`, `/ui polish`, `/ui harden`, ...): the UI
+Agent runs that impeccable command on the PR's UI files. Or push changes yourself.
 Comment `/review` to run the AI review again after changes. Approve and merge: this is always a person's
 decision. Merging closes the issue, and `deploy.yml` runs.
 
@@ -200,6 +218,7 @@ run. Close the issue when the job passes again.
 | `needs-ux` | write, maintainer, admin | Starts a paid agent run (design files only) |
 | `spec-approved` | maintainer, admin | Starts an agent that writes code (its PR still needs your merge) |
 | `/fix` comment | maintainer, admin | Starts an agent that pushes to the PR branch |
+| `/ui` comment | maintainer, admin | Starts an agent that may push UI changes to the PR branch |
 | Everything else | Agents and workflows | Shows state. You may remove these by hand to tidy up |
 
 A label added by another workflow with the default `GITHUB_TOKEN` does not

@@ -179,7 +179,20 @@ gh secret set SLACK_WEBHOOK_URL
   default branch: **Require a pull request before merging** with 1 required
   approval, and **Require status checks to pass** (CI, Security scan). Agents
   cannot approve PRs, so every merge stays a human decision.
-- **Labels:** run the **Setup labels** workflow once.
+- **Labels and design guideline:** run the **Setup labels** workflow once. If
+  the repo has no `DESIGN.md`, it also opens a "Choose a design guideline"
+  issue: answer it and add `needs-ux` so the UX Agent writes `DESIGN.md` and
+  `PRODUCT.md` (every UI is built with shadcn/ui, styled by `DESIGN.md`).
+- **Start the UX Agent automatically (optional):** a label added by a
+  workflow's own token can't start another workflow. To have `needs-ux` added
+  when a spec that needs UI merges, create a fine-grained token (this repo
+  only, **Issues: Read and write**) as a maintainer and run
+  `gh secret set AGENT_TRIGGER_TOKEN`. Without it you get a comment and a Slack
+  message asking you to add the label.
+- **Skills:** nothing to set. Each agent run installs the skills pinned in
+  `.claude/skills.lock.json`. For the weekly **Skills update** PR, allow
+  Actions to create pull requests (Settings → Actions → General → Workflow
+  permissions). Locally: `python3 .github/scripts/skills.py install`.
 - **GitHub App (before leaving staged mode):** PRs opened with the default
   `GITHUB_TOKEN` do not trigger CI, the Review Agent or Slack messages. Create
   an App (Contents, Pull requests, Issues: read and write), install it on this

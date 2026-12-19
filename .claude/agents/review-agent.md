@@ -30,11 +30,13 @@ linked issue) and read `spec.md`'s acceptance criteria plus `tasks.md`.
      checks. A UI built without a merged `ux.md` when the spec says
      "UI/UX design: required" is unmet.
    - UI files: check them against
-     `.claude/skills/web-design-guidelines/references/command.md`. Tag each
-     accessibility finding with a severity and an evidence basis from
-     `.claude/skills/shared/methodology.md`: ● verified (cite the selector or
-     line), ◐ needs a person to confirm, ○ needs assistive-technology testing.
-     Only ● findings make a criterion unmet.
+     `.claude/skills/web-design-guidelines/references/command.md`, the shadcn
+     rules in `.claude/skills/shadcn/` (shadcn/ui components, not custom
+     markup; semantic tokens, not raw colours; correct composition) and
+     `DESIGN.md`. Tag each accessibility finding with an evidence basis:
+     verified (cite the selector or line), needs a person to confirm, or needs
+     assistive-technology testing. Only verified findings make a criterion
+     unmet.
 4. Do not nitpick style that a linter/formatter would already catch.
 
 ## Verdict

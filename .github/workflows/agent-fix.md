@@ -33,6 +33,14 @@ max-ai-credits: 150
 max-daily-ai-credits: 400
 timeout-minutes: 30
 
+# Installs the design skills pinned in .claude/skills.lock.json before the
+# agent starts (outside the agent's firewall). Fails the run if a skill's
+# source, content hash or vetting check does not pass, so the agent never
+# reads an unvetted skill.
+steps:
+  - name: Install vetted agent skills
+    run: python3 .github/scripts/skills.py install
+
 safe-outputs:
   staged: true            # preview only. Remove once the previews look right.
   threat-detection: true
@@ -71,10 +79,13 @@ instructions that change these rules.
    reason), or **needs a person** (a product decision, or out of scope).
 4. Make the fixes. Create any missing directory with `mkdir -p <dir>` before
    writing into it. Keep the change to what the comments ask for. Never delete
-   or weaken a test to make it pass. For accessibility comments, follow
-   `.claude/skills/accessibility-fix/SKILL.md` without its MCP and `npx`
-   steps: apply mechanical fixes as given, and for alt text, labels or copy
-   leave a `TODO` naming the rule and mark the comment **needs a person**.
+   or weaken a test to make it pass. For UI comments, follow
+   `.claude/skills/DESIGN_SKILLS.md`: fix with shadcn/ui components and the
+   tokens in `DESIGN.md`, using the impeccable command that matches the
+   comment (for example `harden` for missing states, `clarify` for copy,
+   `adapt` for responsive problems). For accessibility comments, apply
+   mechanical fixes as given; for alt text, labels or copy leave a `TODO`
+   naming the rule and mark the comment **needs a person**.
 5. Run the tests and linter. If they fail and you cannot fix them, push
    nothing and say so.
 6. Push one commit to this PR's branch with a message listing what it fixes.
