@@ -29,8 +29,9 @@ tools:
   # so an entry with flags such as "mkdir -p:*" never matches.
   # "npx shadcn@latest" lets it add shadcn/ui components; nothing else via npx.
   # "npm install" and "npm create" let it scaffold a new app and add the
-  # packages the plan names (the prompt limits it to those).
-  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "npm ci", "npm install:*", "npm create:*", "npm test:*", "npm run:*", "npx shadcn@latest:*"]
+  # packages the plan names (the prompt limits it to those). "node:*" adds
+  # nothing "npm run" can't already do, and lets it check versions.
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "node:*", "which:*", "npm --version", "npm ci", "npm install:*", "npm create:*", "npm test:*", "npm run:*", "npx shadcn@latest:*"]
 
 network:
   # ui.shadcn.com: the shadcn CLI downloads components from its registry.
@@ -96,6 +97,10 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
    ones with `npx shadcn@latest add <name>`, never by copying files from
    GitHub), compose them as `shadcn/SKILL.md` and `shadcn/rules/*.md` say, and
    use the tokens in `DESIGN.md` as shadcn CSS variables, never raw colours.
+   Your shell runs only the commands listed in this workflow's `bash:`
+   setting (git, ls, cat, grep, mkdir, node, npm ci/install/create/test/run,
+   `npx shadcn@latest`). Run them directly; a refusal of some other command
+   does not mean npm is blocked.
    If the plan calls for a new app (for example Vite + React + TypeScript),
    scaffold it with `npm create vite@latest <dir> -- --template react-ts`
    (or write the files yourself), then `npm install` only the packages
