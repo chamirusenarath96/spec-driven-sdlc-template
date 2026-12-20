@@ -28,7 +28,9 @@ tools:
   # Copilot CLI matches entries by command name ("mkdir:*", "npm test:*"),
   # so an entry with flags such as "mkdir -p:*" never matches.
   # "npx shadcn@latest" lets it add shadcn/ui components; nothing else via npx.
-  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "npm ci", "npm test:*", "npm run:*", "npx shadcn@latest:*"]
+  # "npm install" and "npm create" let it scaffold a new app and add the
+  # packages the plan names (the prompt limits it to those).
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "npm ci", "npm install:*", "npm create:*", "npm test:*", "npm run:*", "npx shadcn@latest:*"]
 
 network:
   # ui.shadcn.com: the shadcn CLI downloads components from its registry.
@@ -60,7 +62,7 @@ safe-outputs:
     labels: [agent-generated]
     # Exclusive allowlist: adjust to your project layout.
     # components.json and package*.json change when shadcn components are added.
-    allowed-files: ["src/**", "tests/**", "specs/**", "components.json", "package.json", "package-lock.json"]
+    allowed-files: ["src/**", "tests/**", "specs/**", "**/components.json", "**/package.json", "**/package-lock.json"]
   add-comment:
     max: 1
   add-labels:
@@ -94,6 +96,11 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
    ones with `npx shadcn@latest add <name>`, never by copying files from
    GitHub), compose them as `shadcn/SKILL.md` and `shadcn/rules/*.md` say, and
    use the tokens in `DESIGN.md` as shadcn CSS variables, never raw colours.
+   If the plan calls for a new app (for example Vite + React + TypeScript),
+   scaffold it with `npm create vite@latest <dir> -- --template react-ts`
+   (or write the files yourself), then `npm install` only the packages
+   `plan.md` names, and set up shadcn with `npx shadcn@latest init`.
+   Commit the lockfile; never commit `node_modules/` or build output.
    Use `frontend-design` only where `ux.md` leaves something open. Before
    opening the PR, do a final pass with `impeccable/reference/polish.md` and
    check your UI code against `web-design-guidelines/references/command.md`.
