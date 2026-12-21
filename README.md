@@ -84,6 +84,28 @@ credential can approve or merge a PR.
 | **`COPILOT_GITHUB_TOKEN`** (Level 3) | Your Copilot account | Runs and pays for the AI in all six agents. Can't change anything in the repo |
 | **`SLACK_BOT_TOKEN`** (Level 2) | The Slack bot | Every Slack message, sent by plain workflows (no AI): `agent-notify.yml` (agent started, PRs, reviews), `spec-slack.yml` and `spec-slack-sync.yml` (questions and answers), `agent-ux-trigger.yml`, `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml` (digests) |
 
+#### What each one can and can't do
+
+Each credential gets only the access its job needs. If one leaks, the damage
+stops at that row.
+
+| Credential | Can do | Can't do | Lasts | If it leaks |
+|---|---|---|---|---|
+| **GitHub App bot** | Read and write code, issues and pull requests, only on the repos you installed it on. Its actions start other workflows | Touch repos it isn't installed on, change settings, secrets or workflow files, or act as you. The agents have no approve or merge step, and `main` requires your approval | Each token: 1 hour. The private key until you delete it | Someone can mint tokens with the App's permissions on its repos. Delete the key on the App's page and generate a new one |
+| **`GITHUB_TOKEN`** | Whatever the workflow's `permissions:` block grants, on this repo only. Agents get read-only access while the AI runs | Start other workflows with a push, PR or label (GitHub blocks this to prevent loops), reach other repos, or outlive the job | Until the job ends | Little: it expires with the run, and GitHub masks it in logs |
+| **`AGENT_TRIGGER_TOKEN`** | Read and write issues as you on the repos you picked: comments, labels, closing. Its labels start workflows | Read or change code, open or merge PRs, or read secrets | Its expiry date (90 days suggested) | Someone can add labels as you, including `needs-spec` or `spec-approved`, which start agents and spend credits. Revoke it in Settings → Developer settings |
+| **`COPILOT_GITHUB_TOKEN`** | Make Copilot requests billed to your plan | Read or write any of your private repos | Its expiry date | Someone can spend your Copilot credits. Revoke it |
+| **`SLACK_BOT_TOKEN`** | Post as the bot; create, rename and archive channels; read messages and reactions in channels the bot is in | Read channels it isn't in, act as a person, or touch GitHub | Until you rotate it | Someone can post as the bot and read its channels. Regenerate it in the Slack app settings |
+| **`SLACK_WEBHOOK_URL`** (instead of the bot) | Post to one channel | Read anything, or post elsewhere | Until you remove it | Someone can post to that channel |
+| **`GROQ_API_KEY`** (optional) | Call Groq's API for the free AI review | Anything on GitHub or Slack | Until you revoke it | Someone can use your Groq quota |
+
+**Why not one token for everything?** A single token powerful enough for every
+job could write code, edit issues, spend Copilot credits and post to Slack,
+so one leak would expose all of it. GitHub's own rules also force a split.
+`GITHUB_TOKEN` can't start the next workflow. A personal token makes you the
+author of the agents' PRs, so you couldn't approve them. And the App's labels
+count as a bot, which the UX Agent refuses.
+
 **Why an App and not a token?** GitHub doesn't let anything done with
 `GITHUB_TOKEN` start other workflows, so an agent PR opened with it gets no CI,
 no review and no Slack alert. A personal token from your own account fixes
