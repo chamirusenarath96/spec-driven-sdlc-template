@@ -386,6 +386,14 @@ screen under `mockups/`. It opens a draft `ux:` PR and adds `ux-in-review`. If
 it needs a decision only a person can make, it asks on the issue instead; you
 answer and re-add `needs-ux`.
 
+It runs once, before the Dev Agent, and adds to the spec folder rather than
+rewriting it: `spec.md`, `plan.md` and `tasks.md` stay as merged. If the design
+shows the spec is missing something, it asks on the issue instead of editing
+the spec. It may also adjust `DESIGN.md` (for example a token that fails
+contrast); that change shows in the same PR, so check it in review. The Dev
+Agent waits until the `ux:` PR is merged, then builds from `ux.md` and the
+mockups as written.
+
 ### Dev Agent
 
 Implements the merged spec with `/speckit.analyze` and `/speckit.implement`,
