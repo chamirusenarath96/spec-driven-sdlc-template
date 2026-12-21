@@ -71,6 +71,42 @@ order.
 | `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
 | `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 
+### Credentials: who does what
+
+Five credentials, each with one job. The agents never talk to Slack, and no
+credential can approve or merge a PR.
+
+| Credential | What it is | Its jobs |
+|---|---|---|
+| **GitHub App bot** (`AGENT_APP_CLIENT_ID` + `AGENT_APP_PRIVATE_KEY`, Level 4) | The agents' identity once they leave staged mode, shown as `your-app[bot]`. Its tokens last an hour and work only on repos you install it on | Carries out what the agents produce: opens the Research, UX and Dev PRs, pushes Fix and UI commits, posts their comments, labels and replies. Because it's a separate identity, these actions start CI, the Review Agent and the Slack alerts, and you can approve its PRs |
+| **`GITHUB_TOKEN`** | Created by GitHub for every run and expires with it. You never set it | Everything else on GitHub: checkout, the Review Agent's comments, CI and security scans, Setup labels, the skills check and weekly update PR, the Slack sync's answer comment and agent restart, failure issues. Inside an agent run it is read-only while the AI works. In staged mode it also applies the agents' output |
+| **`AGENT_TRIGGER_TOKEN`** (optional) | Your fine-grained token, Issues only | One job: when a spec that needs UI merges, adds `needs-ux` as you, so the UX Agent starts and passes its role check |
+| **`COPILOT_GITHUB_TOKEN`** (Level 3) | Your Copilot account | Runs and pays for the AI in all six agents. Can't change anything in the repo |
+| **`SLACK_BOT_TOKEN`** (Level 2) | The Slack bot | Every Slack message, sent by plain workflows (no AI): `agent-notify.yml` (agent started, PRs, reviews), `spec-slack.yml` and `spec-slack-sync.yml` (questions and answers), `agent-ux-trigger.yml`, `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml` (digests) |
+
+**Why an App and not a token?** GitHub doesn't let anything done with
+`GITHUB_TOKEN` start other workflows, so an agent PR opened with it gets no CI,
+no review and no Slack alert. A personal token from your own account fixes
+that, but then the agent's PRs are yours and you can't approve them under the
+`main` ruleset. An App is a bot identity with no code or server: you register
+it once and can install it on every repo made from this template.
+
+**Why `AGENT_TRIGGER_TOKEN` is a personal token:** the UX Agent only accepts a
+`needs-ux` label from an admin, maintainer or writer. A label added by the App
+counts as the bot and would be refused.
+
+**One feature, once live:**
+
+1. You add `needs-spec`. The Research Agent runs (Copilot pays, `GITHUB_TOKEN`
+   reads) and the App opens the spec PR. The Slack bot posts the alert.
+2. The App's PR starts CI with `GITHUB_TOKEN`; the Slack bot posts the result.
+3. You merge it. `AGENT_TRIGGER_TOKEN` adds `needs-ux`; the Slack bot posts
+   "UX Agent started".
+4. The App opens the `ux:` PR. You merge it and add `spec-approved`.
+5. The App opens the `feat:` PR, which starts CI and the Review Agent.
+6. You comment `/fix`; the App pushes a commit, and CI and review run again.
+7. You approve and merge.
+
 ### Repository settings
 
 | Setting | Needed from | How |

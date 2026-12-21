@@ -209,8 +209,10 @@ gh secret set SLACK_WEBHOOK_URL
   `GITHUB_TOKEN` do not trigger CI, the Review Agent or Slack messages. Create
   an App (Contents, Pull requests, Issues: read and write), install it on this
   repo, set the variable `AGENT_APP_CLIENT_ID` and secret
-  `AGENT_APP_PRIVATE_KEY`, uncomment `github-app:` in the Research and Dev
-  workflows and `bots:` in the Review workflow, then recompile.
+  `AGENT_APP_PRIVATE_KEY`, uncomment `github-app:` in the Research, UX,
+  Dev, Fix and UI workflows and `bots:` in the Review workflow, then
+  recompile. What each credential does: [README, Credentials: who does
+  what](../README.md#credentials-who-does-what).
 - Turn on secret scanning with push protection, and rotate keys every 90 days.
 
 ## 7. Create the GitHub Project
