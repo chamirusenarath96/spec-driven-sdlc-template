@@ -72,8 +72,8 @@ freeform templates.
 
 ### Engine and models
 
-All three agents use gh-aw's `copilot` engine with one secret,
-`COPILOT_GITHUB_TOKEN`. Research and Dev use `sonnet`; Review uses `gpt-5`, a
+All six agents use gh-aw's `copilot` engine with one secret,
+`COPILOT_GITHUB_TOKEN`. Research, UX, Dev, Fix and UI use `sonnet`; Review uses `gpt-5`, a
 different model family, so it does not share the author's blind spots. Spec
 Kit steps are prompt files under `.claude/skills/speckit-*/` (or
 `.claude/commands/` on older Spec Kit), which the agents open and follow, so

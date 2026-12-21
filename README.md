@@ -42,7 +42,7 @@ order.
 | Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
 | [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1`) | Level 3 | Run `specify init --here --integration claude --script sh` and commit the result |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
-| GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all three agents. Usage is billed to the token owner's Copilot AI credits |
+| GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all six agents. Usage is billed to the token owner's Copilot AI credits |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
 
 ### Repository secrets (`gh secret set NAME`)
@@ -170,15 +170,29 @@ Slack app):
 ### Level 3: agents in preview mode
 
 1. Run the **Setup labels** workflow once (Actions tab).
-2. Install [Spec Kit](https://github.com/github/spec-kit) and commit what it
-   adds. The agents stop without it.
+2. Install [Spec Kit](https://github.com/github/spec-kit), then write your
+   project's principles, and commit both. The agents stop without Spec Kit,
+   and check every spec and plan against the constitution.
 
    ```bash
+   uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
    specify init --here --integration claude --script sh
    ```
 
+   Then, in Claude Code in the repo:
+
+   ```
+   /speckit.constitution <the principles this project must never compromise on>
+   ```
+
+   Check that `.specify/memory/constitution.md` no longer holds the
+   `[PROJECT_NAME]` placeholder. `specify init` replaces
+   `.specify/templates/` with Spec Kit's own templates. That's expected: the
+   Research Agent still adds the UI/UX section to every spec. Details:
+   [docs/SETUP.md](docs/SETUP.md#4-install-spec-kit-and-establish-the-constitution).
+
 3. Add one secret: a fine-grained token with the account permission
-   "Copilot Requests: Read". All three agents run on GitHub Copilot with it.
+   "Copilot Requests: Read". All six agents run on GitHub Copilot with it.
 
    ```bash
    gh secret set COPILOT_GITHUB_TOKEN
@@ -230,6 +244,64 @@ and the proposals only appear in the run summary.
 | **Review** | A `feat:` or `agent-generated` PR is opened or updated | The diff, the spec, `ux.md` | One review comment per criterion, plus inline comments. Never approves | `gpt-5` | 50 / 300 |
 | **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
 | **UI** | A maintainer comments `/ui <command>` on a PR | The PR's UI files, `DESIGN.md`, `ux.md` | `audit`/`critique`: findings as a comment. Other commands: a commit on the PR branch | `sonnet` | 150 / 300 |
+
+### How an agent is picked and started
+
+There is no dispatcher. Each agent is its own workflow that listens for one
+event, so **what you do decides which agent runs**:
+
+| You do | Workflow event | Agent that runs | Who can start it |
+|---|---|---|---|
+| Add `needs-spec` to an issue | label on an issue | Research | admin, maintainer, write |
+| Merge a spec PR whose `spec.md` says "UI/UX design: required". **Start UX Agent** (`agent-ux-trigger.yml`) then adds `needs-ux`, or comments asking you to. You can also add `needs-ux` yourself, or answer a **Design guideline** issue and add it there | label on an issue | UX | admin, maintainer, write |
+| Add `spec-approved` to the issue, after the spec (and UX) PRs are merged | label on an issue | Dev | admin, maintainer |
+| Open or update a PR titled `feat: …` or labeled `agent-generated` | PR opened, updated or reopened | Review | admin, maintainer, write |
+| Comment `/fix` (plus optional focus) on a PR or a review comment | PR comment | Fix | admin, maintainer |
+| Comment `/ui <command>` on a PR | PR comment | UI | admin, maintainer |
+
+- **Labels are one-shot.** The label is removed when the run starts; add it
+  again to run the agent again (for example after answering its questions).
+- **Wrong person or wrong command: no run.** A trigger from someone without
+  the role, or a comment whose command doesn't match (every PR comment wakes
+  both Fix and UI), skips in seconds and costs no credits.
+- **Every run has the same stages:** check the role → build the prompt
+  (workflow instructions + persona in `.claude/agents/` + the issue or PR) →
+  install the vetted design skills → run Copilot in a firewalled sandbox that
+  allows only the listed shell commands and hosts → scan its output for
+  threats → apply the output (PR, comment, label, push). With
+  `staged: true` the last stage only previews.
+
+### Spec Kit commands by agent
+
+Spec Kit's commands are prompt files committed under
+`.claude/skills/speckit-*/SKILL.md`. **The agent runs them itself:** Copilot
+opens the file and follows it. Nothing installs Spec Kit on the runner.
+
+| Who | When | Spec Kit commands, in order |
+|---|---|---|
+| **You**, once per repo | Setup ([Level 3](#level-3-agents-in-preview-mode)) | `specify init` (terminal) → `/speckit.constitution` (Claude Code) |
+| **Research Agent** | `needs-spec` | `/speckit.specify` → `/speckit.clarify` (if questions remain: asks them and stops) → `/speckit.plan` → `/speckit.tasks` → `/speckit.checklist` (security or compliance features only) |
+| **Dev Agent** | `spec-approved` | `/speckit.analyze` (stops if it finds a gap) → `/speckit.implement` |
+| **UX, Review, Fix, UI Agents** | | None. They work from the files Spec Kit left behind (`spec.md`, `plan.md`, `tasks.md`). |
+| **Nobody, automatically** | | `/speckit.taskstoissues` (optional, local) and `/speckit.converge` |
+
+### Skills by agent
+
+Skills are instructions the agent reads before it works. The design skills are
+installed fresh on every run from [`.claude/skills.lock.json`](.claude/skills.lock.json)
+(see [Design guideline, components and skills](#design-guideline-components-and-skills)).
+
+| Agent | Skills it reads |
+|---|---|
+| **Research** | Spec Kit: `speckit-specify`, `-clarify`, `-plan`, `-tasks`, `-checklist`. No design skills: it only decides whether UI/UX design is required and that the plan uses shadcn/ui. |
+| **UX** | `shadcn` (`SKILL.md`, `rules/*`, `customization.md`); `impeccable` (`SKILL.md`, `craft-floor`; `shape` and `operate` for new screens; `audit` and `critique` for existing ones; `init` and `document` for a design guideline); `frontend-design` for visual direction; `web-design-guidelines` to check the mockups. It lists every skill file it read at the end of `ux.md`. |
+| **Dev** | Spec Kit: `speckit-analyze`, `speckit-implement`. `shadcn` (`SKILL.md`, `rules/*`) to build; `frontend-design` only where `ux.md` leaves something open; `impeccable` `polish` as the final pass; `web-design-guidelines` to check the UI code. |
+| **Review** | `web-design-guidelines` and `shadcn` (`SKILL.md`, `rules/*`), plus `DESIGN.md`, to review UI changes. |
+| **Fix** | `shadcn` and the `impeccable` command that matches each UI comment (via `DESIGN_SKILLS.md`). |
+| **UI** | `impeccable` (`SKILL.md` plus the reference file for the command you typed) and `shadcn` (`SKILL.md`). |
+
+`gha-ci-failure-triage` in `.claude/skills/` is a repo convention for people
+editing workflows with Claude Code; no agent uses it.
 
 ### Research Agent
 
@@ -416,7 +488,10 @@ GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
 
 Each `/speckit.*` command does one job and leaves a file behind, and the next
 command reads those files. The Research Agent runs the spec half, the Dev Agent
-the build half, and you approve in between (pink). Front-end features get a UX design step between
+the build half, and you approve in between (pink). The agents run the commands
+themselves by following the committed `.claude/skills/speckit-*/SKILL.md`
+files; you only run `specify init` and `/speckit.constitution`, once. Which
+agent runs which command: [Spec Kit commands by agent](#spec-kit-commands-by-agent). Front-end features get a UX design step between
 the spec and the build (see [The agents](#the-agents)).
 
 <p align="center">

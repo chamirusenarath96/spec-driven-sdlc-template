@@ -114,6 +114,18 @@ principles. This supersedes the placeholder templates this repo template
 shipped under `.specify/templates/` — Spec Kit's own core templates take
 over from there. See [`.specify/README.md`](../.specify/README.md).
 
+- **Don't skip this.** If `constitution.md` still starts with
+  `# [PROJECT_NAME] Constitution`, the agents check specs and plans against
+  empty placeholders, so nothing is enforced.
+- **Your spec template is replaced.** `specify init` overwrites
+  `.specify/templates/spec-template.md`, including this template's UI/UX
+  section. The Research Agent's instructions add that section to every
+  `spec.md` anyway, so the UX Agent still starts when it should.
+- **Who runs what:** you run `specify init` and `/speckit.constitution`; the
+  Research Agent runs specify, clarify, plan, tasks (and checklist); the Dev
+  Agent runs analyze and implement. See
+  [README, Spec Kit commands by agent](../README.md#spec-kit-commands-by-agent).
+
 ## 5. Connect Slack
 
 **Recommended: a bot token.** Create the Slack app once per workspace (scopes
