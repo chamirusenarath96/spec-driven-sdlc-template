@@ -23,6 +23,9 @@ approved spec becomes code, and people approve and merge.
 ## Working here
 
 - Specs live in `specs/NNN-slug/` and change through a pull request.
+- The project rules are in
+  [.specify/memory/constitution.md](.specify/memory/constitution.md). They win over
+  every other document. Change them only through a pull request.
 - After editing `.github/workflows/agent-*.md` or a persona in
   `.claude/agents/`, run `gh aw compile` and commit the `.lock.yml` files. Never
   edit a lock file by hand.

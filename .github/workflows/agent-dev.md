@@ -92,6 +92,16 @@ commands. For each one, open `.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 
 `.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions, using the
 text after the command name as its argument.
 
+Your shell can't run Spec Kit's scripts (`.specify/scripts/`), and doesn't need
+to: they only report paths and templates. Where a command says to run one, use
+these instead and continue:
+
+- Feature directory: the `specs/NNN-slug/` of this issue (step 2). Its files are the
+  available documents; ignore the missing `.specify/feature.json`
+- Templates: `.specify/templates/<name>.md` (read `overrides/<name>.md` in that
+  folder instead if it exists)
+- Project rules: `.specify/memory/constitution.md`. They win over the templates.
+
 Target issue: #${{ github.event.inputs.item_number }}.
 
 Whenever a step below says to stop, comment why and add the label `on-hold`.

@@ -162,8 +162,8 @@ gh secret set COPILOT_GITHUB_TOKEN
 That one token (fine-grained, "Copilot Requests: Read") runs all six agents
 on your Copilot plan.
 
-Then install Spec Kit and commit what it adds
-(`specify init --here --integration claude --script sh`, see [SETUP.md](SETUP.md#4-install-spec-kit-and-establish-the-constitution)).
+Spec Kit is already committed. Read the project rules first (see
+[SETUP.md](SETUP.md#4-review-the-project-rules-spec-kit)).
 
 While `staged: true` is set, agents **write nothing**. They only show what
 they would do in the run summary, so this is the safe way to test them.

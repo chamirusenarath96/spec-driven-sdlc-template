@@ -47,8 +47,6 @@ command name as its argument.
 5. **`/speckit.checklist`** (optional, use when the spec touches
    security-, compliance-, or UX-sensitive surfaces) — generates a
    requirements-quality checklist alongside the spec.
-6. **`/speckit.taskstoissues`** (local, interactive use only) — converts
-   `tasks.md` into tracked GitHub issues. The CI workflow does not allow it.
 
 ## Rules
 

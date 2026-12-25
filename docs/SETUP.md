@@ -71,59 +71,47 @@ extension locally, open a PR: `gh-aw-compile.yml` compiles on a runner and
 uploads the lock files as an artifact to commit. That check stays red until
 the committed lock files match.
 
-## 4. Install Spec Kit and establish the constitution
+## 4. Review the project rules (Spec Kit)
 
-The Research and Dev Agent personas (`.claude/agents/research-agent.md`,
-`dev-agent.md`) drive the real [Spec Kit](https://github.com/github/spec-kit)
-slash commands (`/speckit.specify`, `/speckit.plan`, `/speckit.implement`,
-etc.) — this step installs them.
+[Spec Kit](https://github.com/github/spec-kit) v1.5.1 is already in this repo:
+its commands in `.claude/skills/speckit-*/`, its templates and scripts in
+`.specify/`. The agents read these files, so the runner installs nothing.
+
+The project rules are in
+[`.specify/memory/constitution.md`](../.specify/memory/constitution.md): spec
+before code, people decide, tests prove it, safe and private by default, simple
+and in scope. Every spec, plan and build is checked against them.
+
+**What to do:** read them once and make them yours: the project's name, its
+stack, and any rule that is missing or too strict. In Claude Code:
+
+```
+/speckit.constitution <what to add, change or remove>
+```
+
+Commit the change through a pull request.
+
+- **Who runs what:** the Research Agent runs specify, clarify, plan, tasks (and
+  checklist); the Dev Agent runs analyze and implement. See
+  [README, Spec Kit commands by agent](../README.md#spec-kit-commands-by-agent).
+- **The agents don't run Spec Kit's scripts.** Their shell doesn't allow it; the
+  workflows tell them where the files are instead.
+- **UI/UX section:** Spec Kit's spec template has none. The Research Agent adds it
+  to every `spec.md`, so the UX Agent still starts when it should.
+
+**To upgrade Spec Kit** (needs [uv](https://docs.astral.sh/uv/)), pick a release,
+run both commands and review the diff in a pull request:
 
 ```bash
-# Requires uv: https://docs.astral.sh/uv/ . Pin a release; v1.5.1 is tested.
-uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
-
-specify init --here --integration claude --script sh
+uv tool install --force specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
 ```
 
-**Expect:** new files under `.claude/skills/speckit-*/SKILL.md`, `.specify/`
-(scripts, templates, `memory/constitution.md`), and Spec Kit's own versions of
-`.specify/templates/*.md` replacing this template's placeholders. Commit them.
-The agents read these committed files, so the Actions runner needs no
-`specify` install.
-
-- Spec Kit releases before 1.0 used `--ai claude` and wrote
-  `.claude/commands/speckit.*.md` instead. The agents accept either layout.
-- **Windows:** if `specify.exe` is blocked ("An Application Control policy has
-  blocked this file", from Smart App Control or similar), run the same two
-  commands in WSL, or on a Linux runner with `uvx --from
-  git+https://github.com/github/spec-kit.git@v1.5.1 specify init --here
-  --force --integration claude --script sh --ignore-agent-tools
-  --non-interactive` and commit the result.
-
-Then, once, establish the project's non-negotiable principles — every spec
-and plan the agents produce is checked against this:
-
-```
-/speckit.constitution Create principles focused on code quality, testing
-standards, and whatever else this project must never compromise on.
+```bash
+specify init --here --force --integration claude --script sh
 ```
 
-**Expect:** `.specify/memory/constitution.md` populated with your
-principles. This supersedes the placeholder templates this repo template
-shipped under `.specify/templates/` — Spec Kit's own core templates take
-over from there. See [`.specify/README.md`](../.specify/README.md).
-
-- **Don't skip this.** If `constitution.md` still starts with
-  `# [PROJECT_NAME] Constitution`, the agents check specs and plans against
-  empty placeholders, so nothing is enforced.
-- **Your spec template is replaced.** `specify init` overwrites
-  `.specify/templates/spec-template.md`, including this template's UI/UX
-  section. The Research Agent's instructions add that section to every
-  `spec.md` anyway, so the UX Agent still starts when it should.
-- **Who runs what:** you run `specify init` and `/speckit.constitution`; the
-  Research Agent runs specify, clarify, plan, tasks (and checklist); the Dev
-  Agent runs analyze and implement. See
-  [README, Spec Kit commands by agent](../README.md#spec-kit-commands-by-agent).
+Check that `constitution.md` still holds your rules afterwards. On Windows, if
+`specify.exe` is blocked by an Application Control policy, run them in WSL.
 
 ## 5. Connect Slack
 

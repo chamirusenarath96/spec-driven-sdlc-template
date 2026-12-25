@@ -4,15 +4,10 @@
 
 What to build, and in what order, is planned in this repo's **GitHub issues**:
 one issue per item, with labels as its status (see [ROADMAP.md](ROADMAP.md)).
-An issue enters the pipeline in one of two ways:
-
-1. **A person raises the ask.** Open an issue with the **Feature request**
-   template (`.github/ISSUE_TEMPLATE/feature-request.md`), labeled `idea`. This
-   is a *raw* ask: a paragraph of what's needed and why. When you want it, add
-   `ready-for-spec`.
-2. **Spec Kit fans a scoped spec out into per-task issues.** In a local
-   session, `/speckit.taskstoissues` turns each task in `tasks.md` into its own
-   issue. The CI agents do not do this.
+Open one with the **Feature request** template
+(`.github/ISSUE_TEMPLATE/feature-request.md`); it starts as an `idea`. This is a
+*raw* ask: a paragraph of what's needed and why. When you want it, add
+`ready-for-spec`.
 
 People decide (`ready-for-spec`, `spec-approved`, `on-hold`, `dropped`, merging).
 `roadmap.yml` records what happened and starts the agents.
