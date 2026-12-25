@@ -8,6 +8,17 @@ Humans approve specs and merge code.
 > Generated from `spec-driven-sdlc-template`. See
 > [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design rationale.
 
+## How it works
+
+<p align="center">
+  <img src="docs/images/how-it-works.svg" width="1000" alt="Animated: how a roadmap item goes from idea to live, in seven steps across three lanes, You, Notion and GitHub. 1: You mark an item Ready for spec. 2: The daily run opens a GitHub issue and the Research Agent writes the spec, asking you if something is unclear. 3: A spec PR appears; you read it and merge it. 4: You set Spec approved; nothing is built before this. 5: The next daily run starts the Dev Agent, once you OK the run on GitHub. 6: The code arrives as a PR; the Review Agent checks it against the spec, then you do. 7: You merge, and Notion shows Live.">
+</p>
+
+Pink is you, yellow is what Notion shows, blue is an agent. The dot follows one
+item. Setting it up for the first time? Go to
+[Setup](#setup-start-small-add-as-you-need-it). Without Notion, the same steps
+run from GitHub labels: see [Using it day to day](#using-it-day-to-day).
+
 ## What this gives you
 
 | Piece | Where |
@@ -212,17 +223,70 @@ repo. The next time the Research Agent has questions, a channel such as
 
 ### Notion roadmap (from Level 3)
 
-Plan in Notion instead of opening issues by hand. Create a Notion integration,
-share the roadmap page with it, then set the two values below. Steps are in
+Plan in Notion instead of opening issues by hand. First-time setup, once per
+app:
+
+1. **Get a roadmap database.** Duplicate an existing roadmap, or create a
+   database with the
+   [fields listed here](docs/NOTION_SETUP.md#1-the-roadmap-in-notion). The names
+   must match exactly, and `Status` must be a Status field, not a Select.
+2. **Create the key.** At
+   [notion.so/profile/integrations](https://www.notion.so/profile/integrations),
+   create an internal integration, for example "GitHub roadmap". Allow only
+   **Read content** and **Update content**.
+3. **Share the roadmap with it.** Open the roadmap page in Notion →
+   **⋯ → Connections** → add the integration. It sees nothing else.
+4. **Save the key in GitHub.** Copy the integration's secret and paste it when
+   asked:
+
+   ```bash
+   gh secret set NOTION_TOKEN
+   ```
+
+5. **Tell GitHub which database.** In the database's settings, open **Manage
+   data sources** and copy the data source ID. It is not the ID in the page's
+   URL.
+
+   ```bash
+   gh variable set NOTION_DATA_SOURCE_ID --body "<data source ID>"
+   ```
+
+   If the repo belongs to an organization, also name the admin or maintainer
+   the agents are started for:
+
+   ```bash
+   gh variable set NOTION_ACTOR --body "<GitHub login>"
+   ```
+
+6. **Check it.**
+
+   ```bash
+   gh workflow run notion-roadmap.yml -f task=check
+   ```
+
+   **Expect:** a green run in the Actions tab. A red one names each missing
+   field or status.
+
+Then try it: set one small item to **Ready for spec** and start a run now
+instead of waiting for the morning.
+
+```bash
+gh workflow run notion-roadmap.yml -f task=spec
+```
+
+**Expect:** a new issue linked from the item, and a Research Agent run. Until you
+finish Level 4 the agents only preview, so the item stays at Spec being written.
+
+Before you turn it on:
+
+- **One robot per roadmap.** Don't connect a roadmap that another scheduled task
+  already works through, or both will pick the same items.
+- **Item text becomes a GitHub issue.** On a public repo everyone can read it.
+  Add a `Private` checkbox to the database and tick it to keep an item off
+  GitHub.
+
+Daily run times, rules and troubleshooting are in
 [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md).
-
-```bash
-gh secret set NOTION_TOKEN
-```
-
-```bash
-gh variable set NOTION_DATA_SOURCE_ID --body "<data source ID>"
-```
 
 ## Using it day to day
 
@@ -257,6 +321,8 @@ the build half, and you approve in between (pink).
 </p>
 
 ## The full picture: issue to merge
+
+The same journey in more detail, including where each agent stops.
 
 ```mermaid
 flowchart TB
@@ -295,6 +361,13 @@ items you mark Ready for spec become issues, and their progress is written back.
 [docs/AGENTS.md](docs/AGENTS.md) for labels and states.
 
 ## Architecture
+
+<p align="center">
+  <img src="docs/images/architecture.svg" width="1000" alt="Animated architecture diagram in eight steps. 1: You set a status in Notion. 2: The notion-roadmap workflow, plain Actions with no AI, reads it daily and opens an issue. 3: It starts an agent run, which first passes a gate for role, budget and, for builds, your OK. 4: The agent works in a read-only sandbox and calls Claude or Copilot; the API keys stay in a proxy out of its reach. 5: Threat detection screens its changes, and safe outputs apply them as draft PRs and comments. 6: The Slack workflows send questions to Slack and bring your answers back to the issue. 7: CI checks the PR, you merge it into main, and it deploys. 8: PR and label events let the notion-roadmap workflow write the status back to Notion.">
+</p>
+
+<details>
+<summary>The same architecture as a Mermaid diagram, with every workflow</summary>
 
 ```mermaid
 flowchart TB
@@ -355,6 +428,8 @@ flowchart TB
     SS <-->|"questions out, answers in"| SL
     SS -->|"answers comment,<br/>restart Research Agent"| IS
 ```
+
+</details>
 
 How a run works:
 
