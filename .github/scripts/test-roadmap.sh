@@ -22,7 +22,7 @@ derive() {
 }
 pr() { jq -nc --arg k "$1" --arg s "$2" --arg c "2026-01-10T$3:00Z" '{number: 7, url: "PR7", state: $s, created_at: $c,
   merged_at: (if $s == "Merged" then $c else null end), spec: [], ux: [], build: []} + {($k): [5]}'; }
-prs() { local IFS=,; echo "{\"prs\":[$*]}"; }
+prs() { printf '%s\n' "$@" | jq -sc '{prs: .}'; }
 
 check "$(derive spec-being-written '{}' "$(prs "$(pr spec Open 10:30)")")" '.status == "spec-pr-raised" and .add == ["spec-pr-raised"] and .remove == ["spec-being-written"]' "a spec PR moves the item on"
 check "$(derive spec-being-written '{}' "$(prs "$(pr spec Open 08:00)")")" '.status == "spec-being-written"' "an open spec PR from an earlier round does not count"
