@@ -22,7 +22,7 @@ one item. Setting it up for the first time? Go to
 
 | Piece | Where |
 |---|---|
-| Spec-driven workflow (specify → clarify → plan → tasks → implement) | [Spec Kit](https://github.com/github/spec-kit) `/speckit.*` commands, installed via `specify init --here` — see [docs/SETUP.md](docs/SETUP.md) |
+| Spec-driven workflow (specify → clarify → plan → tasks → implement) | [Spec Kit](https://github.com/github/spec-kit) `/speckit.*` commands, already in this repo, with [project rules](.specify/memory/constitution.md) every spec is checked against — see [docs/SETUP.md](docs/SETUP.md) |
 | Roadmap: what to build, in what order, and its status | **GitHub Issues**, one per item, with labels as the status, kept right by [`roadmap.yml`](.github/workflows/roadmap.yml) — see [docs/ROADMAP.md](docs/ROADMAP.md) |
 | How an item moves through the agents | See [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
 | Research / UX / Dev / Review / Fix agents: how each works | [The agents](#the-agents), personas in [`.claude/agents/`](.claude/agents/) |
@@ -50,7 +50,7 @@ order.
 | GitHub repo created from this template, with Actions enabled | Level 1 | Private repos use Actions minutes from your plan |
 | [`gh`](https://cli.github.com/) CLI, signed in (`gh auth login`) | Level 1 | All commands below use it |
 | Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
-| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1`) | Level 3 | Run `specify init --here --integration claude --script sh` and commit the result |
+| [`uv`](https://docs.astral.sh/uv/) | Upgrading Spec Kit only | Spec Kit v1.5.1 is already committed. See [SETUP.md](docs/SETUP.md#4-review-the-project-rules-spec-kit) |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
 | GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all six agents. Usage is billed to the token owner's Copilot AI credits |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
@@ -146,7 +146,7 @@ counts as the bot and would be refused.
 |---|---|---|
 | Labels | Level 3 | Run the **Setup labels** workflow once (Actions tab) |
 | `main` protected: PRs need 1 approval and passing checks | Level 3 | Settings → Rules → Rulesets. Agents cannot approve, so merges stay with you |
-| Spec Kit files committed (`.claude/skills/speckit-*/`, `.specify/`) | Level 3 | The agents stop without them |
+| Project rules reviewed (`.specify/memory/constitution.md`) | Level 3 | Included with the template; make them yours. Spec Kit itself is already committed |
 | GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
 | Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
 | GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
@@ -239,26 +239,18 @@ Slack app):
 ### Level 3: agents in preview mode
 
 1. Run the **Setup labels** workflow once (Actions tab).
-2. Install [Spec Kit](https://github.com/github/spec-kit), then write your
-   project's principles, and commit both. The agents stop without Spec Kit,
-   and check every spec and plan against the constitution.
-
-   ```bash
-   uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
-   specify init --here --integration claude --script sh
-   ```
-
-   Then, in Claude Code in the repo:
+2. Read the project rules in
+   [`.specify/memory/constitution.md`](.specify/memory/constitution.md) and make
+   them yours. Every spec, plan and build is checked against them.
+   [Spec Kit](https://github.com/github/spec-kit) v1.5.1 is already in this repo,
+   so there is nothing to install. To change the rules, in Claude Code:
 
    ```
-   /speckit.constitution <the principles this project must never compromise on>
+   /speckit.constitution <what to add, change or remove>
    ```
 
-   Check that `.specify/memory/constitution.md` no longer holds the
-   `[PROJECT_NAME]` placeholder. `specify init` replaces
-   `.specify/templates/` with Spec Kit's own templates. That's expected: the
-   Research Agent still adds the UI/UX section to every spec. Details:
-   [docs/SETUP.md](docs/SETUP.md#4-install-spec-kit-and-establish-the-constitution).
+   Commit the result through a pull request. Upgrading Spec Kit:
+   [docs/SETUP.md](docs/SETUP.md#4-review-the-project-rules-spec-kit).
 
 3. Add one secret: a fine-grained token with the account permission
    "Copilot Requests: Read". All six agents run on GitHub Copilot with it.
@@ -392,11 +384,11 @@ opens the file and follows it. Nothing installs Spec Kit on the runner.
 
 | Who | When | Spec Kit commands, in order |
 |---|---|---|
-| **You**, once per repo | Setup ([Level 3](#level-3-agents-in-preview-mode)) | `specify init` (terminal) → `/speckit.constitution` (Claude Code) |
+| **You**, once per repo | Setup ([Level 3](#level-3-agents-in-preview-mode)) | `/speckit.constitution` (Claude Code), to make the rules yours. `specify init` is already done |
 | **Research Agent** | `ready-for-spec` | `/speckit.specify` → `/speckit.clarify` (if questions remain: asks them and stops) → `/speckit.plan` → `/speckit.tasks` → `/speckit.checklist` (security or compliance features only) |
 | **Dev Agent** | `spec-approved` | `/speckit.analyze` (stops if it finds a gap) → `/speckit.implement` |
 | **UX, Review, Fix, UI Agents** | | None. They work from the files Spec Kit left behind (`spec.md`, `plan.md`, `tasks.md`). |
-| **Nobody, automatically** | | `/speckit.taskstoissues` (optional, local) and `/speckit.converge` |
+| **Nobody, automatically** | | `/speckit.converge` (optional, local) |
 
 ### Skills by agent
 
@@ -601,7 +593,7 @@ Where you are involved, and nowhere else:
 | Every weekday | Read the digests | | General: everything; Specs: questions waiting, specs and UX in review; PRs: open PRs and who they wait on |
 
 Priorities, streams and what goes first: [docs/ROADMAP.md](docs/ROADMAP.md).
-`/speckit.taskstoissues` (one issue per task) is for local sessions; the CI agents do not use it. See
+See
 [docs/LABELS.md](docs/LABELS.md) for every label and what to do at each stage.
 
 ## How Spec Kit works
@@ -610,7 +602,7 @@ Each `/speckit.*` command does one job and leaves a file behind, and the next
 command reads those files. The Research Agent runs the spec half, the Dev Agent
 the build half, and you approve in between (pink). The agents run the commands
 themselves by following the committed `.claude/skills/speckit-*/SKILL.md`
-files; you only run `specify init` and `/speckit.constitution`, once. Which
+files; you only run `/speckit.constitution`, to set your rules. Which
 agent runs which command: [Spec Kit commands by agent](#spec-kit-commands-by-agent). Front-end features get a UX design step between
 the spec and the build (see [The agents](#the-agents)).
 
