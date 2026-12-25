@@ -46,9 +46,12 @@ safe-outputs:
     title-prefix: "spec: "
     labels: [spec]
     allowed-files: ["specs/**"]
+  # target: a dispatched run has no triggering issue, so name the item here.
   add-comment:
+    target: ${{ github.event.inputs.item_number }}
     max: 1
   add-labels:
+    target: ${{ github.event.inputs.item_number }}
     allowed: [waiting-for-you, spec-pr-raised, ux-required]
     max: 2
 ---

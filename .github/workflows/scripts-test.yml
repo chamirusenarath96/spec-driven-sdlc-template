@@ -2,7 +2,7 @@ name: Test workflow scripts
 
 on:
   pull_request:
-    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/scripts-test.yml", ".github/workflows/project-digest.yml", ".github/workflows/spec-slack*.yml", ".github/workflows/agent-notify.yml", ".github/workflows/roadmap.yml"]
+    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/scripts-test.yml", ".github/workflows/project-digest.yml", ".github/workflows/spec-slack*.yml", ".github/workflows/agent-notify.yml", ".github/workflows/roadmap.yml", ".github/workflows/agent-research.md", ".github/workflows/agent-dev.md"]
 
 permissions:
   contents: read

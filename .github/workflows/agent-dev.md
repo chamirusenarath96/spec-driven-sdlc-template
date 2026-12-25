@@ -76,9 +76,12 @@ safe-outputs:
     # Exclusive allowlist: adjust to your project layout.
     # components.json and package*.json change when shadcn components are added.
     allowed-files: ["src/**", "tests/**", "specs/**", "**/components.json", "**/package.json", "**/package-lock.json"]
+  # target: a dispatched run has no triggering issue, so name the item here.
   add-comment:
+    target: ${{ github.event.inputs.item_number }}
     max: 1
   add-labels:
+    target: ${{ github.event.inputs.item_number }}
     allowed: [build-pr-raised, on-hold]
     max: 1
 ---
