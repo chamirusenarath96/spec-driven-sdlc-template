@@ -1,7 +1,9 @@
 name: Project Digest
 
 # Daily snapshot of PRs, feature progress and pipeline stages. No agent, no
-# AI credits.
+# AI credits. The full digest goes to SLACK_HOME_CHANNEL; with a bot token,
+# a PR digest also goes to SLACK_CHANNEL_PRS and a spec digest to
+# SLACK_CHANNEL_SPECS when those are set.
 
 on:
   schedule:
@@ -42,3 +44,30 @@ jobs:
           details: ${{ steps.digest.outputs.details }}
           link: "${{ github.server_url }}/${{ github.repository }}/pulls"
           link-text: "Open pull requests"
+
+      - name: PR digest
+        if: vars.SLACK_CHANNEL_PRS != ''
+        uses: ./.github/actions/slack-notify
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ vars.SLACK_CHANNEL_PRS }}
+          status: info
+          title: "PRs waiting: ${{ github.repository }}"
+          summary: "Open pull requests and who they are waiting on"
+          details: ${{ steps.digest.outputs.pr_details }}
+          link: "${{ github.server_url }}/${{ github.repository }}/pulls"
+          link-text: "Open pull requests"
+
+      - name: Spec digest
+        if: vars.SLACK_CHANNEL_SPECS != ''
+        uses: ./.github/actions/slack-notify
+        with:
+          bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
+          channel: ${{ vars.SLACK_CHANNEL_SPECS }}
+          status: info
+          title: "Specs today: ${{ github.repository }}"
+          summary: "What the Research Agent produced and what is waiting on you"
+          fields: ${{ steps.digest.outputs.spec_fields }}
+          details: ${{ steps.digest.outputs.spec_details }}
+          link: "${{ github.server_url }}/${{ github.repository }}/issues?q=is%3Aopen+label%3Aneeds-clarification%2Cspec-in-review"
+          link-text: "Open spec issues"

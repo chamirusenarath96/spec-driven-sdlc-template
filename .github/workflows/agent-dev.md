@@ -5,31 +5,55 @@ on:
   label_command:
     name: spec-approved   # add only after the spec PR is merged
     events: [issues]
+  # Only admins and maintainers can start it. Merging the PR it opens stays
+  # manual (protect main, docs/SETUP.md). To require approval before every
+  # run as well, add `manual-approval: agent-approval` (an environment with
+  # required reviewers) and recompile.
   roles: [admin, maintainer]
-  manual-approval: agent-approval   # environment must have required reviewers
 
 permissions:
   contents: read
   issues: read
   pull-requests: read
 
-engine: claude            # keyless option: see agent-research.md
+# Copilot engine, same token and billing as agent-research.md.
+engine:
+  id: copilot
+  model: sonnet
 
 tools:
   edit:
-  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "npm ci", "npm test:*", "npm run:*"]
+  # mkdir: the edit tool cannot create parent directories, so without it the
+  # agent cannot add files under a folder that does not exist yet.
+  # Copilot CLI matches entries by command name ("mkdir:*", "npm test:*"),
+  # so an entry with flags such as "mkdir -p:*" never matches.
+  # "npx shadcn@latest" lets it add shadcn/ui components; nothing else via npx.
+  # "npm install" and "npm create" let it scaffold a new app and add the
+  # packages the plan names (the prompt limits it to those). "node:*" adds
+  # nothing "npm run" can't already do, and lets it check versions.
+  bash: ["git status", "git diff:*", "git log:*", "ls:*", "cat:*", "grep:*", "mkdir:*", "node:*", "which:*", "npm --version", "npm ci", "npm install:*", "npm create:*", "npm test:*", "npm run:*", "npx shadcn@latest:*"]
 
 network:
-  allowed: [defaults, node]   # swap `node` for your stack's ecosystem
+  # ui.shadcn.com: the shadcn CLI downloads components from its registry.
+  allowed: [defaults, node, ui.shadcn.com]   # swap `node` for your stack's ecosystem
 
-max-ai-credits: 800
-max-daily-ai-credits: 2000
+# AI credits (1 credit = $0.01). Copilot Pro includes 1,500 a month, so these
+# caps are sized to fit it. Raise them after checking real usage (gh aw logs).
+max-ai-credits: 500
+max-daily-ai-credits: 800
 timeout-minutes: 45
+
+# Installs the design skills pinned in .claude/skills.lock.json before the
+# agent starts (outside the agent's firewall). Fails the run if a skill's
+# source, content hash or vetting check does not pass, so the agent never
+# reads an unvetted skill.
+steps:
+  - name: Install vetted agent skills
+    run: python3 .github/scripts/skills.py install
 
 safe-outputs:
   staged: true            # preview only. Remove once the previews look right.
-  threat-detection:
-    engine: claude
+  threat-detection: true
   # github-app:
   #   client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
   #   private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
@@ -38,7 +62,8 @@ safe-outputs:
     title-prefix: "feat: "
     labels: [agent-generated]
     # Exclusive allowlist: adjust to your project layout.
-    allowed-files: ["src/**", "tests/**", "specs/**"]
+    # components.json and package*.json change when shadcn components are added.
+    allowed-files: ["src/**", "tests/**", "specs/**", "**/components.json", "**/package.json", "**/package-lock.json"]
   add-comment:
     max: 1
   add-labels:
@@ -50,15 +75,44 @@ safe-outputs:
 
 Follow the persona in `.claude/agents/dev-agent.md`.
 
+Spec Kit steps such as `/speckit.implement` are prompt files, not shell
+commands. For each one, open `.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 1.x) or
+`.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions, using the
+text after the command name as its argument.
+
 Target issue: #${{ github.event.issue.number || github.event.inputs.item_number }}.
 
 1. **Blockers first.** If the issue is blocked by another issue that is still
    open, comment which one, add the label `blocked`, and stop.
 2. Find the merged `specs/NNN-slug/` directory for this issue. If it is not on
    the default branch, comment that the spec PR must be merged first and stop.
-3. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
-4. Run `/speckit.implement`, then the tests and linter.
-5. Open one pull request with `Closes #<issue>` and a link to the spec, and add
+3. **Front end.** If `spec.md` says "UI/UX design: required" (or the issue
+   has the label `ux-required`), `specs/NNN-slug/ux.md` must also be on the
+   default branch. If it is not, comment that the UX design must be merged
+   first (add `needs-ux` to start the UX Agent), add the label `blocked`, and
+   stop. If it is, build every UI change exactly as `ux.md` and its mockups
+   show: layout, states, copy, accessibility. Do not invent design. For any UI
+   work, follow `.claude/skills/DESIGN_SKILLS.md`: build with **shadcn/ui**
+   components (each mockup element's `data-component` names it; add missing
+   ones with `npx shadcn@latest add <name>`, never by copying files from
+   GitHub), compose them as `shadcn/SKILL.md` and `shadcn/rules/*.md` say, and
+   use the tokens in `DESIGN.md` as shadcn CSS variables, never raw colours.
+   Your shell runs only the commands listed in this workflow's `bash:`
+   setting (git, ls, cat, grep, mkdir, node, npm ci/install/create/test/run,
+   `npx shadcn@latest`). Run them directly; a refusal of some other command
+   does not mean npm is blocked.
+   If the plan calls for a new app (for example Vite + React + TypeScript),
+   scaffold it with `npm create vite@latest <dir> -- --template react-ts`
+   (or write the files yourself), then `npm install` only the packages
+   `plan.md` names, and set up shadcn with `npx shadcn@latest init`.
+   Commit the lockfile; never commit `node_modules/` or build output.
+   Use `frontend-design` only where `ux.md` leaves something open. Before
+   opening the PR, do a final pass with `impeccable/reference/polish.md` and
+   check your UI code against `web-design-guidelines/references/command.md`.
+4. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
+5. Run `/speckit.implement`, then the tests and linter. Create any missing
+   directory with `mkdir -p <dir>` before writing files into it.
+6. Open one pull request with `Closes #<issue>` and a link to the spec, and add
    the label `in-review`. If tests could not run, say so in the description.
 
 You cannot write to GitHub directly; use safe outputs.

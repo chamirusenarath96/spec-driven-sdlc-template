@@ -18,8 +18,9 @@ real Spec Kit takes over this directory:
 - `.specify/memory/constitution.md` is created by `/speckit.constitution` —
   your project's non-negotiable principles, checked against every later
   `/speckit.plan`.
-- `.claude/commands/speckit.*.md` (not under this directory, but installed by
-  the same command) are the actual slash-command definitions the Research
+- `.claude/skills/speckit-*/SKILL.md` (Spec Kit 1.x; `.claude/commands/speckit.*.md`
+  on older releases; not under this directory, but installed by the same
+  command) are the actual step definitions the Research
   and Dev Agent personas drive — see `.claude/agents/research-agent.md` and
   `dev-agent.md`.
 

@@ -18,14 +18,23 @@ uses GitHub-native primitives, with no agent orchestrator.
 | Plain GitHub Actions + Slack webhook for CI/deploy | Standard, zero new dependency, one webhook per repo. |
 | One Slack bot per workspace, one channel per spec, answers synced back by a self-disabling scheduled job | No server to run: GitHub Actions cannot receive Slack events, so answers are read on a schedule that only runs while questions are open. The issue stays the source of truth, so the agent never needs Slack access. A relay (for example a Cloudflare Worker on Slack's Events API) can replace the schedule later for instant replies. |
 
-## The three agents
+## The six agents
 
 See [AGENTS.md](AGENTS.md) for the full state machine. Summary:
 
-1. **Research Agent** (`.claude/agents/research-agent.md`) — issue → spec.
-2. **Dev Agent** (`.claude/agents/dev-agent.md`) — approved spec → PR.
-3. **Review Agent** (`.claude/agents/review-agent.md`) — PR → advisory review;
+1. **Research Agent** (`.claude/agents/research-agent.md`): issue → spec.
+2. **UX Agent** (`.claude/agents/ux-agent.md`): spec that needs UI → `ux.md`
+   and mockups (or `DESIGN.md` for a design guideline).
+3. **Dev Agent** (`.claude/agents/dev-agent.md`): approved spec → PR.
+4. **Review Agent** (`.claude/agents/review-agent.md`): PR → advisory review;
    a human merges.
+5. **Fix Agent** (`.claude/agents/fix-agent.md`): `/fix` → a commit that
+   addresses review comments.
+6. **UI Agent** (`.github/workflows/agent-ui.md`): `/ui <command>` → a UI
+   audit or refinement on a PR.
+
+How each is started, and which Spec Kit commands and skills each uses:
+[README, The agents](../README.md#the-agents).
 
 Each agent runs through a matching event-triggered `.github/workflows/agent-*.md`
 gh-aw workflow (see [WORKFLOWS.md](WORKFLOWS.md)). Tests, deploys and
@@ -45,5 +54,8 @@ framework, or deploy target. Fill in:
 
 - `gh-aw` is young and its frontmatter changes between releases. This template
   pins v1.4.8; bump deliberately and recompile.
-- gh-aw does not accept Claude subscription OAuth tokens. Claude needs an API
-  key or Workload Identity Federation.
+- The agents run on GitHub Copilot with a personal access token, billed to its
+  owner's AI credits. Personal repos cannot use the tokenless
+  `copilot-requests: write` route, which needs an org with central billing.
+- To run on Claude instead, gh-aw needs an Anthropic API key or Workload
+  Identity Federation. It does not accept Claude subscription OAuth tokens.

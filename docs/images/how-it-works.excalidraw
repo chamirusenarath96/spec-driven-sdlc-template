@@ -279,7 +279,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "DUFj4F-9Z04JwHL9Ym1-F"
+     "id": "TZ3liLyXLML2oigxIDXgP"
     }
    ],
    "updated": 1,
@@ -319,7 +319,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "1tKUaQktJqHblCOMjuN1i"
+     "id": "jw6eg3o_WBdnotAV2HYWJ"
     }
    ],
    "updated": 1,
@@ -359,7 +359,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "dgA2bvheiU3EWp4hXqacC"
+     "id": "TIoSqZL2T6Irn-RKliNqO"
     }
    ],
    "updated": 1,
@@ -399,7 +399,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "Vd__1Zje9pfRNmW1QnaLv"
+     "id": "PVn9Qd28UH8lkYFQDmkXe"
     }
    ],
    "updated": 1,
@@ -439,7 +439,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "SYVeYWt9sSRiHuKYlrs6o"
+     "id": "18kxXIErCRnDgyvsTcSqy"
     }
    ],
    "updated": 1,
@@ -479,7 +479,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "awtALh5aWHdW1ZI-PYtMl"
+     "id": "aljw8MTEGKHtRzi0XDcmm"
     }
    ],
    "updated": 1,
@@ -519,7 +519,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "IrRQfCWznyyVAXDkKxpjq"
+     "id": "LRG2NQ6eZl0uO7IVkF6uA"
     }
    ],
    "updated": 1,
@@ -559,7 +559,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "vErtrvv88oAcdyxwt5jq2"
+     "id": "yxKbcP10F5oNo2esfmflH"
     }
    ],
    "updated": 1,
@@ -599,7 +599,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "YKJiff2Sgc9A5LYjxJamn"
+     "id": "LLCBXpzW2Vn0Y1N3zYxTq"
     }
    ],
    "updated": 1,
@@ -639,7 +639,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "VBA54lYvxCC5QHvOl7CBy"
+     "id": "cv255jgAvWc64rMdwXp5l"
     }
    ],
    "updated": 1,
@@ -679,7 +679,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "qzOVp-ONkZXY9aHiNjTSO"
+     "id": "ayFpiemd_s_y6898Nkcne"
     }
    ],
    "updated": 1,
@@ -719,7 +719,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "2alsjlPG7M_43oxkLgovY"
+     "id": "G3Tv8IbSeL-8by-BLxSMS"
     }
    ],
    "updated": 1,
@@ -1018,7 +1018,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "vMxWOs3yB7_O8usaixv3X"
+     "id": "AIRJ4rIcQzx-T127sR5gI"
     }
    ],
    "updated": 1,
@@ -1058,7 +1058,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "ZBZrOx_vrKLD8iO3vOg9l"
+     "id": "XVE3wNUrqEdgrtBp8E6ph"
     }
    ],
    "updated": 1,
@@ -1098,7 +1098,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "PEy7CKv2UNlOprCIGjnpL"
+     "id": "wrCfejBlddz4fbhc5IzH_"
     }
    ],
    "updated": 1,
@@ -1118,8 +1118,8 @@
    "width": 140,
    "height": 74,
    "angle": 0,
-   "strokeColor": "#e64980",
-   "backgroundColor": "#ffdeeb",
+   "strokeColor": "#495057",
+   "backgroundColor": "#e9ecef",
    "fillStyle": "solid",
    "strokeWidth": 2,
    "strokeStyle": "solid",
@@ -1138,7 +1138,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "UChCmEOTML_d0usbN_q9D"
+     "id": "kspnZKIP3XMOOWBxZFzxz"
     }
    ],
    "updated": 1,
@@ -1178,7 +1178,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "EGVI_aTB3SQnA6o03ng4P"
+     "id": "n0YmZiv3nxKzouXeQ2ri2"
     }
    ],
    "updated": 1,
@@ -1218,7 +1218,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "6-MDDwf5iRxD1ZbHGpJA6"
+     "id": "ZfeP475mRqZYWXNtB7Dqd"
     }
    ],
    "updated": 1,
@@ -2336,7 +2336,7 @@
    "x": 10,
    "y": 650,
    "width": 462.11962890625,
-   "height": 25,
+   "height": 50,
    "angle": 0,
    "strokeColor": "#1e1e1e",
    "backgroundColor": "transparent",
@@ -2362,13 +2362,13 @@
      3
     ]
    },
-   "text": "3. A spec PR appears. You read it and merge it.",
+   "text": "3. A spec PR appears. You read it and merge it.\nFeatures with a UI get a design PR too.",
    "fontSize": 20,
    "fontFamily": 5,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
-   "originalText": "3. A spec PR appears. You read it and merge it.",
+   "originalText": "3. A spec PR appears. You read it and merge it.\nFeatures with a UI get a design PR too.",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -2376,7 +2376,7 @@
    "id": "c3",
    "type": "text",
    "x": 10,
-   "y": 695,
+   "y": 720,
    "width": 528.699462890625,
    "height": 25,
    "angle": 0,
@@ -2446,13 +2446,13 @@
      5
     ]
    },
-   "text": "5. The next daily run starts the Dev Agent,\nonce you OK the run on GitHub.",
+   "text": "5. The next daily run starts the Dev Agent,\nwhich writes the code and tests.",
    "fontSize": 20,
    "fontFamily": 5,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
-   "originalText": "5. The next daily run starts the Dev Agent,\nonce you OK the run on GitHub.",
+   "originalText": "5. The next daily run starts the Dev Agent,\nwhich writes the code and tests.",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -2461,7 +2461,7 @@
    "type": "text",
    "x": 670,
    "y": 605,
-   "width": 469.4595947265625,
+   "width": 500.03955078125,
    "height": 50,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -2488,13 +2488,13 @@
      6
     ]
    },
-   "text": "6. The code arrives as a PR. The Review Agent\nchecks it against the spec, then you do.",
+   "text": "6. The code arrives as a PR and the Review Agent\nchecks it. Comment /fix for changes, or merge.",
    "fontSize": 20,
    "fontFamily": 5,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
-   "originalText": "6. The code arrives as a PR. The Review Agent\nchecks it against the spec, then you do.",
+   "originalText": "6. The code arrives as a PR and the Review Agent\nchecks it. Comment /fix for changes, or merge.",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -2541,7 +2541,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "DUFj4F-9Z04JwHL9Ym1-F",
+   "id": "TZ3liLyXLML2oigxIDXgP",
    "type": "text",
    "x": 168.64420318603516,
    "y": 84.5,
@@ -2578,7 +2578,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "1tKUaQktJqHblCOMjuN1i",
+   "id": "jw6eg3o_WBdnotAV2HYWJ",
    "type": "text",
    "x": 324.3032684326172,
    "y": 84.5,
@@ -2615,7 +2615,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "dgA2bvheiU3EWp4hXqacC",
+   "id": "TIoSqZL2T6Irn-RKliNqO",
    "type": "text",
    "x": 480.0253143310547,
    "y": 84.5,
@@ -2652,7 +2652,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "Vd__1Zje9pfRNmW1QnaLv",
+   "id": "PVn9Qd28UH8lkYFQDmkXe",
    "type": "text",
    "x": 660.3982391357422,
    "y": 84.5,
@@ -2689,7 +2689,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "SYVeYWt9sSRiHuKYlrs6o",
+   "id": "18kxXIErCRnDgyvsTcSqy",
    "type": "text",
    "x": 982.2102966308594,
    "y": 84.5,
@@ -2726,7 +2726,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "awtALh5aWHdW1ZI-PYtMl",
+   "id": "aljw8MTEGKHtRzi0XDcmm",
    "type": "text",
    "x": 163.73023223876953,
    "y": 249.5,
@@ -2763,7 +2763,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "IrRQfCWznyyVAXDkKxpjq",
+   "id": "LRG2NQ6eZl0uO7IVkF6uA",
    "type": "text",
    "x": 320.84728240966797,
    "y": 249.5,
@@ -2800,7 +2800,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "vErtrvv88oAcdyxwt5jq2",
+   "id": "yxKbcP10F5oNo2esfmflH",
    "type": "text",
    "x": 495.69422912597656,
    "y": 249.5,
@@ -2837,7 +2837,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "YKJiff2Sgc9A5LYjxJamn",
+   "id": "LLCBXpzW2Vn0Y1N3zYxTq",
    "type": "text",
    "x": 659.0392456054688,
    "y": 249.5,
@@ -2874,7 +2874,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "VBA54lYvxCC5QHvOl7CBy",
+   "id": "cv255jgAvWc64rMdwXp5l",
    "type": "text",
    "x": 840.3931427001953,
    "y": 249.5,
@@ -2911,7 +2911,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "qzOVp-ONkZXY9aHiNjTSO",
+   "id": "ayFpiemd_s_y6898Nkcne",
    "type": "text",
    "x": 992.047233581543,
    "y": 249.5,
@@ -2948,7 +2948,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "2alsjlPG7M_43oxkLgovY",
+   "id": "G3Tv8IbSeL-8by-BLxSMS",
    "type": "text",
    "x": 1179.3591079711914,
    "y": 260.75,
@@ -2985,7 +2985,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "vMxWOs3yB7_O8usaixv3X",
+   "id": "AIRJ4rIcQzx-T127sR5gI",
    "type": "text",
    "x": 170.72318267822266,
    "y": 414.5,
@@ -3022,7 +3022,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "ZBZrOx_vrKLD8iO3vOg9l",
+   "id": "XVE3wNUrqEdgrtBp8E6ph",
    "type": "text",
    "x": 326.29224395751953,
    "y": 414.5,
@@ -3059,7 +3059,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "PEy7CKv2UNlOprCIGjnpL",
+   "id": "wrCfejBlddz4fbhc5IzH_",
    "type": "text",
    "x": 495.69422912597656,
    "y": 425.75,
@@ -3096,11 +3096,11 @@
    "lineHeight": 1.25
   },
   {
-   "id": "UChCmEOTML_d0usbN_q9D",
+   "id": "kspnZKIP3XMOOWBxZFzxz",
    "type": "text",
-   "x": 666.1132049560547,
+   "x": 652.1362915039062,
    "y": 414.5,
-   "width": 63.773590087890625,
+   "width": 91.7274169921875,
    "height": 45,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -3122,18 +3122,18 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "You OK\nthe run",
+   "text": "Build\nrun starts",
    "fontSize": 18,
    "fontFamily": 5,
    "textAlign": "center",
    "verticalAlign": "middle",
    "containerId": "g4",
-   "originalText": "You OK\nthe run",
+   "originalText": "Build\nrun starts",
    "autoResize": true,
    "lineHeight": 1.25
   },
   {
-   "id": "EGVI_aTB3SQnA6o03ng4P",
+   "id": "n0YmZiv3nxKzouXeQ2ri2",
    "type": "text",
    "x": 838.3771591186523,
    "y": 414.5,
@@ -3170,7 +3170,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "6-MDDwf5iRxD1ZbHGpJA6",
+   "id": "ZfeP475mRqZYWXNtB7Dqd",
    "type": "text",
    "x": 971.3293685913086,
    "y": 414.5,

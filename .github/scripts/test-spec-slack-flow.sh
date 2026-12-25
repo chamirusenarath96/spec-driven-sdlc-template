@@ -161,4 +161,44 @@ ok "Slack gets a confirmation"
 bash "$S" close 12
 slacklog '[.[] | select(.method == "conversations.archive") | .channel]' | grep -q C1 || fail "closing archives the channel"
 ok "closing archives the channel"
+# ---- 5. shared mode: questions as threads in SLACK_CHANNEL_SPECS -------------
+python3 - "$work" <<'RESET'
+import json, sys
+w = sys.argv[1]
+issue = json.load(open(f"{w}/issue.json")); issue["labels"] = [{"name": "needs-clarification"}]
+json.dump(issue, open(f"{w}/issue.json", "w"))
+json.dump(json.load(open(f"{w}/comments.json"))[:2], open(f"{w}/comments.json", "w"))
+RESET
+rm -f "$work/slack.log" "$work/slack-extra.json" "$work/gh.log"
+export SLACK_SPEC_THREADS=true SLACK_CHANNEL_SPECS=CSPECS
+bash "$S" open-round 12 >/dev/null
+[[ $(slacklog '[.[] | select(.method == "conversations.create")] | length') == 0 ]] || fail "shared mode creates no channel"
+ok "shared mode creates no channel"
+posts=$(slacklog '[.[] | select(.method == "chat.postMessage")]')
+jq -e 'length == 3 and all(.[]; .channel == "CSPECS") and (.[0].text | test("in this message.s thread"))
+       and (.[1].text | test("^\\*#12 Q1\\.\\*")) and (.[2].text | test("^\\*#12 Q2\\.\\*"))' <<<"$posts" >/dev/null \
+  || { echo "$posts"; fail "questions go to the specs channel, tagged with the issue"; }
+ok "questions go to the specs channel, tagged with the issue"
+state=$(jq -r '.[-1].body' "$work/comments.json" | sed -nE 's/.*<!-- spec-slack-state (.*) -->.*/\1/p')
+jq -e '.shared == true and .channel == "CSPECS"' <<<"$state" >/dev/null || fail "state records shared mode ($state)"
+hts=$(jq -r .header_ts <<<"$state")
+# "done" at the channel's top level (another spec's round) must not count.
+cat >"$work/slack-extra.json" <<'JSON'
+{"history": [{"ts": "999.0", "user": "U1", "text": "done"}], "reactions": [], "replies": {}}
+JSON
+out=$(bash "$S" sync)
+grep -q '#12: waiting' <<<"$out" || fail "a done outside the round's thread is ignored ($out)"
+ok "a done outside the round's thread is ignored"
+jq -n --arg h "$hts" '{history: [], reactions: [], replies: {($h): [{"ts": "998.0", "user": "U2", "text": "done"}]}}' >"$work/slack-extra.json"
+bash "$S" sync >/dev/null
+grep -q '"run", "agent-research.lock.yml"' "$work/gh.log" || fail "done in the round's thread restarts the agent"
+ok "done in the round's thread restarts the agent"
+[[ $(jq -sc --arg h "$hts" '[.[] | select(.method == "chat.postMessage")][-1] | [.channel, .thread_ts] == ["CSPECS", $h]' "$work/slack.log") == true ]] \
+  || fail "the confirmation is posted in the round's thread"
+ok "the confirmation is posted in the round's thread"
+bash "$S" close 12
+[[ $(slacklog '[.[] | select(.method == "conversations.archive")] | length') == 0 ]] || fail "the shared channel is never archived"
+ok "the shared channel is never archived"
+unset SLACK_SPEC_THREADS SLACK_CHANNEL_SPECS
+
 echo "all spec-slack flow tests passed"

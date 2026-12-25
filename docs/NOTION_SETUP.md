@@ -37,8 +37,12 @@ Agent (see [AGENTS.md](AGENTS.md)).
 | Dropped | It won't be built | You |
 
 So for each item you: set **Ready for spec**, read and merge the spec PR, set
-**Spec approved**, approve the `agent-approval` run on GitHub, then review and
-merge the build PR.
+**Spec approved**, then review and merge the build PR.
+
+**Features with a UI** also get a design from the UX Agent after the spec PR is
+merged. Merge its `ux:` PR before you set Spec approved; otherwise the
+implementer stops, and Question for you says it is blocked. Once the design is
+merged, set Spec approved again. Notion has no separate status for this step.
 
 ## When it updates
 
@@ -155,8 +159,10 @@ PR follows, so the row stays at Spec being written.
 ## Good to know
 
 - **Who can start agents:** anyone who can edit the roadmap in Notion can start
-  a spec, which costs AI credits. Builds still wait for the `agent-approval`
-  environment. Keep the page's edit access as tight as the repo's.
+  a spec or, once its spec PR is merged, a build. Both cost AI credits, and
+  neither asks again. Keep the page's edit access as tight as the repo's. To
+  approve every build run on GitHub as well, see
+  [AGENTS.md](AGENTS.md#human-checkpoints).
 - **What becomes public:** starting an item copies its title, What and why and
   page text to a GitHub issue. On a public repo everyone can read that. Tick
   **Private** to keep an item off GitHub. Images and tables are not copied; the

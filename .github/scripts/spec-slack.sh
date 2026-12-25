@@ -22,8 +22,14 @@
 #   sync-one ISSUE         the same for one issue (sync runs it per issue)
 #   close ISSUE            say goodbye and archive the channel
 #
+# Shared mode: with SLACK_SPEC_THREADS=true and SLACK_CHANNEL_SPECS set, no
+# channel is created per spec. Each round is posted to SLACK_CHANNEL_SPECS
+# instead, "done" is read from the round's own thread, and the channel is
+# never archived.
+#
 # Environment: SLACK_BOT_TOKEN, SLACK_HOME_CHANNEL, SLACK_APP_PREFIX,
-# SLACK_SPEC_CHANNEL_PRIVATE, SLACK_USER_MAP, SLACK_APPROVERS, GH_TOKEN,
+# SLACK_SPEC_CHANNEL_PRIVATE, SLACK_SPEC_THREADS, SLACK_CHANNEL_SPECS,
+# SLACK_USER_MAP, SLACK_APPROVERS, GH_TOKEN,
 # GITHUB_REPOSITORY. Untrusted text (issue titles, questions, Slack replies)
 # only ever travels through jq --arg and curl --data-urlencode.
 set -euo pipefail
@@ -218,13 +224,29 @@ cmd_route() {  # channel=<spec channel or home channel>
   echo "channel=${ch:-${SLACK_HOME_CHANNEL:-}}"
 }
 
-ensure_channel() {  # ISSUE ISSUE_JSON STATE_JSON -> prints {channel, name}
+shared_mode() { [[ ${SLACK_SPEC_THREADS:-false} == true && -n ${SLACK_CHANNEL_SPECS:-} ]]; }
+
+# Post into a round's thread in shared mode, at the channel's top level otherwise.
+post_round() {  # STATE_JSON TEXT
+  local state=$1 text=$2 args=()
+  args=("channel=$(jq -r .channel <<<"$state")" "text=$text" unfurl_links=false)
+  [[ $(jq -r '.shared // false' <<<"$state") == true ]] && args+=("thread_ts=$(jq -r .header_ts <<<"$state")")
+  slack chat.postMessage "${args[@]}"
+}
+
+ensure_channel() {  # ISSUE ISSUE_JSON STATE_JSON -> prints {channel, name, shared}
   local issue=$1 info=$2 state=$3 ch name base n resp private
+  if shared_mode; then
+    ch=$SLACK_CHANNEL_SPECS
+    name=$(slack conversations.info "channel=$ch" 2>/dev/null | jq -r '.channel.name // empty') || true
+    jq -nc --arg c "$ch" --arg n "${name:-$ch}" '{channel: $c, name: $n, shared: true}'
+    return
+  fi
   ch=$(jq -r '.channel // empty' <<<"$state")
   name=$(jq -r '.name // empty' <<<"$state")
   if [[ -n $ch ]]; then
     if resp=$(slack conversations.info "channel=$ch" 2>/dev/null) && [[ $(jq -r '.channel.is_archived' <<<"$resp") == false ]]; then
-      jq -nc --arg c "$ch" --arg n "$name" '{channel: $c, name: $n}'
+      jq -nc --arg c "$ch" --arg n "$name" '{channel: $c, name: $n, shared: false}'
       return
     fi
     echo "Channel $ch is archived or gone; creating a new one." >&2
@@ -238,7 +260,7 @@ ensure_channel() {  # ISSUE ISSUE_JSON STATE_JSON -> prints {channel, name}
       ch=$(jq -r .channel.id <<<"$resp")
       slack conversations.setPurpose "channel=$ch" \
         "purpose=repo: $(repo) · issue: #$issue · $(jq -r .html_url <<<"$info")" >/dev/null 2>&1 || true
-      jq -nc --arg c "$ch" --arg n "$name" '{channel: $c, name: $n}'
+      jq -nc --arg c "$ch" --arg n "$name" '{channel: $c, name: $n, shared: false}'
       return
     fi
     [[ $(jq -r .error <<<"$resp") == name_taken ]] || { echo "Could not create #$name: $(jq -r .error <<<"$resp")" >&2; return 1; }
@@ -248,7 +270,7 @@ ensure_channel() {  # ISSUE ISSUE_JSON STATE_JSON -> prints {channel, name}
 }
 
 cmd_open_round() {
-  local issue=${1:?issue} info st state comment_id qc qs count people ch name pings header resp header_ts posted q qts i
+  local issue=${1:?issue} info st state comment_id qc qs count people ch name shared pings header resp header_ts posted q qts i
   info=$(issue_json "$issue")
   st=$(state_comment "$issue")
   state=$(jq -c '.state // {}' <<<"${st:-null}")
@@ -265,6 +287,7 @@ cmd_open_round() {
   resp=$(ensure_channel "$issue" "$info" "$state")
   ch=$(jq -r .channel <<<"$resp")
   name=$(jq -r .name <<<"$resp")
+  shared=$(jq -r .shared <<<"$resp")
 
   mapfile -t people < <(slack_people "$(jq -r .author <<<"$info")" ${SLACK_APPROVERS:-})
   if ((${#people[@]})); then
@@ -273,11 +296,11 @@ cmd_open_round() {
   pings=""
   ((${#people[@]})) && pings=$(printf '<@%s> ' "${people[@]}")
 
-  header=$(jq -rn --argjson i "$info" --argjson n "$count" --arg url "$(jq -r .html_url <<<"$qc")" --arg pings "$pings" "$JQ_LIB"'
+  header=$(jq -rn --argjson i "$info" --argjson n "$count" --arg url "$(jq -r .html_url <<<"$qc")" --arg pings "$pings" --argjson shared "$shared" "$JQ_LIB"'
     "*Issue #\($i.number): \($i.title | esc)*\n"
     + (if $n > 0 then "The Research Agent has \($n) question\(if $n == 1 then "" else "s" end). Reply in the thread under each question with a letter or your own words."
        else "The Research Agent has questions it could not list one by one. Read them on GitHub and reply in this thread." end)
-    + "\nWhen you are finished, reply `done` in the channel or react :white_check_mark: to this message. Answers are copied to the issue within about 10 minutes and the agent restarts."
+    + "\nWhen you are finished, reply `done` \(if $shared then "in this message'"'"'s thread" else "in the channel" end) or react :white_check_mark: to this message. Answers are copied to the issue within about 10 minutes and the agent restarts."
     + "\n<\($url)|Read the questions on GitHub>"
     + (if $pings != "" then "\n" + $pings else "" end)')
   header_ts=$(slack chat.postMessage "channel=$ch" "text=$header" unfurl_links=false | jq -r .ts)
@@ -288,15 +311,15 @@ cmd_open_round() {
   fi
   for ((i = 0; i < count; i++)); do
     q=$(jq -c ".[$i]" <<<"$qs")
-    qts=$(slack chat.postMessage "channel=$ch" unfurl_links=false "text=$(jq -r "$JQ_LIB"'
-      "*\(.id).* \(.text | esc)"
+    qts=$(slack chat.postMessage "channel=$ch" unfurl_links=false "text=$(jq -r --arg tag "$([[ $shared == true ]] && echo "#$issue " || true)" "$JQ_LIB"'
+      "*\($tag)\(.id).* \(.text | esc)"
       + (if (.options | length) > 0 then "\n" + (.options | map("• *\(.key)* \(.text | esc)\(if .recommended then " _(recommended)_" else "" end)") | join("\n")) else "" end)
       + "\n_Reply in this thread._"' <<<"$q")" | jq -r .ts)
     posted=$(jq -c --argjson q "$q" --arg ts "$qts" '. + [{id: $q.id, text: $q.text, ts: $ts}]' <<<"$posted")
   done
 
-  state=$(jq -c --arg ch "$ch" --arg name "$name" --arg ts "$header_ts" --argjson qs "$posted" --argjson cid "$(jq .id <<<"$qc")" '
-    {channel: $ch, name: $name, round: ((.round // 0) + 1), status: "waiting", header_ts: $ts, questions_comment: $cid, questions: $qs}' <<<"$state")
+  state=$(jq -c --arg ch "$ch" --arg name "$name" --argjson shared "$shared" --arg ts "$header_ts" --argjson qs "$posted" --argjson cid "$(jq .id <<<"$qc")" '
+    {channel: $ch, name: $name, shared: $shared, round: ((.round // 0) + 1), status: "waiting", header_ts: $ts, questions_comment: $cid, questions: $qs}' <<<"$state")
   save_state "$issue" "$state" "$comment_id"
   workflow_toggle enable "$SYNC_WORKFLOW"
   echo "Posted $count question(s) for #$issue to #$name ($ch)."
@@ -310,8 +333,8 @@ cmd_resumed() {  # needs-spec re-added on GitHub: stop waiting for Slack
   [[ $(jq -r .status <<<"$state") == waiting ]] || return 0
   save_state "$issue" "$(jq -c '.status = "resumed_on_github"' <<<"$state")" "$id"
   gh api -X DELETE "repos/$(repo)/issues/$issue/labels/needs-clarification" >/dev/null 2>&1 || true
-  slack chat.postMessage "channel=$(jq -r .channel <<<"$state")" \
-    "text=Restarted from GitHub (needs-spec was added again). Answers from the issue are used; replies here are no longer collected for this round." >/dev/null || true
+  post_round "$state" \
+    "Restarted from GitHub (needs-spec was added again). Answers from the issue are used; replies here are no longer collected for this round." >/dev/null || true
 }
 
 cmd_sync() {
@@ -351,7 +374,12 @@ cmd_sync_one() {
 
   local reactions history
   reactions=$(slack reactions.get "channel=$ch" "timestamp=$(jq -r .header_ts <<<"$state")" full=true | jq -c '.message.reactions // []')
-  history=$(slack conversations.history "channel=$ch" "oldest=$(jq -r .header_ts <<<"$state")" limit=200 | jq -c '.messages // []')
+  if [[ $(jq -r '.shared // false' <<<"$state") == true ]]; then
+    # Shared channel: only the round's own thread counts, not other specs' "done".
+    history=$(slack conversations.replies "channel=$ch" "ts=$(jq -r .header_ts <<<"$state")" limit=200 | jq -c '.messages // []')
+  else
+    history=$(slack conversations.history "channel=$ch" "oldest=$(jq -r .header_ts <<<"$state")" limit=200 | jq -c '.messages // []')
+  fi
   input=$(jq -nc --argjson s "$state" --argjson map "$(user_map)" --argjson reactions "$reactions" --argjson history "$history" \
     '{questions: $s.questions, reactions: $reactions, history: $history, user_map: $map, replies: {}}')
   while read -r qts; do
@@ -378,11 +406,11 @@ cmd_sync_one() {
   run_url="${GITHUB_SERVER_URL:-https://github.com}/$(repo)/actions/workflows/$RESEARCH_WORKFLOW"
   if gh workflow run "$RESEARCH_WORKFLOW" --repo "$(repo)" -f item_number="$issue" \
       -f aw_context="$(jq -nc --arg a "$login" --arg n "$issue" '{trigger_label: "needs-spec", actor: $a, item_type: "issue", item_number: $n}')"; then
-    slack chat.postMessage "channel=$ch" unfurl_links=false \
-      "text=Thanks <@$(jq -r --arg l "$login" '.[$l] // empty' <<<"$(user_map)")>. Answers are on the issue and the Research Agent has restarted. <$run_url|Follow the run>" >/dev/null || true
+    post_round "$state" \
+      "Thanks <@$(jq -r --arg l "$login" '.[$l] // empty' <<<"$(user_map)")>. Answers are on the issue and the Research Agent has restarted. <$run_url|Follow the run>" >/dev/null || true
   else
-    slack chat.postMessage "channel=$ch" \
-      "text=Answers are on the issue, but the agent could not be restarted automatically. Add the needs-spec label to the issue to restart it." >/dev/null || true
+    post_round "$state" \
+      "Answers are on the issue, but the agent could not be restarted automatically. Add the needs-spec label to the issue to restart it." >/dev/null || true
   fi
   echo "#$issue: answers copied, agent restarted for $login"
 }
@@ -392,6 +420,10 @@ cmd_close() {
   st=$(state_comment "$issue")
   ch=$(jq -r '.state.channel // empty' <<<"${st:-null}")
   [[ -z $ch ]] && return 0
+  if [[ $(jq -r '.state.shared // false' <<<"$st") == true ]]; then
+    post_round "$(jq -c .state <<<"$st")" "Issue #$issue is closed." >/dev/null || true
+    return 0
+  fi
   slack chat.postMessage "channel=$ch" "text=Issue #$issue is closed. Archiving this channel; its history stays searchable." >/dev/null || true
   slack conversations.archive "channel=$ch" >/dev/null || true
 }

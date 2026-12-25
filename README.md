@@ -11,7 +11,7 @@ Humans approve specs and merge code.
 ## How it works
 
 <p align="center">
-  <img src="docs/images/how-it-works.svg" width="1000" alt="Animated: how a roadmap item goes from idea to live, in seven steps across three lanes, You, Notion and GitHub. 1: You mark an item Ready for spec. 2: The daily run opens a GitHub issue and the Research Agent writes the spec, asking you if something is unclear. 3: A spec PR appears; you read it and merge it. 4: You set Spec approved; nothing is built before this. 5: The next daily run starts the Dev Agent, once you OK the run on GitHub. 6: The code arrives as a PR; the Review Agent checks it against the spec, then you do. 7: You merge, and Notion shows Live.">
+  <img src="docs/images/how-it-works.svg" width="1000" alt="Animated: how a roadmap item goes from idea to live, in seven steps across three lanes, You, Notion and GitHub. 1: You mark an item Ready for spec. 2: The daily run opens a GitHub issue and the Research Agent writes the spec, asking you if something is unclear. 3: A spec PR appears; you read it and merge it. Features with a UI also get a design PR from the UX Agent. 4: You set Spec approved; nothing is built before this. 5: The next daily run starts the Dev Agent, which writes the code and tests. 6: The code arrives as a PR and the Review Agent checks it; you comment /fix for changes, or merge. 7: You merge, and Notion shows Live.">
 </p>
 
 Pink is you, yellow is what Notion shows, blue is an agent. The dot follows one
@@ -26,12 +26,15 @@ run from GitHub labels: see [Using it day to day](#using-it-day-to-day).
 | Spec-driven workflow (specify → clarify → plan → tasks → implement) | [Spec Kit](https://github.com/github/spec-kit) `/speckit.*` commands, installed via `specify init --here` — see [docs/SETUP.md](docs/SETUP.md) |
 | Roadmap: what to build, in what order, and its status | **Notion**, kept in step with GitHub by [`notion-roadmap.yml`](.github/workflows/notion-roadmap.yml) — see [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md) |
 | Tickets the agents work from | **GitHub Issues** — see [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
-| Research / Dev / Review agent personas | [`.claude/agents/`](.claude/agents/) |
+| Research / UX / Dev / Review / Fix agents: how each works | [The agents](#the-agents), personas in [`.claude/agents/`](.claude/agents/) |
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
-| General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
+| Every label, and what to do at each stage | [docs/LABELS.md](docs/LABELS.md) |
+| Testing the workflows (sandbox repo, Slack, each level) | [docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md) |
 | Every key, secret and variable | [Prerequisites](#prerequisites-everything-to-configure) and [`.env.example`](.env.example) |
 
 ## Prerequisites: everything to configure
@@ -48,10 +51,9 @@ order.
 | GitHub repo created from this template, with Actions enabled | Level 1 | Private repos use Actions minutes from your plan |
 | [`gh`](https://cli.github.com/) CLI, signed in (`gh auth login`) | Level 1 | All commands below use it |
 | Slack workspace where you can install apps | Level 2 | One workspace for all your apps |
-| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git`) | Level 3 | Run `specify init --here --ai claude` and commit the result |
+| [`uv`](https://docs.astral.sh/uv/) and Spec Kit (`uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1`) | Level 3 | Run `specify init --here --integration claude --script sh` and commit the result |
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
-| Anthropic Console account, one workspace per app | Level 3 | Gives `ANTHROPIC_API_KEY` and a spend limit per app |
-| GitHub Copilot subscription | Level 3 | For the Review Agent |
+| GitHub Copilot subscription (Pro or higher) | Level 3 | Runs all six agents. Usage is billed to the token owner's Copilot AI credits |
 | Notion workspace where you can create an integration | Notion roadmap | See [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md) |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
 
@@ -61,9 +63,9 @@ order.
 |---|---|---|
 | `SLACK_BOT_TOKEN` | Level 2 (bot) | `xoxb-…` from the Slack app. Same value for every app |
 | `SLACK_WEBHOOK_URL` | Level 2 (webhook) | Only if you don't use the bot token |
-| `ANTHROPIC_API_KEY` | Level 3 | Key from this app's Anthropic Console workspace |
-| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read" |
+| `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read", owned by the account whose Copilot plan pays. The only AI secret the agents need |
 | `AGENT_APP_PRIVATE_KEY` | Level 4 | The GitHub App's private key (`.pem` contents) |
+| `AGENT_TRIGGER_TOKEN` | Optional | Starts the UX Agent by itself when a spec merges. Fine-grained token of a maintainer, this repo only, "Issues: Read and write". Without it you add `needs-ux` by hand |
 | `NOTION_TOKEN` | Notion roadmap | Secret of a Notion internal integration that can read and update the roadmap page |
 
 ### Repository variables (`gh variable set NAME --body …`)
@@ -77,21 +79,86 @@ order.
 | `AGENT_APP_CLIENT_ID` | Level 4 | The GitHub App's client ID |
 | `SLACK_APP_PREFIX` | Level 5 | Short app name, such as `shop`. Defaults to the repo name |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | Level 5 (optional) | `true` for private spec channels |
+| `SLACK_CHANNEL_SPECS` | Level 2 (optional) | Channel ID for spec alerts and the daily spec digest. See [Channels by topic](#channels-by-topic) |
+| `SLACK_CHANNEL_PRS` | Level 2 (optional) | Channel ID for PR and review alerts and the daily PR digest |
+| `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
+| `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 | `NOTION_DATA_SOURCE_ID` | Notion roadmap | Data source ID of the roadmap database |
 | `NOTION_ACTOR` | Notion roadmap (organization repos) | GitHub login the agents are started for. Defaults to the repo owner |
 | `NOTION_PROJECT_ID` | Notion roadmap (optional) | Only if several apps share one roadmap |
+
+### Credentials: who does what
+
+Six credentials, each with one job. The agents never talk to Slack or Notion, and no
+credential can approve or merge a PR.
+
+| Credential | What it is | Its jobs |
+|---|---|---|
+| **GitHub App bot** (`AGENT_APP_CLIENT_ID` + `AGENT_APP_PRIVATE_KEY`, Level 4) | The agents' identity once they leave staged mode, shown as `your-app[bot]`. Its tokens last an hour and work only on repos you install it on | Carries out what the agents produce: opens the Research, UX and Dev PRs, pushes Fix and UI commits, posts their comments, labels and replies. Because it's a separate identity, these actions start CI, the Review Agent and the Slack alerts, and you can approve its PRs |
+| **`GITHUB_TOKEN`** | Created by GitHub for every run and expires with it. You never set it | Everything else on GitHub: checkout, the Review Agent's comments, CI and security scans, Setup labels, the skills check and weekly update PR, the Slack sync's answer comment and agent restart, failure issues. Inside an agent run it is read-only while the AI works. In staged mode it also applies the agents' output |
+| **`AGENT_TRIGGER_TOKEN`** (optional) | Your fine-grained token, Issues only | One job: when a spec that needs UI merges, adds `needs-ux` as you, so the UX Agent starts and passes its role check |
+| **`COPILOT_GITHUB_TOKEN`** (Level 3) | Your Copilot account | Runs and pays for the AI in all six agents. Can't change anything in the repo |
+| **`SLACK_BOT_TOKEN`** (Level 2) | The Slack bot | Every Slack message, sent by plain workflows (no AI): `agent-notify.yml` (agent started, PRs, reviews), `spec-slack.yml` and `spec-slack-sync.yml` (questions and answers), `agent-ux-trigger.yml`, `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml` (digests) |
+| **`NOTION_TOKEN`** (Notion roadmap) | A Notion internal integration | Reads the roadmap and writes statuses, PR links and questions to it. Used only by `notion-roadmap.yml` (no AI) |
+
+#### What each one can and can't do
+
+Each credential gets only the access its job needs. If one leaks, the damage
+stops at that row.
+
+| Credential | Can do | Can't do | Lasts | If it leaks |
+|---|---|---|---|---|
+| **GitHub App bot** | Read and write code, issues and pull requests, only on the repos you installed it on. Its actions start other workflows | Touch repos it isn't installed on, change settings, secrets or workflow files, or act as you. The agents have no approve or merge step, and `main` requires your approval | Each token: 1 hour. The private key until you delete it | Someone can mint tokens with the App's permissions on its repos. Delete the key on the App's page and generate a new one |
+| **`GITHUB_TOKEN`** | Whatever the workflow's `permissions:` block grants, on this repo only. Agents get read-only access while the AI runs | Start other workflows with a push, PR or label (GitHub blocks this to prevent loops), reach other repos, or outlive the job | Until the job ends | Little: it expires with the run, and GitHub masks it in logs |
+| **`AGENT_TRIGGER_TOKEN`** | Read and write issues as you on the repos you picked: comments, labels, closing. Its labels start workflows | Read or change code, open or merge PRs, or read secrets | Its expiry date (90 days suggested) | Someone can add labels as you, including `needs-spec` or `spec-approved`, which start agents and spend credits. Revoke it in Settings → Developer settings |
+| **`COPILOT_GITHUB_TOKEN`** | Make Copilot requests billed to your plan | Read or write any of your private repos | Its expiry date | Someone can spend your Copilot credits. Revoke it |
+| **`SLACK_BOT_TOKEN`** | Post as the bot; create, rename and archive channels; read messages and reactions in channels the bot is in | Read channels it isn't in, act as a person, or touch GitHub | Until you rotate it | Someone can post as the bot and read its channels. Regenerate it in the Slack app settings |
+| **`SLACK_WEBHOOK_URL`** (instead of the bot) | Post to one channel | Read anything, or post elsewhere | Until you remove it | Someone can post to that channel |
+| **`GROQ_API_KEY`** (optional) | Call Groq's API for the free AI review | Anything on GitHub or Slack | Until you revoke it | Someone can use your Groq quota |
+| **`NOTION_TOKEN`** (optional) | Read and update the pages you shared with the integration | See the rest of your workspace, or touch GitHub | Until you replace it | Someone can read and change the roadmap, and so start agents. Replace the secret in the integration's settings |
+
+**Why not one token for everything?** A single token powerful enough for every
+job could write code, edit issues, spend Copilot credits and post to Slack,
+so one leak would expose all of it. GitHub's own rules also force a split.
+`GITHUB_TOKEN` can't start the next workflow. A personal token makes you the
+author of the agents' PRs, so you couldn't approve them. And the App's labels
+count as a bot, which the UX Agent refuses.
+
+**Why an App and not a token?** GitHub doesn't let anything done with
+`GITHUB_TOKEN` start other workflows, so an agent PR opened with it gets no CI,
+no review and no Slack alert. A personal token from your own account fixes
+that, but then the agent's PRs are yours and you can't approve them under the
+`main` ruleset. An App is a bot identity with no code or server: you register
+it once and can install it on every repo made from this template.
+
+**Why `AGENT_TRIGGER_TOKEN` is a personal token:** the UX Agent only accepts a
+`needs-ux` label from an admin, maintainer or writer. A label added by the App
+counts as the bot and would be refused.
+
+**One feature, once live:**
+
+1. You add `needs-spec`. The Research Agent runs (Copilot pays, `GITHUB_TOKEN`
+   reads) and the App opens the spec PR. The Slack bot posts the alert.
+2. The App's PR starts CI with `GITHUB_TOKEN`; the Slack bot posts the result.
+3. You merge it. `AGENT_TRIGGER_TOKEN` adds `needs-ux`; the Slack bot posts
+   "UX Agent started".
+4. The App opens the `ux:` PR. You merge it and add `spec-approved`.
+5. The App opens the `feat:` PR, which starts CI and the Review Agent.
+6. You comment `/fix`; the App pushes a commit, and CI and review run again.
+7. You approve and merge.
 
 ### Repository settings
 
 | Setting | Needed from | How |
 |---|---|---|
 | Labels | Level 3 | Run the **Setup labels** workflow once (Actions tab) |
-| `agent-approval` environment with you as required reviewer | Level 3 | Settings → Environments. Without reviewers the Dev Agent runs unapproved |
-| Spec Kit files committed (`.claude/commands/speckit.*.md`, `.specify/memory/constitution.md`) | Level 3 | The agents stop without them |
+| `main` protected: PRs need 1 approval and passing checks | Level 3 | Settings → Rules → Rulesets. Agents cannot approve, so merges stay with you |
+| Spec Kit files committed (`.claude/skills/speckit-*/`, `.specify/`) | Level 3 | The agents stop without them |
 | GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
 | Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
 | GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
 | CodeRabbit app | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
+| `GROQ_API_KEY` secret for the free AI review | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 
 ### Slack (once per workspace, then per app)
 
@@ -103,6 +170,10 @@ order.
 | Those people have write access to the GitHub repo | Level 5 | Needed to restart the agent from Slack |
 
 ### Check it works
+
+Test in a throwaway repo made from this template, with a test Slack channel.
+The full guide, with every workflow and what to configure for it, is
+[docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md).
 
 | Level | Test | Expect |
 |---|---|---|
@@ -175,26 +246,36 @@ Slack app):
 ### Level 3: agents in preview mode
 
 1. Run the **Setup labels** workflow once (Actions tab).
-2. Install [Spec Kit](https://github.com/github/spec-kit) and commit what it
-   adds. The agents stop without it.
+2. Install [Spec Kit](https://github.com/github/spec-kit), then write your
+   project's principles, and commit both. The agents stop without Spec Kit,
+   and check every spec and plan against the constitution.
 
    ```bash
-   specify init --here --ai claude
+   uv tool install specify-cli --from git+https://github.com/github/spec-kit.git@v1.5.1
+   specify init --here --integration claude --script sh
    ```
 
-3. Add two secrets: an Anthropic API key, and a fine-grained token with
-   "Copilot Requests: Read" for the Review Agent.
+   Then, in Claude Code in the repo:
 
-   ```bash
-   gh secret set ANTHROPIC_API_KEY
    ```
+   /speckit.constitution <the principles this project must never compromise on>
+   ```
+
+   Check that `.specify/memory/constitution.md` no longer holds the
+   `[PROJECT_NAME]` placeholder. `specify init` replaces
+   `.specify/templates/` with Spec Kit's own templates. That's expected: the
+   Research Agent still adds the UI/UX section to every spec. Details:
+   [docs/SETUP.md](docs/SETUP.md#4-install-spec-kit-and-establish-the-constitution).
+
+3. Add one secret: a fine-grained token with the account permission
+   "Copilot Requests: Read". All six agents run on GitHub Copilot with it.
 
    ```bash
    gh secret set COPILOT_GITHUB_TOKEN
    ```
 
-4. Create the `agent-approval` environment (Settings → Environments) and add
-   yourself as a required reviewer.
+4. Protect `main` so merges need your approval (Settings → Rules → Rulesets,
+   see [SETUP.md](docs/SETUP.md)).
 5. Open a **Feature request** issue and read the preview in the run summary.
 
 ### Level 4: agents that write
@@ -296,74 +377,299 @@ With the Notion roadmap:
 |---|---|
 | Set an item to **Ready for spec** | The daily spec run creates its issue and starts the Research Agent |
 | Answer what appears in **Question for you**, on the issue or in Slack | The Research Agent continues |
-| Merge the spec PR and set **Spec approved** | The daily build run starts the Dev Agent, which waits for your `agent-approval` |
+| Merge the spec PR. If the feature has a UI, merge its `ux:` design PR too | The UX Agent writes the design (see [UX Agent](#ux-agent)) |
+| Set **Spec approved** | The daily build run starts the Dev Agent, with no further approval |
 | Review and merge the build PR | The item becomes **Live** |
 
-From GitHub alone:
+From GitHub alone, add `needs-spec` and `spec-approved` to the issue yourself.
+[The full flow](#the-full-flow-start-to-end) lists every step, and
+[docs/LABELS.md](docs/LABELS.md) what each label does.
 
-| You do | The system does |
+## The agents
+
+Six agents, each a GitHub Agentic Workflow (`.github/workflows/agent-*.md`,
+compiled to `*.lock.yml`) with a persona in [`.claude/agents/`](.claude/agents/).
+All run on GitHub Copilot through `COPILOT_GITHUB_TOKEN`, in a sandboxed job
+with a read-only token. They never write to GitHub directly: they propose
+outputs (a PR, a comment, a label), threat detection scans them, and only then
+does a separate job apply them. While `staged: true` is set, nothing is applied
+and the proposals only appear in the run summary.
+
+| Agent | Starts when | Reads | Produces | Model | Credit cap (run / day) |
+|---|---|---|---|---|---|
+| **Research** | `needs-spec` on an issue | The issue and its comments, the codebase | `specs/NNN-slug/` (spec, plan, tasks) as a draft `spec:` PR, or a round of questions | `sonnet` | 150 / 400 |
+| **UX** | `needs-ux`, added automatically when a spec that needs UI merges; or on a Design guideline issue | The spec, `DESIGN.md`, the existing front end | `ux.md` and HTML mockups as a draft `ux:` PR, or design questions; `DESIGN.md` + `PRODUCT.md` for a design guideline | `sonnet` | 150 / 300 |
+| **Dev** | `spec-approved` on an issue, after the spec (and UX) PRs are merged | The spec, `ux.md`, the codebase | Code and tests as a draft `feat:` PR | `sonnet` | 500 / 800 |
+| **Review** | A `feat:` or `agent-generated` PR is opened or updated | The diff, the spec, `ux.md` | One review comment per criterion, plus inline comments. Never approves | `gpt-5` | 50 / 300 |
+| **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
+| **UI** | A maintainer comments `/ui <command>` on a PR | The PR's UI files, `DESIGN.md`, `ux.md` | `audit`/`critique`: findings as a comment. Other commands: a commit on the PR branch | `sonnet` | 150 / 300 |
+
+### How an agent is picked and started
+
+There is no dispatcher. Each agent is its own workflow that listens for one
+event, so **what you do decides which agent runs**:
+
+| You do | Workflow event | Agent that runs | Who can start it |
+|---|---|---|---|
+| Add `needs-spec` to an issue | label on an issue | Research | admin, maintainer, write |
+| Merge a spec PR whose `spec.md` says "UI/UX design: required". **Start UX Agent** (`agent-ux-trigger.yml`) then adds `needs-ux`, or comments asking you to. You can also add `needs-ux` yourself, or answer a **Design guideline** issue and add it there | label on an issue | UX | admin, maintainer, write |
+| Add `spec-approved` to the issue, after the spec (and UX) PRs are merged | label on an issue | Dev | admin, maintainer |
+| Open or update a PR titled `feat: …` or labeled `agent-generated` | PR opened, updated or reopened | Review | admin, maintainer, write |
+| Comment `/fix` (plus optional focus) on a PR or a review comment | PR comment | Fix | admin, maintainer |
+| Comment `/ui <command>` on a PR | PR comment | UI | admin, maintainer |
+
+- **Labels are one-shot.** The label is removed when the run starts; add it
+  again to run the agent again (for example after answering its questions).
+- **Wrong person or wrong command: no run.** A trigger from someone without
+  the role, or a comment whose command doesn't match (every PR comment wakes
+  both Fix and UI), skips in seconds and costs no credits.
+- **Every run has the same stages:** check the role → build the prompt
+  (workflow instructions + persona in `.claude/agents/` + the issue or PR) →
+  install the vetted design skills → run Copilot in a firewalled sandbox that
+  allows only the listed shell commands and hosts → scan its output for
+  threats → apply the output (PR, comment, label, push). With
+  `staged: true` the last stage only previews.
+
+### Spec Kit commands by agent
+
+Spec Kit's commands are prompt files committed under
+`.claude/skills/speckit-*/SKILL.md`. **The agent runs them itself:** Copilot
+opens the file and follows it. Nothing installs Spec Kit on the runner.
+
+| Who | When | Spec Kit commands, in order |
+|---|---|---|
+| **You**, once per repo | Setup ([Level 3](#level-3-agents-in-preview-mode)) | `specify init` (terminal) → `/speckit.constitution` (Claude Code) |
+| **Research Agent** | `needs-spec` | `/speckit.specify` → `/speckit.clarify` (if questions remain: asks them and stops) → `/speckit.plan` → `/speckit.tasks` → `/speckit.checklist` (security or compliance features only) |
+| **Dev Agent** | `spec-approved` | `/speckit.analyze` (stops if it finds a gap) → `/speckit.implement` |
+| **UX, Review, Fix, UI Agents** | | None. They work from the files Spec Kit left behind (`spec.md`, `plan.md`, `tasks.md`). |
+| **Nobody, automatically** | | `/speckit.taskstoissues` (optional, local) and `/speckit.converge` |
+
+### Skills by agent
+
+Skills are instructions the agent reads before it works. The design skills are
+installed fresh on every run from [`.claude/skills.lock.json`](.claude/skills.lock.json)
+(see [Design guideline, components and skills](#design-guideline-components-and-skills)).
+
+| Agent | Skills it reads |
 |---|---|
-| Open a Feature request issue | Research Agent drafts a spec or asks questions |
-| Answer in the spec's Slack channel, then reply `done` or react ✅ (Level 5) | Answers are copied to the issue within ~10 minutes and the Research Agent restarts |
-| Or answer on the issue, then re-add `needs-spec` | Research Agent tries again |
-| Merge the spec PR, add `spec-approved`, approve the run | Dev Agent opens a draft PR |
-| Mark the PR ready for review | CodeRabbit (if installed) reviews it and reviewers are pinged |
-| Approve and merge | Deploy runs and Slack is updated |
+| **Research** | Spec Kit: `speckit-specify`, `-clarify`, `-plan`, `-tasks`, `-checklist`. No design skills: it only decides whether UI/UX design is required and that the plan uses shadcn/ui. |
+| **UX** | `shadcn` (`SKILL.md`, `rules/*`, `customization.md`); `impeccable` (`SKILL.md`, `craft-floor`; `shape` and `operate` for new screens; `audit` and `critique` for existing ones; `init` and `document` for a design guideline); `frontend-design` for visual direction; `web-design-guidelines` to check the mockups. It lists every skill file it read at the end of `ux.md`. |
+| **Dev** | Spec Kit: `speckit-analyze`, `speckit-implement`. `shadcn` (`SKILL.md`, `rules/*`) to build; `frontend-design` only where `ux.md` leaves something open; `impeccable` `polish` as the final pass; `web-design-guidelines` to check the UI code. |
+| **Review** | `web-design-guidelines` and `shadcn` (`SKILL.md`, `rules/*`), plus `DESIGN.md`, to review UI changes. |
+| **Fix** | `shadcn` and the `impeccable` command that matches each UI comment (via `DESIGN_SKILLS.md`). |
+| **UI** | `impeccable` (`SKILL.md` plus the reference file for the command you typed) and `shadcn` (`SKILL.md`). |
+
+`gha-ci-failure-triage` in `.claude/skills/` is a repo convention for people
+editing workflows with Claude Code; no agent uses it.
+
+### Research Agent
+
+Turns a feature request into a Spec Kit spec. It runs `/speckit.specify` and
+`/speckit.clarify`. If material questions remain, it asks them all in one
+comment and adds `needs-clarification`; you answer in Slack or on the issue and
+it runs again. Otherwise it runs `/speckit.plan` and `/speckit.tasks`, and ends
+`spec.md` with a **UI/UX** section that says whether design is required. It
+opens a draft `spec:` PR and adds `spec-in-review`, plus `ux-required` when the
+feature changes anything a person sees or uses in a graphical interface.
+
+### UX Agent
+
+Designs the front end before any UI code is written. When a spec PR whose
+UI/UX section says "required" merges, **Start UX Agent** adds `needs-ux` for
+you (this needs the `AGENT_TRIGGER_TOKEN` secret; without it, it comments and
+posts to Slack asking you to add the label). The agent reads `DESIGN.md`, the
+shadcn rules and the existing components. For new screens it uses impeccable's
+`shape` and `craft-floor`; for changes to existing screens it first runs
+impeccable's `audit` and `critique` and records the findings. Then it writes `specs/NNN-slug/ux.md` (user flows, screens, every state with its
+copy, components, accessibility to WCAG 2.2 AA, responsive behaviour, design
+tokens, and front-end acceptance checks) and one self-contained HTML mockup per
+screen under `mockups/`. It opens a draft `ux:` PR and adds `ux-in-review`. If
+it needs a decision only a person can make, it asks on the issue instead; you
+answer and re-add `needs-ux`.
+
+It runs once, before the Dev Agent, and adds to the spec folder rather than
+rewriting it: `spec.md`, `plan.md` and `tasks.md` stay as merged. If the design
+shows the spec is missing something, it asks on the issue instead of editing
+the spec. It may also adjust `DESIGN.md` (for example a token that fails
+contrast); that change shows in the same PR, so check it in review. The Dev
+Agent waits until the `ux:` PR is merged, then builds from `ux.md` and the
+mockups as written.
+
+### Dev Agent
+
+Implements the merged spec with `/speckit.analyze` and `/speckit.implement`,
+writes tests for every acceptance criterion, runs them, and opens a draft
+`feat:` PR that closes the issue. It stops with a comment if the issue is
+blocked, the spec is not merged, `/speckit.analyze` finds a gap, or the spec
+needs UX and `ux.md` is not merged yet (it adds `blocked` and asks for
+`needs-ux`). UI work follows `ux.md` and the mockups exactly, built with
+shadcn/ui components and the `DESIGN.md` tokens, with impeccable's `polish` as
+the last pass.
+
+### Review Agent
+
+Reviews every agent PR against its spec, on a different model family from the
+author so it does not share the same blind spots. It marks each acceptance
+criterion (and each UX check, when `ux.md` exists) as met or unmet, flags
+security issues, scope creep and weakened tests, and leaves inline comments. It
+only comments: a human approves and merges.
+
+### Fix Agent
+
+Closes the loop on review feedback. Comment `/fix` on a PR, optionally with what
+to focus on (`/fix only the error handling`). It reads every unresolved review
+thread from any reviewer, checks each against the spec, fixes what is in scope,
+runs the tests, and pushes one commit to the PR branch. It replies on each
+comment it acted on and posts a table of every comment as fixed, not changed
+(with the reason), or needs a person. The spec wins over a comment, and it
+never deletes or weakens tests. Only admins and maintainers can start it.
+
+### UI Agent
+
+Refines the UI in an open PR with one impeccable command. Comment
+`/ui <command> [what to focus on]`, for example `/ui audit`, `/ui critique`,
+`/ui polish the settings form`, `/ui harden`, `/ui adapt`. `audit` and
+`critique` change nothing and reply with findings, each with the `/ui` command
+that would fix it; `polish`, `layout`, `typeset`, `colorize`, `clarify`,
+`adapt`, `harden`, `distill`, `quieter`, `bolder`, `animate` and `onboard`
+push one commit to the PR branch. It works only on UI files the PR changes,
+keeps to shadcn/ui and `DESIGN.md`, and never overrides a merged `ux.md`. Only
+admins and maintainers can start it.
+
+### Design guideline, components and skills
+
+- **`DESIGN.md`** at the repo root is the design guideline every front-end
+  agent follows. When you run **Setup labels** on a new repo without one, it
+  opens a "Choose a design guideline" issue: pick a shadcn/ui preset, your
+  brand, a public design system or "let the UX Agent propose", answer a few
+  questions, and add `needs-ux`. The UX Agent writes `DESIGN.md` and
+  `PRODUCT.md` as a `ux:` PR. Later: **New issue → Design guideline**.
+- **shadcn/ui** is the component library for everything the agents build or
+  refine. Mockups name the shadcn component for each element, the Dev Agent
+  adds components with `npx shadcn@latest add`, and review checks the shadcn
+  rules.
+- **Skills are dependencies, not copies.**
+  [`.claude/skills.lock.json`](.claude/skills.lock.json) pins each skill to a
+  repository, commit and content hash, and every agent run installs them first
+  (`python3 .github/scripts/skills.py install`; run it locally for Claude Code).
+  Point an entry at your fork to customize it.
+
+| Skill | From | Used for |
+|---|---|---|
+| `impeccable` | pbakaus/impeccable | New screens (`shape`, `craft-floor`), refining existing ones (`audit`, `critique`, then `polish`, `layout`, `typeset`, `colorize`, `clarify`, `adapt`, `harden`, ...), writing `DESIGN.md` |
+| `shadcn` | shadcn-ui/ui | Which component to use and how to compose it |
+| `web-design-guidelines` | Vercel | Checking mockups, UI code and PRs |
+| `frontend-design` | Anthropic | Visual direction for new surfaces |
+
+**Vetting.** **Skills vet** runs on every change to the lock file: allowlisted
+source, full commit SHA, content hash, then a scan for hidden Unicode,
+instructions in HTML comments, prompt injection, secret reads, exfiltration,
+pipe-to-shell, encoded payloads, bundled scripts and `allowed-tools` grants,
+plus Gitleaks and Semgrep. A blocking finding fails the check and the agents
+refuse to start; its tests prove a planted bad skill is blocked. **Skills
+update** checks upstream weekly and opens a PR with the diff; nothing changes
+until you merge it. The gate helps your review; it doesn't replace reading the
+diff. Details: [`DESIGN_SKILLS.md`](.claude/skills/DESIGN_SKILLS.md).
+
+## The full flow, start to end
+
+```mermaid
+flowchart TB
+    START(["You open a Feature request issue<br/>(label needs-spec)"])
+
+    subgraph SPEC["1. Spec: Research Agent"]
+        R1["/speckit.specify + /speckit.clarify"]
+        RQ{"Open questions?"}
+        RA["Questions in Slack (specs channel)<br/>or on the issue"]
+        R2["/speckit.plan + /speckit.tasks<br/>+ UI/UX decision"]
+        R3["Draft spec: PR<br/>labels spec-in-review (+ ux-required)"]
+    end
+
+    H1{{"You review and merge the spec PR"}}
+    UXQ{"ux-required?"}
+
+    subgraph UX["2. Design: UX Agent (front-end features only)"]
+        U0["needs-ux added automatically<br/>(or by you)"]
+        U1["ux.md + HTML mockups"]
+        U2["Draft ux: PR<br/>label ux-in-review"]
+        U3{{"You review and merge the UX PR"}}
+    end
+
+    H2{{"You add spec-approved"}}
+
+    subgraph BUILD["3. Build: Dev Agent"]
+        D1{"Blocked, spec or UX<br/>not merged, or gap?"}
+        D2["/speckit.analyze + /speckit.implement<br/>code + tests, UI from ux.md"]
+        D3["Draft feat: PR, label in-review"]
+        DX["Comment and stop"]
+    end
+
+    subgraph CHECK["4. Checks on every PR"]
+        C1["CI + Security scan<br/>(Trivy, Gitleaks, Semgrep)"]
+        C2["Review Agent: criteria met / unmet"]
+        C3["AI review, CodeRabbit,<br/>Copilot review (optional)"]
+    end
+
+    subgraph FIX["5. Fix loop: Fix and UI Agents"]
+        F0{{"You comment /fix<br/>or /ui &lt;command&gt;"}}
+        F1["Commit on the PR branch<br/>+ replies + summary"]
+    end
+
+    H3{{"You approve and merge<br/>(main requires your review)"}}
+    DEPLOY(["Deploy runs, issue closes,<br/>Slack CI/CD channel updated"])
+
+    START --> R1 --> RQ
+    RQ -->|yes| RA --> R1
+    RQ -->|no| R2 --> R3 --> H1 --> UXQ
+    UXQ -->|yes| U0 --> U1 --> U2 --> U3 --> H2
+    UXQ -->|no| H2
+    H2 --> D1
+    D1 -->|yes| DX
+    D1 -->|no| D2 --> D3 --> C1 & C2 & C3
+    C2 --> H3
+    C3 --> H3
+    C1 --> H3
+    H3 -->|changes needed| F0 --> F1 --> C1
+    H3 -->|approved| DEPLOY
+```
+
+Where you are involved, and nowhere else:
+
+| Step | You do | Label | Slack (with channels by topic) |
+|---|---|---|---|
+| Once per repo | Answer the "Choose a design guideline" issue, add `needs-ux`, merge the `ux:` PR with `DESIGN.md` | `design-system`, `needs-ux` | |
+| Start | Open a Feature request issue | `needs-spec` (added by the template) | |
+| Questions | Answer in the specs channel thread, then reply `done`; or answer on the issue and re-add `needs-spec` | `needs-clarification` | Specs: one message per question |
+| Spec review | Review and merge the `spec:` PR | `spec-in-review` | Specs: "Spec ready for review" |
+| Design (UI features) | Review and merge the `ux:` PR (`needs-ux` is added when the spec merges, or add it yourself) | `ux-required`, `needs-ux`, `ux-in-review` | Specs: "UX Agent started", "UX design ready for review" |
+| Build | Add `spec-approved` | `spec-approved`, then `in-review` | Specs: "Dev Agent started"; PRs: "PR opened" |
+| Review | Read the Review Agent's review; comment `/fix` to have comments addressed, `/ui <command>` to refine the UI | | PRs: review submitted; CI/CD: CI result |
+| Merge | Approve and merge | | CI/CD: deploy result |
+| Every weekday | Read the digests | | General: everything; Specs: questions waiting, specs and UX in review; PRs: open PRs and who they wait on |
+
+The agents only work from GitHub issues. With the [Notion roadmap](docs/NOTION_SETUP.md),
+items you mark Ready for spec become issues, and their progress is written back.
+`/speckit.taskstoissues` (one issue per task) is for local sessions; the CI agents do not use it. See
+[docs/LABELS.md](docs/LABELS.md) for every label and what to do at each stage.
 
 ## How Spec Kit works
 
 Each `/speckit.*` command does one job and leaves a file behind, and the next
 command reads those files. The Research Agent runs the spec half, the Dev Agent
-the build half, and you approve in between (pink).
+the build half, and you approve in between (pink). The agents run the commands
+themselves by following the committed `.claude/skills/speckit-*/SKILL.md`
+files; you only run `specify init` and `/speckit.constitution`, once. Which
+agent runs which command: [Spec Kit commands by agent](#spec-kit-commands-by-agent). Front-end features get a UX design step between
+the spec and the build (see [The agents](#the-agents)).
 
 <p align="center">
-  <img src="docs/images/spec-kit-flow.svg" width="820" alt="Spec Kit flow. Setup, once per repo: specify init installs the command files and templates; /speckit.constitution writes constitution.md. Spec, by the Research Agent on needs-spec: /speckit.specify creates the feature branch and spec.md; /speckit.clarify updates spec.md and sends open questions to the issue and the Slack channel; /speckit.plan writes plan.md, research.md, data-model.md and contracts/; /speckit.tasks writes tasks.md; /speckit.checklist optionally writes checklists. You merge the spec PR, add spec-approved and approve the run. Build, by the Dev Agent: /speckit.analyze reports gaps and stops if any; /speckit.implement writes code and tests and opens a draft PR. The Review Agent comments and you merge.">
+  <img src="docs/images/spec-kit-flow.svg" width="820" alt="Spec Kit flow. Setup, once per repo: specify init installs the command files and templates; /speckit.constitution writes constitution.md. Spec, by the Research Agent on needs-spec: /speckit.specify creates the feature branch and spec.md; /speckit.clarify updates spec.md and sends open questions to the issue and the Slack channel; /speckit.plan writes plan.md, research.md, data-model.md and contracts/; /speckit.tasks writes tasks.md; /speckit.checklist optionally writes checklists. You merge the spec PR and add spec-approved. Build, by the Dev Agent: /speckit.analyze reports gaps and stops if any; /speckit.implement writes code and tests and opens a draft PR. The Review Agent comments and you merge.">
 </p>
-
-## The full picture: issue to merge
-
-The same journey in more detail, including where each agent stops.
-
-```mermaid
-flowchart TB
-    subgraph Human["Human"]
-        H1["Raise issue (needs-spec)"]
-        H2["Answer in the spec's Slack channel<br/>(or on the issue + re-add needs-spec)"]
-        H3["Merge spec PR,<br/>label spec-approved,<br/>approve environment"]
-        H4["Approve and merge"]
-    end
-    subgraph RA["Research Agent"]
-        R1["/speckit.specify + clarify/"]
-        R2{"Open questions?"}
-        R3["/speckit.plan + tasks/"]
-        R4["Draft spec PR"]
-    end
-    subgraph DA["Dev Agent"]
-        D1{"Blocked or<br/>spec not merged?"}
-        D2["/speckit.analyze + implement/"]
-        D3["Draft implementation PR"]
-        D4["Comment and stop"]
-    end
-    subgraph RV["Review Agent"]
-        V1["Comment review against<br/>acceptance criteria"]
-    end
-
-    H1 --> R1 --> R2
-    R2 -->|yes| H2 --> R1
-    R2 -->|no| R3 --> R4 --> H3 --> D1
-    D1 -->|yes| D4
-    D1 -->|no| D2 --> D3 --> V1 --> H4
-```
-
-The agents only work from GitHub issues. With the [Notion roadmap](docs/NOTION_SETUP.md),
-items you mark Ready for spec become issues, and their progress is written back. `/speckit.taskstoissues`
-(one issue per task) is for local sessions; the CI agents do not use it. See
-[docs/AGENTS.md](docs/AGENTS.md) for labels and states.
 
 ## Architecture
 
 <p align="center">
-  <img src="docs/images/architecture.svg" width="1000" alt="Animated architecture diagram in eight steps. 1: You set a status in Notion. 2: The notion-roadmap workflow, plain Actions with no AI, reads it daily and opens an issue. 3: It starts an agent run, which first passes a gate for role, budget and, for builds, your OK. 4: The agent works in a read-only sandbox and calls Claude or Copilot; the API keys stay in a proxy out of its reach. 5: Threat detection screens its changes, and safe outputs apply them as draft PRs and comments. 6: The Slack workflows send questions to Slack and bring your answers back to the issue. 7: CI checks the PR, you merge it into main, and it deploys. 8: PR and label events let the notion-roadmap workflow write the status back to Notion.">
+  <img src="docs/images/architecture.svg" width="1000" alt="Animated architecture diagram in eight steps. 1: You set a status in Notion. 2: The notion-roadmap workflow, plain Actions with no AI, reads it daily and opens an issue. 3: It starts an agent run, which first passes a gate for role and budget. 4: The agent works in a read-only sandbox and calls GitHub Copilot; the API keys stay in a proxy out of its reach. 5: Threat detection screens its changes, and safe outputs apply them as draft PRs and comments. 6: The Slack workflows send questions to Slack and bring your answers back to the issue. 7: CI checks the PR, you merge it into main, and it deploys. 8: PR and label events let the notion-roadmap workflow write the status back to Notion.">
 </p>
 
 <details>
@@ -376,12 +682,12 @@ flowchart TB
     subgraph repo["GitHub repository"]
         IS["Issues + labels"]
         SRC["Personas, Spec Kit commands,<br/>specs/, code"]
-        PR["Draft spec and feat PRs"]
+        PR["Draft spec, ux and feat PRs"]
     end
 
     subgraph agentic["Agentic workflows (agent-*.md compiled to *.lock.yml)"]
         direction TB
-        GATE["Activation: role check, daily budget,<br/>agent-approval (Dev only)"]
+        GATE["Activation: role check, daily budget"]
         AG["Sandboxed agent job<br/>read-only token, network firewall"]
         TD["Threat detection"]
         SO["Safe-outputs job<br/>staged = preview only"]
@@ -389,7 +695,7 @@ flowchart TB
     end
 
     PROXY["API proxy<br/>holds model credentials"]
-    MODELS["Claude: Research, Dev<br/>Copilot: Review"]
+    MODELS["GitHub Copilot<br/>sonnet: Research, UX, Dev, Fix<br/>gpt-5: Review"]
 
     subgraph plain["Plain GitHub Actions"]
         direction TB
@@ -434,7 +740,7 @@ flowchart TB
 How a run works:
 
 1. A label or pull request event starts a workflow. Activation checks who
-   triggered it and the budget, and the Dev Agent also waits for approval.
+   triggered it and the budget.
 2. The agent runs in a sandbox with a read-only token. Model credentials stay
    in the API proxy, not in the agent.
 3. The agent can only *request* changes. Threat detection screens the requests,
@@ -565,9 +871,9 @@ Slack workspace: your-company
   client who must not see your other work. For that, Slack Connect (one channel
   shared between workspaces) is usually enough.
 - Put each app's channels in their own Slack sidebar section.
-- Use a separate **Anthropic Console workspace and API key per app**, each with
-  its own spend limit, so costs are reported per app. Slack is shared, AI
-  budgets are not.
+- The agents bill the Copilot plan of whoever owns `COPILOT_GITHUB_TOKEN`, so
+  every app using your token shares your monthly AI credits. Watch usage with
+  `gh aw logs`, or give a busy app its own account's token.
 
 ### Setting up the Slack app
 
@@ -601,6 +907,7 @@ Per repo (each new app):
 | `SLACK_USER_MAP` | variable | `{"github-login":"U…","team:core":"S…"}`: who can answer, and who gets mentioned |
 | `SLACK_APPROVERS` | variable | Users or groups invited to every spec channel and pinged for approvals |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | variable | `true` for private spec channels (needs the `groups:*` scopes) |
+| `SLACK_CHANNEL_SPECS`, `SLACK_CHANNEL_PRS`, `SLACK_CHANNEL_CICD`, `SLACK_SPEC_THREADS` | variables | Optional: split messages by topic. See [Channels by topic](#channels-by-topic) |
 
 Slack member and channel IDs are under a profile's or channel's **⋮ → Copy
 ID**. Repos under a personal GitHub account need the token set in each repo:
@@ -636,8 +943,8 @@ apps in private channels or their own workspace.
    gh variable set SLACK_USER_MAP --body '{"your-github-login":"U0123ABC"}'
    ```
 
-4. Create an Anthropic Console workspace for the app and set its key with
-   `gh secret set ANTHROPIC_API_KEY`.
+4. Set the agents' Copilot token with `gh secret set COPILOT_GITHUB_TOKEN`.
+   The same token works for every app.
 5. Dispatch **Project Digest** once. **Expect:** a message in `#<app>`.
 6. Open a vague feature request. **Expect:** questions in
    `#<app>-spec-<n>-…` after the Research Agent runs.
@@ -656,7 +963,7 @@ apps in private channels or their own workspace.
 
 | Meter | Billed by | When |
 |---|---|---|
-| AI tokens | Anthropic (Research, Dev), GitHub Copilot (Review) | Only while an agent run is active |
+| AI credits | GitHub Copilot (all five agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
 | Actions minutes | GitHub | Every workflow run, each job rounded up to a whole minute. Free on public repos; private repos get a monthly free quota |
 | Slack | Slack | Nothing: the Web API is free |
 
@@ -664,12 +971,19 @@ gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
 
 | Workflow | Per run | Per day, all issues | Time limit |
 |---|---|---|---|
-| Research | 200 ($2) | 1000 ($10) | 20 min |
-| Dev | 800 ($8) | 2000 ($20) | 45 min |
-| Review | 150 ($1.50) | 1000 ($10) | 15 min |
+| Research | 150 ($1.50) | 400 ($4) | 20 min |
+| Dev | 500 ($5) | 800 ($8) | 45 min |
+| Review | 50 ($0.50) | 300 ($3) | 15 min |
+| UX | 150 ($1.50) | 300 ($3) | 25 min |
+| Fix | 150 ($1.50) | 400 ($4) | 30 min |
 
-These are ceilings, not prices: check real usage with `gh aw logs` before you
-raise them.
+Measured in the sandbox for a small feature (a CLI tool with 15 tests):
+Research 29, Dev 24 and Review 1 credit, about $0.55 from issue to reviewed PR.
+
+These are ceilings, not prices, sized so a normal month fits in Copilot Pro's
+1,500 credits. When the plan's credits run out, runs fail until the 1st of the
+next month unless you set an overage budget in GitHub's billing settings.
+Check real usage with `gh aw logs` before you raise the caps.
 
 **Pausing, restarting and cost:**
 
@@ -690,8 +1004,36 @@ raise them.
 All sources are plain Actions workflows, so no message depends on an agent
 choosing to send it. People are @mentioned only when they need to act. With a
 bot token, alerts about a spec go to that spec's channel once it exists, and
-everything else goes to `SLACK_HOME_CHANNEL`. With only a webhook, everything
-goes to the webhook's channel.
+everything else goes to `SLACK_HOME_CHANNEL`, unless you split them by topic
+(below). With only a webhook, everything goes to the webhook's channel.
+
+### Channels by topic
+
+Set any of these repository variables to a channel ID (`C…`) and invite the bot
+there. Anything without its own channel still goes to `SLACK_HOME_CHANNEL`,
+which stays the general channel.
+
+| Variable | Gets |
+|---|---|
+| `SLACK_CHANNEL_SPECS` | "Spec ready for review", "Dev Agent started", the daily spec digest (questions waiting, specs in review, spec PRs from the last 24 hours, task progress), and agent questions if `SLACK_SPEC_THREADS` is `true` |
+| `SLACK_CHANNEL_PRS` | PR opened or ready, review requested, review submitted, and a daily list of open PRs and who each is waiting on |
+| `SLACK_CHANNEL_CICD` | CI results, deploys, weekly benchmarks |
+| `SLACK_HOME_CHANNEL` | The full daily digest, and anything above whose channel is not set |
+
+**Agent questions.** By default each spec gets its own channel
+(`#<prefix>-spec-<issue>-<slug>`), created when the agent asks questions and
+archived when the issue closes. With `SLACK_SPEC_THREADS=true` and
+`SLACK_CHANNEL_SPECS` set, no channels are created: each round of questions is
+posted in the specs channel, one message per question with answers in its
+thread, and you reply `done` in the thread of the round's first message (or
+react ✅ to it).
+
+```bash
+gh variable set SLACK_CHANNEL_SPECS --body "C0123SPECS"
+gh variable set SLACK_CHANNEL_PRS --body "C0123PRS"
+gh variable set SLACK_CHANNEL_CICD --body "C0123CICD"
+gh variable set SLACK_SPEC_THREADS --body "true"
+```
 
 | When | Message | Mentions |
 |---|---|---|
@@ -699,12 +1041,13 @@ goes to the webhook's channel.
 | Review requested | PR title and link | The requested reviewer |
 | Changes requested | Review link | PR author |
 | CI finishes | Result, tests, coverage | PR author, on failure |
-| `spec-approved` added | Dev Agent waiting for approval | `SLACK_APPROVERS` |
+| `spec-in-review` added | Spec ready for review | `SLACK_APPROVERS` |
+| `spec-approved` added | Dev Agent started | Nobody |
 | `needs-clarification` added | The questions, one message each, in the spec's channel (bot token); a "has questions" alert otherwise | Issue author, `SLACK_APPROVERS` |
 | Answers copied back | Confirmation in the spec's channel | Whoever said done |
 | Issue closed | Spec channel archived | Nobody |
 | Deploy, weekly benchmark | Status and numbers | Nobody |
-| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state | Nobody |
+| Weekdays 17:00 UTC | Open PRs (age, CI, waiting on), feature task progress, CI and deploy state; plus a PR digest and a spec digest when their channels are set | Nobody |
 
 A mention falls back to `SLACK_REVIEWERS` when the author is not in the user
 map. Labels and PRs created by agents trigger these alerts only after the

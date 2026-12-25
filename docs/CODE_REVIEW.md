@@ -29,7 +29,7 @@ for you:
    third-party GitHub App permission request.
 2. **Connect Slack**: in CodeRabbit's dashboard, under Integrations, connect
    the same Slack workspace/channel you set up in
-   [SETUP.md](SETUP.md#5-create-a-slack-webhook). This is CodeRabbit's own
+   [SETUP.md](SETUP.md#5-connect-slack). This is CodeRabbit's own
    native integration — it does **not** go through this repo's
    `.github/actions/slack-notify` composite action or the
    `SLACK_WEBHOOK_URL` secret; CodeRabbit posts its own review summaries
@@ -37,6 +37,40 @@ for you:
 
 Once both are done, `.coderabbit.yaml` (already committed) takes effect on
 the next PR — no further action needed in this repo.
+
+## Free review + security stack
+
+For review and security at zero cost, two layers run as plain Actions
+workflows. No single tool does both well, so they are stacked:
+
+| Layer | Workflow | Tools | Setup |
+|---|---|---|---|
+| 1. AI review | [`ai-review.yml`](../.github/workflows/ai-review.yml) | [AI Code Reviewer](https://github.com/mara-werils/ai-code-reviewer) on Groq's free tier (Llama 3.3 70B) | `gh secret set GROQ_API_KEY` ([free key](https://console.groq.com)). Skips without it |
+| 2. Security scan | [`security.yml`](../.github/workflows/security.yml) | [Trivy](https://github.com/aquasecurity/trivy) (SCA, secrets, IaC), [Gitleaks](https://github.com/gitleaks/gitleaks) (secrets in history), [Semgrep](https://github.com/semgrep/semgrep) (SAST) | None |
+
+**Layer 1** posts a summary and inline comments with suggested code blocks
+(one-click "Commit suggestion") on every ready PR, skipping drafts and
+`spec:` PRs like CodeRabbit does. Comment `/review` on a PR to run it again;
+only owners, members and collaborators can trigger it. It is a free
+alternative to CodeRabbit for private repos, or runs alongside it. It
+comments only, never approves or blocks. Set the repo variable
+`AI_REVIEW_MODEL` to use another Groq model.
+
+**Layer 2** runs on PRs, pushes to `main`, weekly (new CVEs in unchanged
+dependencies) and on demand. Each scanner's SARIF goes to the **Security →
+Code scanning** tab and is attached to the run. The job fails on a leaked
+secret, a HIGH/CRITICAL Trivy finding or an ERROR-level Semgrep finding; add
+the `trivy`, `gitleaks` and `semgrep` checks to your `main` ruleset to make
+that block merges. Code scanning on a private repo needs GitHub Advanced
+Security; without it the upload is skipped with a warning and the SARIF
+artifacts still hold the results.
+
+**Pinning.** Every action (GitHub's own `actions/*` included) and image in both workflows is pinned
+to a commit SHA or image digest. In March 2026 76 of trivy-action's 77 tags
+were force-pushed to credential-stealing code
+([CVE-2026-33634](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)),
+and the AI reviewer is a small community project that runs with a token that
+can write PR comments. Read the upstream diff before moving a pin.
 
 ## Why CodeRabbit doesn't auto-approve here
 

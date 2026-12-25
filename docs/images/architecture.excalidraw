@@ -209,7 +209,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "ieZTDsS7xygvmB9T7aNQf"
+     "id": "fAChJadjTQLvhfl4TPjFa"
     }
    ],
    "updated": 1,
@@ -249,7 +249,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "ESsDvaPGQwgQOmyOGMCjN"
+     "id": "sS241kODtKpgsUg3lF_7s"
     }
    ],
    "updated": 1,
@@ -291,7 +291,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "t4lqv6aNn4fOsRWvK6Etw"
+     "id": "8xV_8OYAuKJKkqk2Gf6QS"
     }
    ],
    "updated": 1,
@@ -331,7 +331,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "wUGQKeR_W29KGRJ_PPfQr"
+     "id": "xLJdqDWFTv7W3rY81mjdW"
     }
    ],
    "updated": 1,
@@ -373,7 +373,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "OSpSG0V-t-BBOYZmtFWk9"
+     "id": "dsTiimKX744FIyZBbgO4P"
     }
    ],
    "updated": 1,
@@ -413,7 +413,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "GTCKXsCN_JGiXx3RlwBDr"
+     "id": "lm_DYUiaD-9ulIEdsWR8o"
     }
    ],
    "updated": 1,
@@ -453,7 +453,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "IIGmaa_z15rBPuYU1OEBs"
+     "id": "dwN_LUDtM0DiKi0eE_QcR"
     }
    ],
    "updated": 1,
@@ -493,7 +493,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "9Ba7ocWdvWfv50rsINOwt"
+     "id": "aLVSUhA19RkT2N3r7F01w"
     }
    ],
    "updated": 1,
@@ -533,7 +533,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "ildsWHr25kHNsWHq8CFrR"
+     "id": "DOORdImY_g42C_nrC7CfO"
     }
    ],
    "updated": 1,
@@ -577,7 +577,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "N712HCts7-S47h2AvN2RY"
+     "id": "l1pyOo4GxI1zlBbF6tJd1"
     }
    ],
    "updated": 1,
@@ -617,7 +617,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "5dgVJY379wnsjuvKcE8FN"
+     "id": "e8Bq6VBopSxDVtFbr0o2x"
     }
    ],
    "updated": 1,
@@ -657,7 +657,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "fICpP2BlulNnMzqa1-ydO"
+     "id": "FEAd8As79S1osldIuh6SV"
     }
    ],
    "updated": 1,
@@ -697,7 +697,7 @@
    "boundElements": [
     {
      "type": "text",
-     "id": "1l44NKMZFPugbWllHHd8g"
+     "id": "DWpbxaqJIIT_fJxnfr7iB"
     }
    ],
    "updated": 1,
@@ -2274,7 +2274,7 @@
    "type": "text",
    "x": -40,
    "y": 842,
-   "width": 461.7595520019531,
+   "width": 461.2795715332031,
    "height": 25,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -2301,13 +2301,13 @@
      3
     ]
    },
-   "text": "3. It starts an agent. Builds wait for your OK.",
+   "text": "3. It starts an agent, if role and budget allow.",
    "fontSize": 20,
    "fontFamily": 5,
    "textAlign": "left",
    "verticalAlign": "top",
    "containerId": null,
-   "originalText": "3. It starts an agent. Builds wait for your OK.",
+   "originalText": "3. It starts an agent, if role and budget allow.",
    "autoResize": true,
    "lineHeight": 1.25
   },
@@ -2522,7 +2522,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "ieZTDsS7xygvmB9T7aNQf",
+   "id": "fAChJadjTQLvhfl4TPjFa",
    "type": "text",
    "x": 25.176055908203125,
    "y": 85,
@@ -2559,7 +2559,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "ESsDvaPGQwgQOmyOGMCjN",
+   "id": "sS241kODtKpgsUg3lF_7s",
    "type": "text",
    "x": 5.310035705566406,
    "y": 250,
@@ -2596,7 +2596,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "t4lqv6aNn4fOsRWvK6Etw",
+   "id": "8xV_8OYAuKJKkqk2Gf6QS",
    "type": "text",
    "x": -25.181556701660156,
    "y": 622.5,
@@ -2633,7 +2633,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "wUGQKeR_W29KGRJ_PPfQr",
+   "id": "xLJdqDWFTv7W3rY81mjdW",
    "type": "text",
    "x": 310.8134765625,
    "y": 252.5,
@@ -2670,11 +2670,11 @@
    "lineHeight": 1.25
   },
   {
-   "id": "OSpSG0V-t-BBOYZmtFWk9",
+   "id": "dsTiimKX744FIyZBbgO4P",
    "type": "text",
-   "x": 569.080436706543,
+   "x": 590.8602981567383,
    "y": 127.5,
-   "width": 141.83912658691406,
+   "width": 98.27940368652344,
    "height": 45,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -2696,18 +2696,18 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "Gate: role,\nbudget, your OK",
+   "text": "Gate: role\nand budget",
    "fontSize": 18,
    "fontFamily": 5,
    "textAlign": "center",
    "verticalAlign": "middle",
    "containerId": "ga",
-   "originalText": "Gate: role,\nbudget, your OK",
+   "originalText": "Gate: role\nand budget",
    "autoResize": true,
    "lineHeight": 1.25
   },
   {
-   "id": "GTCKXsCN_JGiXx3RlwBDr",
+   "id": "lm_DYUiaD-9ulIEdsWR8o",
    "type": "text",
    "x": 760.3871536254883,
    "y": 128.75,
@@ -2744,7 +2744,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "IIGmaa_z15rBPuYU1OEBs",
+   "id": "dwN_LUDtM0DiKi0eE_QcR",
    "type": "text",
    "x": 793.0692672729492,
    "y": 297.5,
@@ -2781,7 +2781,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "9Ba7ocWdvWfv50rsINOwt",
+   "id": "aLVSUhA19RkT2N3r7F01w",
    "type": "text",
    "x": 580.4833679199219,
    "y": 297.5,
@@ -2818,7 +2818,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "ildsWHr25kHNsWHq8CFrR",
+   "id": "DOORdImY_g42C_nrC7CfO",
    "type": "text",
    "x": 366.07010650634766,
    "y": 467.5,
@@ -2855,7 +2855,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "N712HCts7-S47h2AvN2RY",
+   "id": "l1pyOo4GxI1zlBbF6tJd1",
    "type": "text",
    "x": 814.8973083496094,
    "y": 457.5,
@@ -2892,7 +2892,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "5dgVJY379wnsjuvKcE8FN",
+   "id": "e8Bq6VBopSxDVtFbr0o2x",
    "type": "text",
    "x": 316.09645080566406,
    "y": 622.5,
@@ -2929,7 +2929,7 @@
    "lineHeight": 1.25
   },
   {
-   "id": "fICpP2BlulNnMzqa1-ydO",
+   "id": "FEAd8As79S1osldIuh6SV",
    "type": "text",
    "x": 677.2754211425781,
    "y": 622.5,
@@ -2966,11 +2966,11 @@
    "lineHeight": 1.25
   },
   {
-   "id": "1l44NKMZFPugbWllHHd8g",
+   "id": "DWpbxaqJIIT_fJxnfr7iB",
    "type": "text",
-   "x": 1039.439826965332,
+   "x": 1063.447883605957,
    "y": 130,
-   "width": 171.12034606933594,
+   "width": 123.10423278808594,
    "height": 40,
    "angle": 0,
    "strokeColor": "#1e1e1e",
@@ -2992,13 +2992,13 @@
    "updated": 1,
    "link": null,
    "locked": false,
-   "text": "Claude: Research, Dev\nCopilot: Review",
+   "text": "GitHub Copilot\n(the AI models)",
    "fontSize": 16,
    "fontFamily": 5,
    "textAlign": "center",
    "verticalAlign": "middle",
    "containerId": "md",
-   "originalText": "Claude: Research, Dev\nCopilot: Review",
+   "originalText": "GitHub Copilot\n(the AI models)",
    "autoResize": true,
    "lineHeight": 1.25
   }

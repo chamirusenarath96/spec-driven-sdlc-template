@@ -43,6 +43,8 @@ jobs:
       SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
       SLACK_APP_PREFIX: ${{ vars.SLACK_APP_PREFIX }}
       SLACK_SPEC_CHANNEL_PRIVATE: ${{ vars.SLACK_SPEC_CHANNEL_PRIVATE }}
+      SLACK_SPEC_THREADS: ${{ vars.SLACK_SPEC_THREADS }}
+      SLACK_CHANNEL_SPECS: ${{ vars.SLACK_CHANNEL_SPECS }}
       SLACK_USER_MAP: ${{ vars.SLACK_USER_MAP }}
       SLACK_APPROVERS: ${{ vars.SLACK_APPROVERS }}
       ISSUE: ${{ github.event.issue.number || inputs.issue }}

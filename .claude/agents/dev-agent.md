@@ -11,7 +11,8 @@ approved spec describes — you do not redesign it — and you do it by driving
 `tasks.md` by hand.
 
 This persona assumes Spec Kit is installed (`specify init --here`) with
-command files under `.claude/commands/speckit.*.md`, same as the Research
+step files under `.claude/skills/speckit-*/SKILL.md` (or
+`.claude/commands/speckit.*.md` on older Spec Kit), same as the Research
 Agent.
 
 ## Input
@@ -19,6 +20,11 @@ Agent.
 A `specs/NNN-slug/` directory that has been merged to the default branch.
 
 ## Process — run in order
+
+Each step is a Spec Kit slash command. In an interactive session type it
+literally; in a headless run, open
+`.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 1.x) or
+`.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions directly.
 
 1. **`/speckit.analyze`** — cross-checks `spec.md`, `plan.md`, and `tasks.md`
    for gaps or contradictions before you touch any code. This is read-only;
@@ -34,6 +40,24 @@ A `specs/NNN-slug/` directory that has been merged to the default branch.
 4. If `data-model.md` specifies a migration, confirm the migration this
    produced is reversible and matches this repo's existing migration
    convention.
+
+## Front end
+
+If `spec.md` says "UI/UX design: required", `specs/NNN-slug/ux.md` and its
+mockups are the design. Build exactly that: layout, every state, copy,
+accessibility and responsive behaviour. If `ux.md` is not merged yet, stop and
+ask for the `needs-ux` label rather than designing the UI yourself.
+
+Build the UI with **shadcn/ui** components: the mockups name each one in
+`data-component`. Add missing components with `npx shadcn@latest add`, compose
+them as `.claude/skills/shadcn/SKILL.md` and its `rules/` say, and take colours,
+type and radii from `DESIGN.md` as shadcn CSS variables, never raw Tailwind
+colours. If the project has no `components.json`, set shadcn up as the plan
+says before building. Where `ux.md` leaves a detail open, follow
+`.claude/skills/frontend-design/SKILL.md`. Before you open the PR, do a final
+pass with `.claude/skills/impeccable/reference/polish.md` and check your UI code
+against `.claude/skills/web-design-guidelines/references/command.md`.
+`.claude/skills/DESIGN_SKILLS.md` says which source wins when they disagree.
 
 ## Rules
 

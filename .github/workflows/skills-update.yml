@@ -1,0 +1,86 @@
+name: Skills update
+
+# Weekly: checks each skill in .claude/skills.lock.json against its upstream
+# branch. When one changed, it moves the pin (ref + sha256) and opens or
+# refreshes a PR on branch skills/update whose description holds the full
+# content diff and the vetting report. A skill with a blocking finding at the
+# new commit is not moved. Nothing updates until a person merges the PR.
+#
+# Needs: Settings → Actions → General → "Allow GitHub Actions to create and
+# approve pull requests". A PR opened with GITHUB_TOKEN does not start other
+# workflows, so the vetting report is in the PR description; close and reopen
+# the PR (or run "Skills vet" on the branch) to get the vet check as well.
+
+on:
+  schedule:
+    - cron: "23 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skills-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check upstream and move pins
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/skills.py check-updates --out "$RUNNER_TEMP/skill-updates.md"
+
+      - name: Open or refresh the update PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ runner.temp }}/skill-updates.md
+        run: |
+          cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet -- .claude/skills.lock.json; then
+            echo "No skill changed upstream."
+            exit 0
+          fi
+          branch=skills/update
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$branch"
+          git commit -m "Update pinned agent skills" -- .claude/skills.lock.json
+          git push --force origin "$branch"
+          {
+            echo "Upstream changed one or more pinned skills. Read the diff below before merging: the vetting gate flags known-bad patterns, it cannot prove a skill is safe."
+            echo
+            head -c 60000 "$REPORT"
+          } > "$RUNNER_TEMP/body.md"
+          if gh pr view "$branch" --json state --jq .state 2>/dev/null | grep -q OPEN; then
+            gh pr edit "$branch" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head "$branch" --base "${{ github.event.repository.default_branch }}" \
+              --title "Update pinned agent skills" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+  report:
+    needs: [update]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: File issue on failure
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: skills
+          priority: P3
+          dedupe: "true"
+          summary: "The weekly skills update check failed. Pins stay where they are. Common cause: Actions is not allowed to create pull requests (Settings → Actions → General)."

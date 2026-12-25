@@ -1,0 +1,74 @@
+name: Design guideline
+description: Choose the design guideline the agents follow. The UX Agent turns it into DESIGN.md and PRODUCT.md.
+title: "Design guideline"
+labels: [design-system]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every UI the agents build uses **shadcn/ui** components. This form decides how those components look: colours, type, shape, density and tone. After you submit it, add the `needs-ux` label: the UX Agent writes `DESIGN.md` and `PRODUCT.md` from your answers and opens a `ux:` pull request for you to review.
+  - type: dropdown
+    id: guideline
+    attributes:
+      label: Which guideline should the design follow?
+      options:
+        - "shadcn/ui default look (neutral, the \"nova\" style)"
+        - "A shadcn/ui preset I picked on ui.shadcn.com (code below)"
+        - "Our existing brand (details below)"
+        - "A public design system, mapped onto shadcn/ui (name below)"
+        - "Let the UX Agent propose one from the product description"
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: Preset code, brand details or design system name
+      description: "For example a preset code like a2r6bw, \"primary #0F766E, font Inter, logo at docs/logo.svg\", or \"GOV.UK Design System\"."
+  - type: textarea
+    id: product
+    attributes:
+      label: What is the product and who uses it?
+      description: Two or three sentences. The UX Agent puts this in PRODUCT.md.
+      placeholder: A tool support agents use all day to triage tickets; speed and density matter more than flair.
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: What kind of surface is it mostly?
+      options:
+        - "App or tool: people get a job done (dashboards, forms, settings)"
+        - "Reading: docs, guides, articles"
+        - "Marketing: landing pages that persuade"
+        - "A mix"
+    validations:
+      required: true
+  - type: dropdown
+    id: theme
+    attributes:
+      label: Light and dark mode
+      options:
+        - Both, following the system setting
+        - Light only
+        - Dark only
+    validations:
+      required: true
+  - type: dropdown
+    id: a11y
+    attributes:
+      label: Accessibility target
+      options:
+        - WCAG 2.2 AA
+        - WCAG 2.2 AAA where practical
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: References and anti-references
+      description: Products or sites whose feel you want, and ones you don't. Optional.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Anything the design must or must not do
+      description: Required logos, legal copy, fonts you own, colours to avoid. Optional.

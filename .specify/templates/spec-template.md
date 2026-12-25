@@ -39,3 +39,15 @@ each one directly.
 ## Migrations needed
 
 <None, or: describe schema/data migration and backwards-compatibility.>
+
+## UI/UX
+
+<Keep one line. "required" sends the merged spec to the UX Agent (label
+needs-ux, added automatically when the spec PR merges) before the Dev Agent
+builds it. "new screens" means it designs from the brief; "changes existing
+screens" means it audits and critiques the current UI first, then refines it.
+Either way the UI is built with shadcn/ui and follows DESIGN.md.>
+
+UI/UX design: required, new screens. <which screens or components>
+UI/UX design: required, changes existing screens. <which screens, and what is wrong with them now>
+UI/UX design: not required. <why: CLI, API, backend or config only>

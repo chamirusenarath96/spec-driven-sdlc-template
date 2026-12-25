@@ -23,9 +23,19 @@ a PR whose lock files are stale.
 
 | Workflow | Trigger | Who | Engine | AI credits run / day |
 |---|---|---|---|---|
-| `agent-research.md` | `needs-spec` label on an issue | admin, maintainer, write | Claude | 200 / 1000 |
-| `agent-dev.md` | `spec-approved` label + `agent-approval` environment | admin, maintainer | Claude | 800 / 2000 |
-| `agent-review.md` | `feat:` / `agent-generated` PR opened or updated | admin, maintainer, write | Copilot | 150 / 1000 |
+| `agent-research.md` | `needs-spec` label on an issue | admin, maintainer, write | Copilot (`sonnet`) | 150 / 400 |
+| `agent-dev.md` | `spec-approved` label | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
+| `agent-review.md` | `feat:` / `agent-generated` PR opened or updated | admin, maintainer, write | Copilot (`gpt-5`) | 50 / 300 |
+| `agent-ux.md` | `needs-ux` label (added by `agent-ux-trigger.yml` when a spec that needs UI merges) | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
+| `agent-fix.md` | `/fix` comment on a PR (or inline review comment) | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
+| `agent-ui.md` | `/ui <command>` comment on a PR | admin, maintainer | Copilot (`sonnet`) | 150 / 300 |
+
+The UX, Dev, Review, Fix and UI workflows first install the skills pinned in
+`.claude/skills.lock.json` (a pre-agent step, outside the firewall) and stop
+if any fails its hash or vetting check. Related plain workflows:
+`agent-ux-trigger.yml` (adds `needs-ux` after a spec merge; needs
+`AGENT_TRIGGER_TOKEN`), `skills-vet.yml` (gate on lock changes) and
+`skills-update.yml` (weekly pin-bump PR).
 
 Command labels are removed when the run starts; add the label again to re-run.
 The Research and Dev workflows can also be dispatched manually with
@@ -53,14 +63,35 @@ production-incident triage.
 (`/speckit.specify`, `/speckit.plan`, `/speckit.implement`, etc. — see
 `.claude/agents/research-agent.md` and `dev-agent.md`). The runner does
 **not** need the `specify` CLI installed at workflow-run time: `specify init
---here` (a one-time local step, see [SETUP.md](SETUP.md)) writes the actual
-command files into `.claude/commands/speckit.*.md`, and those get committed
-to the repo like any other file. Claude Code reads them the same way in a
-GitHub Actions runner as it would in your terminal. If those command files
-are missing (Spec Kit was never installed), the agents will fail to find
-`.claude/commands/speckit.*.md` and stop rather than improvise the spec
+--here` (a one-time local step, see [SETUP.md](SETUP.md)) writes the step
+files into `.claude/skills/speckit-*/SKILL.md` (Spec Kit 1.x; older releases
+used `.claude/commands/speckit.*.md`), and those get committed to the repo like
+any other file. The agents open and follow them in the runner. If they are
+missing (Spec Kit was never installed), the agents stop rather than improvise the spec
 structure by hand — that's deliberate, not a bug to work around by re-adding
 freeform templates.
+
+### Engine and models
+
+All six agents use gh-aw's `copilot` engine with one secret,
+`COPILOT_GITHUB_TOKEN`. Research, UX, Dev, Fix and UI use `sonnet`; Review uses `gpt-5`, a
+different model family, so it does not share the author's blind spots. Spec
+Kit steps are prompt files under `.claude/skills/speckit-*/` (or
+`.claude/commands/` on older Spec Kit), which the agents open and follow, so
+they work on any engine.
+
+- **Change a model:** edit `model:` under `engine:` in the `agent-*.md` file and
+  run `gh aw compile`. A model your Copilot plan does not offer fails the run
+  with a "model not supported" error. gh-aw recommends the `sonnet` and `opus`
+  aliases.
+- **Use your own Anthropic key instead:** replace the `engine:` block with
+  `engine: claude`, set `ANTHROPIC_API_KEY`, recompile and commit. Billing then
+  goes to Anthropic. A Claude subscription token (`CLAUDE_CODE_OAUTH_TOKEN`)
+  does not work with gh-aw.
+- **An AI gateway:** gh-aw can point an engine at another endpoint through
+  `engine.env` (`ANTHROPIC_BASE_URL` for Claude, `COPILOT_PROVIDER_BASE_URL`
+  for bring-your-own-key) plus the domain in `network.allowed`. This still
+  needs the gateway's key and is not set up here.
 
 ### Budget controls
 
@@ -69,8 +100,8 @@ workflow. Raise them only after checking real usage with `gh aw logs`.
 
 ### What it costs
 
-Each agent run is billed in AI credits (1 credit = $0.01, by Anthropic for
-Claude, by GitHub for Copilot), capped per run and per day by the numbers in
+Each agent run is billed in GitHub Copilot AI credits (1 credit = $0.01) to
+the owner of `COPILOT_GITHUB_TOKEN`, capped per run and per day by the numbers in
 the table above. A clarification round ends the run, and waiting costs no AI.
 Every restart, whether from Slack or by re-adding `needs-spec`, is a new run
 that starts from scratch and counts against the daily cap. The agent keeps its
@@ -128,6 +159,8 @@ The list of events and who gets mentioned is in the
   `webhook-url`, otherwise skips with a notice. `agent-notify.yml` picks the
   channel with `spec-slack.sh route`: the spec's channel for issues and PRs
   linked to one ("Spec for #N", "Closes #N"), `SLACK_HOME_CHANNEL` otherwise.
+  The optional `SLACK_CHANNEL_SPECS`, `SLACK_CHANNEL_PRS` and
+  `SLACK_CHANNEL_CICD` override this per topic (README, "Channels by topic").
 
 ### Why agent milestones aren't emitted by the agent
 
@@ -139,8 +172,8 @@ same for humans and agents.
 
 | Secret | Used by | Purpose |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | Research, Dev | Claude engine and threat detection (not needed with WIF) |
-| `COPILOT_GITHUB_TOKEN` | Review | Copilot engine |
+| `COPILOT_GITHUB_TOKEN` | Research, Dev, Review | Copilot engine and threat detection. Fine-grained token with "Copilot Requests: Read"; its owner's plan pays |
+| `ANTHROPIC_API_KEY` | Optional | Only if you switch an agent to `engine: claude` |
 | `AGENT_APP_PRIVATE_KEY` (+ variable `AGENT_APP_CLIENT_ID`) | Research, Dev | Opens PRs that trigger CI, once not staged |
 | `SLACK_BOT_TOKEN` (+ variables `SLACK_HOME_CHANNEL`, `SLACK_APP_PREFIX`, `SLACK_USER_MAP`) | every Slack caller, `spec-slack.yml`, `spec-slack-sync.yml` | Posts to the home channel and runs the channel per spec. Preferred over the webhook when both are set |
 | `SLACK_WEBHOOK_URL` | `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, `agent-notify.yml` | Posts to one Slack channel when there is no bot token. With neither, notifications are skipped with a notice |
