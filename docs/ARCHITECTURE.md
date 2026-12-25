@@ -2,8 +2,8 @@
 
 This repo runs a **spec-driven, agent-run SDLC**: a GitHub issue becomes a
 spec, an approved spec becomes code, and every PR is reviewed against the
-spec that produced it. Planning happens in a Notion roadmap; everything else
-uses GitHub-native primitives, with no agent orchestrator.
+spec that produced it. Planning, approvals and work all use GitHub-native
+primitives, with no agent orchestrator.
 
 ![Animated architecture diagram; the README describes each step](images/architecture.svg)
 
@@ -11,7 +11,8 @@ uses GitHub-native primitives, with no agent orchestrator.
 
 | Decision | Rationale |
 |---|---|
-| Notion for the roadmap, GitHub Issues for the work | Planning, ordering and decisions are easier in Notion than on a GitHub board. To avoid two sources of truth, each side owns different facts: people decide in Notion, and everything that happened is copied from GitHub by one plain workflow that can be re-run safely. The agents never see the Notion token. |
+| The roadmap is GitHub issues, with labels as the status | Plan, approval and code are in one place, with no second tool, token or copy that can drift. Labels, not a Projects board, because workflows, agents and Claude's cloud sessions can all read them; a board is only a view. |
+| One plain workflow (`roadmap.yml`) starts the Research and Dev Agents | It checks who approved, respects order and dependencies, and never starts an item twice. Each run looks at every item, so a missed event repairs itself. |
 | GitHub Spec Kit structure (`specs/NNN-slug/{spec,research,plan,tasks}.md`) | Battle-tested spec schema any human or agent (Copilot, Cursor, Claude) can read without custom tooling. |
 | GitHub Agentic Workflows (`gh-aw`) for triggering agents | Native `schedule:`/event triggers, compiles Markdown → Actions YAML, and enforces a **safe-outputs** boundary (writes only through declared actions like `create-pull-request`) so autonomous runs can't freelance. |
 | Claude Code subagents (`.claude/agents/*.md`) for the personas | Versioned, reusable, isolated-context agent definitions usable from `gh-aw` and local Claude Code. |

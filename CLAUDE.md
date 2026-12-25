@@ -1,0 +1,37 @@
+# Project rules
+
+A template for a spec-driven workflow run by agents: an issue becomes a spec, an
+approved spec becomes code, and people approve and merge.
+
+## Roadmap
+
+- One GitHub issue is one roadmap item. Its labels are its status, and the only
+  status that counts. Details: [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Only a person sets `ready-for-spec` and `spec-approved`, and only a person
+  approves merges.** Never add these labels, approve or merge on your own.
+- A spec is approved once: its PR is merged, or a maintainer adds
+  `spec-approved`. Don't ask for a second approval.
+- Before opening an issue, look for one that already covers it and update that.
+- `Needs first`, `Order` and `Question for you` are lines in the issue text. When
+  you need an answer, write it in `Question for you` and add `waiting-for-you`.
+- Close an issue only when it is `live` or `dropped`.
+- If this repo is public, its issues are too: no personal data, budgets,
+  secrets or open security problems.
+- A GitHub Projects board is only a view. Don't rely on it.
+- Notion is for documentation only: decisions, metrics, setup steps, research.
+
+## Working here
+
+- Specs live in `specs/NNN-slug/` and change through a pull request.
+- After editing `.github/workflows/agent-*.md` or a persona in
+  `.claude/agents/`, run `gh aw compile` and commit the `.lock.yml` files. Never
+  edit a lock file by hand.
+- Scripts in `.github/scripts/` have tests next to them. Run
+  `bash .github/scripts/test-roadmap.sh`, `test-spec-slack.sh`,
+  `test-spec-slack-flow.sh` and `test-slack-payload.sh` after changing them.
+- A new workflow files an issue when it fails: follow
+  `.claude/skills/gha-ci-failure-triage/SKILL.md`.
+- The label list is in `.github/workflows/setup-labels.yml`. Change it together
+  with [docs/LABELS.md](docs/LABELS.md).
+- Diagrams are built from the `.excalidraw` files: see
+  [docs/images/README.md](docs/images/README.md).

@@ -20,25 +20,57 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          ROADMAP_STREAMS: ${{ vars.ROADMAP_STREAMS }}
         run: |
+          # Labels from before the roadmap moved into the issues keep their
+          # issues under the new name. Only this template's own label is
+          # renamed: its description must match.
+          while IFS='|' read -r old new description; do
+            [ -n "$old" ] || continue
+            [ "$(gh api "repos/$GH_REPO/labels/$old" --jq .description 2>/dev/null || true)" = "$description" ] || continue
+            gh api "repos/$GH_REPO/labels/$new" >/dev/null 2>&1 && continue
+            gh api -X PATCH "repos/$GH_REPO/labels/$old" -f new_name="$new" --jq '"Renamed to " + .name'
+          done <<'EOF'
+          needs-spec|ready-for-spec|Command: Research Agent drafts a spec. Removed when the run starts
+          needs-clarification|waiting-for-you|Research Agent has questions. Answer in Slack or on the issue
+          spec-in-review|spec-pr-raised|Spec PR is open. Review and merge it, then add spec-approved
+          in-review|build-pr-raised|Implementation PR is open. Review it; comment /fix to have the Fix Agent address comments
+          blocked|on-hold|Waiting on another issue. Fix the blocker, then re-add spec-approved
+          EOF
+
+          # One label per stream, from the repository variable ROADMAP_STREAMS
+          # (comma separated, such as "app, website").
+          printf '%s' "$ROADMAP_STREAMS" | tr ',' '\n' | while read -r stream || [ -n "$stream" ]; do
+            [ -n "$stream" ] || continue
+            gh label create "stream: $stream" --force --color bfd4f2 --description "Roadmap stream"
+          done
+
           # name|color|description (GitHub caps descriptions at 100 characters)
           while IFS='|' read -r name color description; do
             [ -n "$name" ] || continue
             gh label create "$name" --force --color "$color" --description "$description"
           done <<'EOF'
-          needs-spec|5319e7|Command: Research Agent drafts a spec. Removed when the run starts
-          needs-clarification|d93f0b|Research Agent has questions. Answer in Slack or on the issue
+          idea|ededed|Roadmap: not decided yet. Add ready-for-spec when you want it
+          ready-for-spec|5319e7|Roadmap, set by you: the Research Agent writes the spec
+          spec-being-written|bfdadc|Roadmap: the Research Agent is working on the spec
+          spec-pr-raised|fbca04|Roadmap: read the spec PR. Merging it approves the spec
+          spec-approved|0e8a16|Roadmap, set by you or by merging the spec PR: the Dev Agent builds it
+          being-built|bfdadc|Roadmap: the Dev Agent is working on it
+          build-pr-raised|fbca04|Roadmap: review the build PR and merge it. Comment /fix for changes
+          live|0e8a16|Roadmap: merged. The issue is closed
+          on-hold|cccccc|Roadmap: paused, or the Dev Agent stopped. Its comment says why
+          dropped|cccccc|Roadmap: will not be done. The issue is closed
+          waiting-for-you|d93f0b|A question needs your answer. See Question for you in the issue
+          priority: high|b60205|Roadmap: goes first in its stream
+          priority: normal|fbca04|Roadmap: the default
+          priority: low|c2e0c6|Roadmap: goes last in its stream
           spec|5319e7|Spec PR from the Research Agent
-          spec-in-review|fbca04|Spec PR is open. Review and merge it, then add spec-approved
           ux-required|c2e0c6|The spec has UI changes. needs-ux is added when the spec PR merges
           design-system|c2e0c6|Design guideline issue. Add needs-ux to have the UX Agent write DESIGN.md
           needs-ux|5319e7|Command: UX Agent designs the front end for the merged spec. Removed when the run starts
           ux|5319e7|UX design PR from the UX Agent
-          ux-in-review|fbca04|UX design PR is open. Review and merge it, then add spec-approved
-          spec-approved|0e8a16|Command: Dev Agent implements the merged spec. Removed when the run starts
+          ux-in-review|fbca04|UX design PR is open. Merge it to start the build
           agent-generated|1d76db|Implementation PR from the Dev Agent
-          in-review|fbca04|Implementation PR is open. Review it; comment /fix to have the Fix Agent address comments
-          blocked|b60205|Waiting on another issue. Fix the blocker, then re-add spec-approved
           bug|d73a4a|Something is broken. Filed automatically when a workflow fails
           P1|b60205|Priority 1: production impact. Fix now
           P2|d93f0b|Priority 2: blocks merging or integration
@@ -49,6 +81,7 @@ jobs:
           slack|c5def5|Failure in the Slack spec channel workflows
           security|c5def5|Security scan finding or failure (security.yml)
           ai-review|c5def5|AI PR review failure (ai-review.yml)
+          roadmap|c5def5|Failure in the roadmap workflow (roadmap.yml)
           skills|c5def5|Failure in the skills vet or update workflows
           agent-trigger|c5def5|Failure starting an agent automatically (agent-ux-trigger.yml)
           EOF

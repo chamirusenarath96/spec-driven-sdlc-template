@@ -17,7 +17,7 @@
 # Commands that call Slack and GitHub:
 #   route                  print channel=<id> for $ISSUE or $PR_BODY
 #   open-round ISSUE       create/reuse the channel, post the questions
-#   resumed ISSUE          someone re-added needs-spec on GitHub
+#   resumed ISSUE          someone re-added ready-for-spec on GitHub
 #   sync                   copy finished answers back, restart the agent
 #   sync-one ISSUE         the same for one issue (sync runs it per issue)
 #   close ISSUE            say goodbye and archive the channel
@@ -281,6 +281,11 @@ cmd_open_round() {
     echo "::warning::No '$QUESTIONS_HEADING' comment on #$issue; nothing to post."
     return 0
   fi
+  # waiting-for-you is also used for other questions, which are on the issue.
+  if [[ ${REPOST:-false} != true && $(jq .id <<<"$qc") == "$(jq '.questions_comment // 0' <<<"$state")" ]]; then
+    echo "The agent has no new questions on #$issue; nothing to post."
+    return 0
+  fi
   qs=$(jq -r .body <<<"$qc" | cmd_parse_questions)
   count=$(jq length <<<"$qs")
 
@@ -325,16 +330,16 @@ cmd_open_round() {
   echo "Posted $count question(s) for #$issue to #$name ($ch)."
 }
 
-cmd_resumed() {  # needs-spec re-added on GitHub: stop waiting for Slack
+cmd_resumed() {  # ready-for-spec re-added on GitHub: stop waiting for Slack
   local issue=${1:?issue} st state id
   st=$(state_comment "$issue")
   [[ -z $st ]] && return 0
   state=$(jq -c .state <<<"$st"); id=$(jq -r .id <<<"$st")
   [[ $(jq -r .status <<<"$state") == waiting ]] || return 0
   save_state "$issue" "$(jq -c '.status = "resumed_on_github"' <<<"$state")" "$id"
-  gh api -X DELETE "repos/$(repo)/issues/$issue/labels/needs-clarification" >/dev/null 2>&1 || true
+  gh api -X DELETE "repos/$(repo)/issues/$issue/labels/waiting-for-you" >/dev/null 2>&1 || true
   post_round "$state" \
-    "Restarted from GitHub (needs-spec was added again). Answers from the issue are used; replies here are no longer collected for this round." >/dev/null || true
+    "Restarted from GitHub (ready-for-spec was added again). Answers from the issue are used; replies here are no longer collected for this round." >/dev/null || true
 }
 
 cmd_sync() {
@@ -344,7 +349,7 @@ cmd_sync() {
     return 0
   fi
   local issues issue out waiting=0 failed=0
-  issues=$(gh api "repos/$(repo)/issues?state=open&labels=needs-clarification&per_page=100" --jq '.[] | select(.pull_request == null) | .number')
+  issues=$(gh api "repos/$(repo)/issues?state=open&labels=waiting-for-you&per_page=100" --jq '.[] | select(.pull_request == null) | .number')
   for issue in $issues; do
     # A separate process per issue: one broken issue does not stop the rest.
     if out=$(bash "$0" sync-one "$issue"); then
@@ -397,7 +402,7 @@ cmd_sync_one() {
   login=$(jq -r .done_by <<<"$result")
   comment=$(jq --arg n "$(jq -r .name <<<"$state")" --argjson i "$issue" '. + {channel_name: $n, issue: $i}' <<<"$result" | cmd_answers_comment)
   gh api "repos/$(repo)/issues/$issue/comments" -f body="$comment" >/dev/null
-  gh api -X DELETE "repos/$(repo)/issues/$issue/labels/needs-clarification" >/dev/null 2>&1 || true
+  gh api -X DELETE "repos/$(repo)/issues/$issue/labels/waiting-for-you" >/dev/null 2>&1 || true
   save_state "$issue" "$(jq -c --arg by "$login" '.status = "answered" | .answered_by = $by' <<<"$state")" "$id"
 
   # A dispatch made with GITHUB_TOKEN does start workflows. gh-aw then checks
@@ -405,12 +410,12 @@ cmd_sync_one() {
   # not of the bot, so only people with write access can restart the agent.
   run_url="${GITHUB_SERVER_URL:-https://github.com}/$(repo)/actions/workflows/$RESEARCH_WORKFLOW"
   if gh workflow run "$RESEARCH_WORKFLOW" --repo "$(repo)" -f item_number="$issue" \
-      -f aw_context="$(jq -nc --arg a "$login" --arg n "$issue" '{trigger_label: "needs-spec", actor: $a, item_type: "issue", item_number: $n}')"; then
+      -f aw_context="$(jq -nc --arg a "$login" --arg n "$issue" '{trigger_label: "ready-for-spec", actor: $a, item_type: "issue", item_number: $n}')"; then
     post_round "$state" \
       "Thanks <@$(jq -r --arg l "$login" '.[$l] // empty' <<<"$(user_map)")>. Answers are on the issue and the Research Agent has restarted. <$run_url|Follow the run>" >/dev/null || true
   else
     post_round "$state" \
-      "Answers are on the issue, but the agent could not be restarted automatically. Add the needs-spec label to the issue to restart it." >/dev/null || true
+      "Answers are on the issue, but the agent could not be restarted automatically. Add the ready-for-spec label to the issue to restart it." >/dev/null || true
   fi
   echo "#$issue: answers copied, agent restarted for $login"
 }

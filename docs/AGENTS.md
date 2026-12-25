@@ -2,56 +2,51 @@
 
 ## Raising issues
 
-What to build, and in what order, is planned in the **Notion roadmap** (see
-[NOTION_SETUP.md](NOTION_SETUP.md)). The agents work from **GitHub Issues**.
-An issue enters the pipeline in one of three ways:
+What to build, and in what order, is planned in this repo's **GitHub issues**:
+one issue per item, with labels as its status (see [ROADMAP.md](ROADMAP.md)).
+An issue enters the pipeline in one of two ways:
 
-1. **From the roadmap.** An item set to Ready for spec becomes an issue at the
-   next daily run, which also starts the Research Agent.
-2. **Human raises the ask on GitHub.** Open an issue with the
-   **Feature request** template (`.github/ISSUE_TEMPLATE/feature-request.md`)
-   — auto-labeled `needs-spec`. This is a *raw* ask: a paragraph of what's
-   needed and why, nothing more. It's the entry point for anything that
-   doesn't have a spec yet.
-3. **Spec Kit fans a scoped spec out into per-task issues.** In a local
+1. **A person raises the ask.** Open an issue with the **Feature request**
+   template (`.github/ISSUE_TEMPLATE/feature-request.md`), labeled `idea`. This
+   is a *raw* ask: a paragraph of what's needed and why. When you want it, add
+   `ready-for-spec`.
+2. **Spec Kit fans a scoped spec out into per-task issues.** In a local
    session, `/speckit.taskstoissues` turns each task in `tasks.md` into its own
    issue. The CI agents do not do this.
 
-People decide in Notion (Ready for spec, Spec approved, On hold, Dropped).
-What happened comes from GitHub: issues, labels and PRs are the record, and
-`notion-roadmap.yml` copies it to Notion, never the other way around.
+People decide (`ready-for-spec`, `spec-approved`, `on-hold`, `dropped`, merging).
+`roadmap.yml` records what happened and starts the agents.
 
 ## State machine
 
-The names in brackets are the item's Status in Notion.
+The names in brackets are the labels on the issue.
 
 ```
-[Idea] ─ you ─▶ [Ready for spec]
-   │ daily spec run, or label: needs-spec
-   ▼
-[Spec being written] ─ Research Agent; if unclear: comment + needs-clarification,
-   │                    human answers in the spec's Slack channel (copied back,
-   │                    agent restarted) or on the issue + re-adds needs-spec
-   ▼
-[Spec PR raised]    ── draft spec PR; human reviews and merges
-   │ UI changes (ux-required)? label: needs-ux
-   ├──▶ UX Agent: ux.md + mockups in a draft ux: PR; human reviews and
-   │    merges (the item's Status stays Spec PR raised)
+[idea]
    │ you
    ▼
-[Spec approved]
-   │ daily build run, or label: spec-approved (starts right away)
+[ready-for-spec]
+   │ roadmap.yml, when the stream is free
    ▼
-[Being built]       ── Dev Agent (stops if blocked, spec or UX not merged)
+[spec-being-written] ─ Research Agent; if unclear: comment + waiting-for-you,
+   │                    you answer in the spec's Slack channel (copied back,
+   │                    agent restarted) or on the issue + add ready-for-spec
    ▼
-[Build PR raised]   ── draft PR; Review Agent comments; /fix runs the Fix
-   │                   Agent on the comments; human approves and merges
+[spec-pr-raised]     ── draft spec PR
+   │ you: merge it, or add spec-approved
    ▼
-[Live]
+[spec-approved]
+   │ UI changes (ux-required)? needs-ux starts the UX Agent: ux.md +
+   │ mockups in a draft ux: PR; you review and merge it
+   │ roadmap.yml, when Needs first is live and the stream is free
+   ▼
+[being-built]        ── Dev Agent (on-hold if it is blocked or finds a gap)
+   ▼
+[build-pr-raised]    ── draft PR; Review Agent comments; /fix runs the Fix
+   │                    Agent on the comments; you approve and merge
+   ▼
+[live]               ── the issue is closed
 ```
-
-Agents have no Notion access. A plain Actions workflow moves the items, based
-on real GitHub events. See [NOTION_SETUP.md](NOTION_SETUP.md).
 
 ## Labels used
 
@@ -60,16 +55,14 @@ label: [LABELS.md](LABELS.md).
 
 | Label | Meaning | Set by |
 |---|---|---|
-| `needs-spec` | Command: draft a spec (removed on start) | Human |
-| `needs-clarification` | Questions are waiting for answers (mirrored to the spec's Slack channel; removed when answers come back) | Research Agent |
-| `spec` / `spec-in-review` | Spec PR open | Research Agent |
+| The status labels above, plus `on-hold` and `dropped` | See [ROADMAP.md](ROADMAP.md#status) | You and `roadmap.yml` |
+| `waiting-for-you` | A question needs your answer (the Research Agent's are mirrored to the spec's Slack channel) | Research Agent, `roadmap.yml` |
+| `spec` | Spec PR | Research Agent |
 | `ux-required` | The spec has UI changes; design before build | Research Agent |
 | `needs-ux` | Command: design the front end (removed on start) | Start UX Agent workflow, or a human |
 | `design-system` | Design guideline issue; `needs-ux` on it writes `DESIGN.md` | Setup labels / issue form |
 | `ux` / `ux-in-review` | UX design PR open | UX Agent |
-| `spec-approved` | Command: implement (removed on start) | Human |
-| `agent-generated` / `in-review` | Implementation PR open | Dev Agent |
-| `blocked` | Waiting on another issue | Dev Agent |
+| `agent-generated` | Implementation PR | Dev Agent |
 
 ## Agent personas
 
@@ -101,10 +94,10 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-1. **Approving a spec:** merge the spec PR. For UI features, the UX Agent
-   starts (or add `needs-ux`); merge the UX PR too. Then set Spec approved in
-   Notion, or add `spec-approved` on the issue (admins and maintainers only).
-   Either one starts the Dev Agent, with no further approval.
+1. **Approving a spec, once:** merge the spec PR, or add `spec-approved` to the
+   issue (admins and maintainers only). For UI features, the UX Agent starts
+   after the merge (or add `needs-ux`); merge the UX PR too. The Dev Agent then
+   starts with no further approval.
 2. **Addressing review comments (optional):** comment `/fix` on the PR, or
    `/ui <command>` to refine its UI.
 3. **Merging:** always a human. Agents cannot approve PRs, and `main`

@@ -27,7 +27,7 @@ comment='### Questions from the Research Agent
 
 Q3) What happens to expired codes in open carts?
 
-Reply with your answers, then add the `needs-spec` label again.
+Reply with your answers, then add the `ready-for-spec` label again.
 
 <details><summary>Draft spec so far</summary>
 

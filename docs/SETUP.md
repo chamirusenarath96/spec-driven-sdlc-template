@@ -16,7 +16,6 @@ later steps assume earlier ones actually succeeded.
 | [`specify-cli`](https://github.com/github/spec-kit) (Spec Kit) | Installs the `/speckit.*` commands the agents drive | `uv tool install specify-cli` (needs [`uv`](https://docs.astral.sh/uv/)) |
 | GitHub Copilot (the gh-aw engine) | Runs all three agent personas, inside Actions | A Copilot Pro (or higher) plan and a fine-grained token with "Copilot Requests: Read". Switching to Claude needs an Anthropic API key, see [WORKFLOWS.md](WORKFLOWS.md#engine-and-models) |
 | Slack app (bot token), or an incoming webhook | Where CI/deploy/perf/digest/agent notifications land; with a bot token, also a channel per spec for the agent's questions | A Slack workspace you can add an app to |
-| Notion | The roadmap: what to build, in what order, and its status | A Notion workspace where you can create an internal integration |
 | [CodeRabbit](https://coderabbit.ai) (optional) | General-purpose automated code review on every PR, complementing the Review Agent — see [CODE_REVIEW.md](CODE_REVIEW.md) | Install the GitHub App at coderabbit.ai (your GitHub login, an OAuth-style grant only you can authorize) |
 
 Nothing above is optional if you want the full pipeline working — but you
@@ -215,24 +214,22 @@ gh secret set SLACK_WEBHOOK_URL
   what](../README.md#credentials-who-does-what).
 - Turn on secret scanning with push protection, and rotate keys every 90 days.
 
-## 7. Connect the Notion roadmap
+## 7. Set up the roadmap
 
-Follow [NOTION_SETUP.md](NOTION_SETUP.md) to create the roadmap and an
-integration that can read and update it. Then:
+The roadmap is this repo's issues, so there is nothing to connect. If you work
+in more than one stream, name them and run **Setup labels** again:
 
 ```bash
-gh secret set NOTION_TOKEN
+gh variable set ROADMAP_STREAMS --body "app, website"
 ```
 
 ```bash
-gh variable set NOTION_DATA_SOURCE_ID --body "<data source ID>"
+gh workflow run setup-labels.yml
 ```
 
-```bash
-gh workflow run notion-roadmap.yml -f task=check
-```
-
-**Expect:** a green run. A red one names each missing field or status.
+**Expect:** labels such as `stream: app` and `priority: high`. The rules, the
+optional Projects board and how to move an existing roadmap are in
+[ROADMAP.md](ROADMAP.md).
 
 ## 8. Install CodeRabbit (optional but recommended)
 
@@ -262,18 +259,18 @@ The complete test plan, level by level, is in
 [TESTING_WORKFLOWS.md](TESTING_WORKFLOWS.md). The stages below are in
 [LABELS.md](LABELS.md).
 
-1. Open a **Feature request** issue (labeled `needs-spec` automatically).
+1. Open a **Feature request** issue (labeled `idea`) and add `ready-for-spec`.
    **Expect:** the Research Agent runs and shows previews in the run summary;
    nothing is written while `staged: true`.
 2. Check the run with `gh aw logs` and `gh aw audit <run-id>`.
 3. When the previews look right, set up the GitHub App (step 6), remove
    `staged: true` from one workflow at a time, recompile and commit.
-4. Re-add `needs-spec`. **Expect:** a draft `spec:` PR and a Slack message.
+4. Add `ready-for-spec` again. **Expect:** a draft `spec:` PR and a Slack message.
    If you open a deliberately vague issue instead, **expect** a
    `#<prefix>-spec-<n>-…` channel with one message per question. Answer in the
    threads, reply `done`, and within ~10 minutes the answers appear on the
    issue and the Research Agent runs again.
-5. Merge it and label the issue `spec-approved`. **Expect:** a draft `feat:`
+5. Merge it, which approves the spec. **Expect:** the label `being-built`, a draft `feat:`
    PR, CI, and a review comment.
 6. Dispatch `perf.yml` and `project-digest.yml` once to check Slack.
 
@@ -281,8 +278,8 @@ The complete test plan, level by level, is in
 
 - The Slack app and the home channel are created by hand (step 5). Spec
   channels are then created and archived by `spec-slack.yml`.
-- The Notion roadmap and its integration are not created for you — step 7 is
-  manual, once, per project.
+- The GitHub Projects board is not created for you: it is optional, and only a
+  view (see [ROADMAP.md](ROADMAP.md#a-board-to-look-at-github-projects)).
 - CodeRabbit's GitHub App isn't installed for you — step 8 requires an
   OAuth-style grant only you can authorize, and its Slack connection lives
   in CodeRabbit's own dashboard, not in this repo.

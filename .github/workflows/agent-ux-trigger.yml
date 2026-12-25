@@ -77,7 +77,7 @@ jobs:
           ISSUE: ${{ steps.decide.outputs.issue }}
         run: |
           gh issue edit "$ISSUE" --add-label ux-required
-          gh issue comment "$ISSUE" --body "The spec is merged and needs UI/UX design. A maintainer: add the \`needs-ux\` label to start the UX Agent. (To have this happen automatically, set the \`AGENT_TRIGGER_TOKEN\` secret; see docs/SETUP.md.)"
+          gh issue comment "$ISSUE" --body "The spec is merged and needs UI/UX design before it is built. A maintainer: add the \`needs-ux\` label to start the UX Agent. (To have this happen automatically, set the \`AGENT_TRIGGER_TOKEN\` secret; see docs/SETUP.md.)"
 
       - name: Notify Slack
         if: steps.decide.outputs.required == 'true' && steps.label.outputs.started != 'true'
