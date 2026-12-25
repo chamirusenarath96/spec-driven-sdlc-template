@@ -139,7 +139,7 @@ gh variable set SLACK_APPROVERS --body "U0123ABC"
 | Review submitted | Approve, or request changes on, a PR | "PR approved", or "Changes requested" mentioning the PR author |
 | Deploy | `gh workflow run deploy.yml` | "Deploy success". The first run creates a `production` environment |
 | Benchmark | `gh workflow run perf.yml` | "Performance benchmark" with placeholder numbers |
-| Label alerts | Add `spec-approved` to an issue by hand | "Dev Agent started" in the specs channel |
+| Label alerts | Add `spec-approved` to an issue by hand | "Spec approved" in the specs channel |
 
 PRs from forks send nothing, because they cannot read secrets. Test from
 branches in the sandbox itself.
@@ -170,9 +170,10 @@ they would do in the run summary, so this is the safe way to test them.
 
 | Agent | Trigger | Expect |
 |---|---|---|
-| Research | Open a **Feature request** issue | `needs-spec` is removed. The run summary previews a spec PR or a questions comment |
+| Research | Open a **Feature request** issue and add `ready-for-spec` | The label becomes `spec-being-written`. The run summary previews a spec PR or a questions comment |
 | Research, questions path | Open a deliberately vague request ("make it faster") | The preview shows a "Questions from the Research Agent" comment |
-| Dev | Add `spec-approved` to an issue, then approve the deployment | A run that waits for your approval, then a preview |
+| Roadmap | Run `bash .github/scripts/test-roadmap.sh`, then dispatch **Roadmap** | The tests pass with made-up issues; the run is green and its log says what it corrected and started |
+| Dev | Add `spec-approved` to an issue whose spec is merged or in an open spec PR | The label becomes `being-built`, then a preview |
 | Review | Open a PR titled `feat: test` | A preview of review comments |
 
 Inspect runs with `gh aw logs` (cost and tokens per run) and
@@ -187,12 +188,11 @@ Set up the GitHub App and remove `staged: true` **one workflow at a time**,
 starting with Research. See [SETUP.md](SETUP.md#6-set-secrets-the-approval-environment-and-the-github-app).
 Then walk one issue through every stage in [LABELS.md](LABELS.md):
 
-1. Open a Feature request. **Expect:** a draft `spec:` PR, `spec-in-review`
-   on the issue, and a Slack alert.
-2. Merge the spec PR, add `spec-approved`, approve the deployment.
-   **Expect:** a draft `feat:` PR with `Closes #N`, `in-review` on the issue,
+1. Open a Feature request and add `ready-for-spec`. **Expect:** a draft `spec:`
+   PR, `spec-pr-raised` on the issue, and a Slack alert.
+2. Merge the spec PR. **Expect:** the label `being-built`, then a draft `feat:` PR with `Closes #N`, `build-pr-raised` on the issue,
    CI and the security scan running on it, and Review Agent comments.
-3. Mark it ready and merge. **Expect:** the issue closes and `deploy.yml` runs.
+3. Mark it ready and merge. **Expect:** the issue closes as `live` and `deploy.yml` runs.
 
 ### Level 5: a Slack channel per spec
 
@@ -207,7 +207,7 @@ gh variable set SLACK_APP_PREFIX --body "sandbox"
 | Test | Expect |
 |---|---|
 | Open a vague Feature request | A `#sandbox-spec-<n>-<slug>` channel with one message per question |
-| Reply in the threads, then post `done` | Within about 10 minutes: an "Answers from Slack" comment, `needs-clarification` removed, the Research Agent running again |
+| Reply in the threads, then post `done` | Within about 10 minutes: an "Answers from Slack" comment, `waiting-for-you` removed, the Research Agent running again |
 | Close the issue | The channel is archived |
 | Run a step by hand | `gh workflow run spec-slack.yml -f issue=<n>`, then `gh workflow run spec-slack-sync.yml` |
 

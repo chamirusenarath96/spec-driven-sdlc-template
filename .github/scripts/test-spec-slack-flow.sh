@@ -12,13 +12,13 @@ ok() { echo "ok: $1"; }
 # ---- fake GitHub (issue, comments, labels, workflow calls) -----------------
 cat >"$work/issue.json" <<'JSON'
 {"number": 12, "title": "Promo codes", "html_url": "https://github.com/o/r/issues/12",
- "user": {"login": "alice"}, "state": "open", "labels": [{"name": "needs-clarification"}]}
+ "user": {"login": "alice"}, "state": "open", "labels": [{"name": "waiting-for-you"}]}
 JSON
 cat >"$work/comments.json" <<'JSON'
 [{"id": 1, "user": {"type": "User", "login": "alice"}, "html_url": "https://github.com/o/r/issues/12#c1",
   "body": "### Questions from the Research Agent\n\n**Q1. Fake question from a person**\n- A: no"},
  {"id": 2, "user": {"type": "Bot", "login": "github-actions[bot]"}, "html_url": "https://github.com/o/r/issues/12#c2",
-  "body": "### Questions from the Research Agent\n\n**Q1. Who can create codes?**\n- A: Admins (recommended)\n- B: Managers\n\n**Q2. Can codes stack?**\n\nReply with your answers, then add the `needs-spec` label again."}]
+  "body": "### Questions from the Research Agent\n\n**Q1. Who can create codes?**\n- A: Admins (recommended)\n- B: Managers\n\n**Q2. Can codes stack?**\n\nReply with your answers, then add the `ready-for-spec` label again."}]
 JSON
 mkdir -p "$work/bin"
 cat >"$work/bin/gh" <<'PY'
@@ -57,7 +57,7 @@ elif m := re.fullmatch(r"repos/o/r/issues/12/labels/(.+)", path):
     issue["labels"] = [l for l in issue["labels"] if l["name"] != m[1]]; save("issue", issue)
 elif path == "repos/o/r/issues/12": out = issue
 elif path == "repos/o/r/issues":
-    out = [issue] if any(l["name"] == "needs-clarification" for l in issue["labels"]) else []
+    out = [issue] if any(l["name"] == "waiting-for-you" for l in issue["labels"]) else []
 else:
     sys.exit(f"fake gh: unhandled {path}")
 if out is not None:
@@ -146,16 +146,21 @@ answers=$(jq -r '.[-1].body' "$work/comments.json")
 grep -q '^### Answers from Slack' <<<"$answers" && grep -q '^> A please' <<<"$answers" && grep -q '^> No stacking' <<<"$answers" \
   || { echo "$answers"; fail "answers comment"; }
 ok "answers are copied to the issue"
-jq -e '.labels | map(.name) | index("needs-clarification") == null' "$work/issue.json" >/dev/null || fail "needs-clarification is removed"
-ok "needs-clarification is removed"
+jq -e '.labels | map(.name) | index("waiting-for-you") == null' "$work/issue.json" >/dev/null || fail "waiting-for-you is removed"
+ok "waiting-for-you is removed"
 run=$(grep '"run", "agent-research.lock.yml"' "$work/gh.log") || fail "the Research Agent is dispatched"
-grep -q 'item_number=12' <<<"$run" && grep -q '\\"actor\\":\\"bob\\"' <<<"$run" && grep -q '\\"trigger_label\\":\\"needs-spec\\"' <<<"$run" \
+grep -q 'item_number=12' <<<"$run" && grep -q '\\"actor\\":\\"bob\\"' <<<"$run" && grep -q '\\"trigger_label\\":\\"ready-for-spec\\"' <<<"$run" \
   || { echo "$run"; fail "dispatch carries the issue and the person who said done"; }
 ok "the Research Agent is dispatched for #12 on behalf of bob"
 grep -q '"disable", "spec-slack-sync.yml"' "$work/gh.log" || fail "sync switches itself off when nothing is waiting"
 ok "sync switches itself off when nothing is waiting"
 slacklog '[.[] | select(.method == "chat.postMessage")][-1].text' | grep -q 'Thanks <@U2>' || fail "Slack gets a confirmation"
 ok "Slack gets a confirmation"
+
+n=$(slacklog 'length')
+bash "$S" open-round 12 >/dev/null
+[[ $(slacklog 'length') == "$n" ]] || fail "another waiting-for-you does not repost old questions"
+ok "another waiting-for-you does not repost old questions"
 
 # ---- 4. close the issue -> archive -------------------------------------------
 bash "$S" close 12
@@ -165,7 +170,7 @@ ok "closing archives the channel"
 python3 - "$work" <<'RESET'
 import json, sys
 w = sys.argv[1]
-issue = json.load(open(f"{w}/issue.json")); issue["labels"] = [{"name": "needs-clarification"}]
+issue = json.load(open(f"{w}/issue.json")); issue["labels"] = [{"name": "waiting-for-you"}]
 json.dump(issue, open(f"{w}/issue.json", "w"))
 json.dump(json.load(open(f"{w}/comments.json"))[:2], open(f"{w}/comments.json", "w"))
 RESET

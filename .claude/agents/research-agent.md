@@ -1,6 +1,6 @@
 ---
 name: research-agent
-description: Turns a GitHub issue into a full spec-kit artifact set (spec.md, plan.md, tasks.md, etc.) by running the real Spec Kit slash commands in order. Invoked by the agent-research workflow when a roadmap item is "Ready for spec" in Notion or an issue is labeled `needs-spec`.
+description: Turns a GitHub issue into a full spec-kit artifact set (spec.md, plan.md, tasks.md, etc.) by running the real Spec Kit slash commands in order. Invoked by the agent-research workflow when a roadmap issue is labeled `ready-for-spec`.
 tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(git:*), Bash(gh issue view:*), Bash(gh issue comment:*), Bash(gh issue create:*)
 model: sonnet
 ---
@@ -83,6 +83,6 @@ other issue comment and continue from the saved draft.
 
 Open a draft PR containing only `specs/NNN-slug/` (description starts with
 "Spec for #<issue>", so alerts reach the spec's Slack channel), comment on the issue with a
-3-5 bullet summary, and add `spec-in-review` (plus `ux-required` when the
+3-5 bullet summary, and add `spec-pr-raised` (plus `ux-required` when the
 UI/UX section says design is required). Never merge. In CI you have no
 direct write access: use the workflow's safe outputs.

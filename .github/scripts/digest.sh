@@ -50,12 +50,12 @@ ${task_lines:-No specs with tasks yet}"
 
 fields=$(jq -nc \
   --arg ci "$(last_run ci.yml)" --arg deploy "$(last_run deploy.yml)" \
-  --arg spec "$(count needs-spec)" --arg q "$(count needs-clarification)" \
-  --arg review "$(count spec-in-review)" --arg dev "$(count in-review)" \
-  --arg blocked "$(count blocked)" --arg open "$(jq length <<<"$prs")" '
+  --arg spec "$(count ready-for-spec)" --arg q "$(count waiting-for-you)" \
+  --arg review "$(count spec-pr-raised)" --arg dev "$(count build-pr-raised)" \
+  --arg hold "$(count on-hold)" --arg open "$(jq length <<<"$prs")" '
   [["CI on main", $ci], ["Last deploy", $deploy], ["Waiting for a spec", $spec],
    ["Questions to answer", $q], ["Specs in review", $review], ["Code in review", $dev],
-   ["Blocked", $blocked], ["Open PRs", $open]] | map({label: .[0], value: .[1]})')
+   ["On hold", $hold], ["Open PRs", $open]] | map({label: .[0], value: .[1]})')
 
 # Spec pipeline: what the Research Agent produced and what waits on people.
 issues_with() {
@@ -66,17 +66,17 @@ since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u +%Y
 new_specs=$(gh pr list --state all --limit 50 --search "spec: in:title created:>=$since" --json number,title,url,state \
   --jq '.[] | select(.title | startswith("spec: ")) | "• <\(.url)|#\(.number)> \(.title[0:70] | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;") | gsub("\\|"; "/")) (\(.state | ascii_downcase))"' 2>/dev/null || true)
 section() { printf '*%s*\n%s\n\n' "$1" "${2:-None}"; }
-spec_details="$(section "Questions waiting for you" "$(issues_with needs-clarification || true)")
+spec_details="$(section "Questions waiting for you" "$(issues_with waiting-for-you || true)")
 
-$(section "Specs ready for review" "$(issues_with spec-in-review || true)")
+$(section "Specs ready for review" "$(issues_with spec-pr-raised || true)")
 
 $(section "UX designs ready for review" "$(issues_with ux-in-review || true)")
 
 $(section "Spec PRs from the last 24 hours" "$new_specs")
 
 $(section "Feature progress" "${task_lines:-No specs with tasks yet}")"
-spec_fields=$(jq -nc --arg spec "$(count needs-spec)" --arg q "$(count needs-clarification)" \
-  --arg review "$(count spec-in-review)" --arg ux "$(count ux-in-review)" --arg approved "$(count spec-approved)" '
+spec_fields=$(jq -nc --arg spec "$(count ready-for-spec)" --arg q "$(count waiting-for-you)" \
+  --arg review "$(count spec-pr-raised)" --arg ux "$(count ux-in-review)" --arg approved "$(count spec-approved)" '
   [["Waiting for a spec", $spec], ["Questions to answer", $q], ["Specs in review", $review], ["UX in review", $ux], ["Approved for dev", $approved]]
   | map({label: .[0], value: .[1]})')
 pr_details="*Open pull requests*

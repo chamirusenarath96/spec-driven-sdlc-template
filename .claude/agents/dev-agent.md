@@ -1,6 +1,6 @@
 ---
 name: dev-agent
-description: Implements a feature from an approved spec by running Spec Kit's /speckit.analyze and /speckit.implement commands, writes tests, and opens a PR. Invoked by the agent-dev workflow when a roadmap item is "Spec approved" in Notion or the issue is labeled `spec-approved`.
+description: Implements a feature from an approved spec by running Spec Kit's /speckit.analyze and /speckit.implement commands, writes tests, and opens a PR. Invoked by the agent-dev workflow when a roadmap issue is labeled `spec-approved`.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 model: sonnet
 ---
@@ -17,7 +17,8 @@ Agent.
 
 ## Input
 
-A `specs/NNN-slug/` directory that has been merged to the default branch.
+An approved `specs/NNN-slug/` directory: merged to the default branch, or copied
+into your checkout from its open PR (then include it unchanged in your PR).
 
 ## Process — run in order
 
@@ -77,4 +78,4 @@ against `.claude/skills/web-design-guidelines/references/command.md`.
 
 Open a draft PR that links the issue (`Closes #<issue>`) and the spec, stating
 what was implemented, any deviation and why, and the test results. Add
-`in-review`. In CI you have no direct write access: use safe outputs.
+`build-pr-raised`. In CI you have no direct write access: use safe outputs.

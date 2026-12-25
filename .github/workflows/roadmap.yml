@@ -1,0 +1,68 @@
+name: Roadmap
+
+# Keeps the roadmap issues right and starts the agents (plain Actions, no AI
+# credits). One issue is one item, and its labels are its status:
+#   label, issue or PR event   correct all items, then start what is ready
+#   an agent run finished      the same, to pick up its PR or questions
+#   daily, or by hand          the same, as a safety net
+# Rules: docs/ROADMAP.md. Script: .github/scripts/roadmap.sh.
+
+on:
+  schedule:
+    - cron: "13 1 * * *"   # UTC; 6:43 am in UTC+5:30
+  workflow_dispatch:
+  issues:
+    types: [labeled, unlabeled, closed, reopened]
+  pull_request:
+    types: [opened, reopened, edited, closed]
+  # PRs and labels made with the default token start no workflows, so the end
+  # of the run that made them is the signal.
+  workflow_run:
+    workflows: [Research Agent, Dev Agent, UX Agent]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  # One run at a time. GitHub drops the older of two waiting runs, which is
+  # fine: every run looks at all items.
+  group: roadmap
+  cancel-in-progress: false
+
+jobs:
+  roadmap:
+    # PRs from forks get a read-only token and never count for the roadmap.
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      (github.event_name != 'issues' || !github.event.label ||
+       (github.event.action == 'unlabeled' && github.event.label.name == 'waiting-for-you') ||
+       (github.event.action == 'labeled' && contains(fromJSON('["idea", "ready-for-spec", "spec-pr-raised", "spec-approved", "build-pr-raised", "live", "on-hold", "dropped", "waiting-for-you"]'), github.event.label.name)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write    # labels, question line and comment, closing, failure issue
+      actions: write   # start the Research and Dev Agents
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      # The default branch, so a PR cannot change the script that gets the token.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Correct the items and start what is ready
+        run: bash .github/scripts/roadmap.sh sync
+
+      - name: File issue on failure
+        if: failure()
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: roadmap
+          priority: P2
+          dedupe: "true"
+          summary: "The roadmap could not be read or updated. Labels may be out of date, and no agent starts, until a run succeeds."

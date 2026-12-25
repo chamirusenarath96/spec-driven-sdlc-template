@@ -2,9 +2,14 @@
 # Dev Agent. After editing: `gh aw compile`, commit this file AND
 # agent-dev.lock.yml. Never edit the lock file by hand.
 on:
-  label_command:
-    name: spec-approved   # add only after the spec PR is merged
-    events: [issues]
+  # Started by roadmap.yml for an issue labeled spec-approved, on behalf of the
+  # person who approved the spec; `roles` is checked against that person.
+  workflow_dispatch:
+    inputs:
+      item_number:
+        description: Issue number to build
+        required: true
+        type: string
   # Only admins and maintainers can start it. Merging the PR it opens stays
   # manual (protect main, docs/SETUP.md). To require approval before every
   # run as well, add `manual-approval: agent-approval` (an environment with
@@ -50,6 +55,13 @@ timeout-minutes: 45
 steps:
   - name: Install vetted agent skills
     run: python3 .github/scripts/skills.py install
+  # The label spec-approved also approves a spec whose PR is still open.
+  - name: Add the approved spec if its PR is still open
+    env:
+      GH_TOKEN: ${{ github.token }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      ITEM: ${{ github.event.inputs.item_number }}
+    run: bash .github/scripts/roadmap.sh spec-files "$ITEM"
 
 safe-outputs:
   staged: true            # preview only. Remove once the previews look right.
@@ -67,7 +79,7 @@ safe-outputs:
   add-comment:
     max: 1
   add-labels:
-    allowed: [in-review, blocked]
+    allowed: [build-pr-raised, on-hold]
     max: 1
 ---
 
@@ -80,17 +92,21 @@ commands. For each one, open `.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 
 `.claude/commands/speckit.<name>.md` (older Spec Kit), whichever exists, and follow its instructions, using the
 text after the command name as its argument.
 
-Target issue: #${{ github.event.issue.number || github.event.inputs.item_number }}.
+Target issue: #${{ github.event.inputs.item_number }}.
 
-1. **Blockers first.** If the issue is blocked by another issue that is still
-   open, comment which one, add the label `blocked`, and stop.
-2. Find the merged `specs/NNN-slug/` directory for this issue. If it is not on
-   the default branch, comment that the spec PR must be merged first and stop.
+Whenever a step below says to stop, comment why and add the label `on-hold`.
+
+1. **Blockers first.** If the issue depends on another issue that is still
+   open, say which one and stop.
+2. Find the `specs/NNN-slug/` directory for this issue. It is approved. If its
+   PR is still open, the files are already in your checkout but not on the
+   default branch: include them unchanged in your pull request, and say in its
+   description that it contains that spec, so the spec PR can be closed. If
+   there is no such directory, stop.
 3. **Front end.** If `spec.md` says "UI/UX design: required" (or the issue
    has the label `ux-required`), `specs/NNN-slug/ux.md` must also be on the
-   default branch. If it is not, comment that the UX design must be merged
-   first (add `needs-ux` to start the UX Agent), add the label `blocked`, and
-   stop. If it is, build every UI change exactly as `ux.md` and its mockups
+   default branch. If it is not, say that the UX design must be merged first
+   (add `needs-ux` to start the UX Agent) and stop. If it is, build every UI change exactly as `ux.md` and its mockups
    show: layout, states, copy, accessibility. Do not invent design. For any UI
    work, follow `.claude/skills/DESIGN_SKILLS.md`: build with **shadcn/ui**
    components (each mockup element's `data-component` names it; add missing
@@ -109,10 +125,10 @@ Target issue: #${{ github.event.issue.number || github.event.inputs.item_number 
    Use `frontend-design` only where `ux.md` leaves something open. Before
    opening the PR, do a final pass with `impeccable/reference/polish.md` and
    check your UI code against `web-design-guidelines/references/command.md`.
-4. Run `/speckit.analyze`. Stop and comment if it finds a real gap.
+4. Run `/speckit.analyze`. Stop if it finds a real gap.
 5. Run `/speckit.implement`, then the tests and linter. Create any missing
    directory with `mkdir -p <dir>` before writing files into it.
 6. Open one pull request with `Closes #<issue>` and a link to the spec, and add
-   the label `in-review`. If tests could not run, say so in the description.
+   the label `build-pr-raised`. If tests could not run, say so in the description.
 
 You cannot write to GitHub directly; use safe outputs.

@@ -1,8 +1,8 @@
 ---
 name: Feature request
-about: A business ask for the Research Agent to turn into a spec
+about: A roadmap item: a feature or fix the agents can spec and build
 title: ""
-labels: needs-spec
+labels: idea
 ---
 
 ## What's needed
@@ -20,7 +20,14 @@ this is, the less it has to guess.>
 <Anything the solution must respect — technical, legal, UX. Leave blank if
 none.>
 
+## Roadmap
+
+<!-- Needs first: issue numbers that must be live before this is built, such as #12, #14. -->
+**Needs first:**
+<!-- Order: a number; lower goes first within the same priority. -->
+**Order:**
+**Question for you:**
+
 ---
-Labeling this issue `needs-spec` (default on this template) triggers the
-Research Agent. See [docs/AGENTS.md](../../docs/AGENTS.md) for the full
-pipeline.
+New items are an `idea`. A maintainer adds `ready-for-spec` to start the
+Research Agent. See [docs/ROADMAP.md](../../docs/ROADMAP.md).

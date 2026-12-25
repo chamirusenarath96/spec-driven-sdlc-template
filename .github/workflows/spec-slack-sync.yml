@@ -47,4 +47,4 @@ jobs:
           component: slack
           priority: P2
           dedupe: "true"
-          summary: "Answers in a spec's Slack channel could not be copied to its issue. Answer on the issue and re-add needs-spec to keep going."
+          summary: "Answers in a spec's Slack channel could not be copied to its issue. Answer on the issue and re-add ready-for-spec to keep going."

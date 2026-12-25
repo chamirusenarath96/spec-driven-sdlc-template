@@ -18,6 +18,6 @@ Numbers are zero-padded and monotonically increasing across the whole repo
 (not per-author) — check the highest existing `NNN-` prefix before creating a
 new one.
 
-Do not hand-edit a spec after its item is **Spec approved** on the Notion
-roadmap without also updating the linked issue — the Dev Agent treats
+Do not hand-edit a spec after its issue is `spec-approved`
+without also updating the linked issue — the Dev Agent treats
 `specs/NNN-slug/` as the source of truth for what to build.

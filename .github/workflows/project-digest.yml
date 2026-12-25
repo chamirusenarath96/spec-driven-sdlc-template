@@ -69,5 +69,5 @@ jobs:
           summary: "What the Research Agent produced and what is waiting on you"
           fields: ${{ steps.digest.outputs.spec_fields }}
           details: ${{ steps.digest.outputs.spec_details }}
-          link: "${{ github.server_url }}/${{ github.repository }}/issues?q=is%3Aopen+label%3Aneeds-clarification%2Cspec-in-review"
+          link: "${{ github.server_url }}/${{ github.repository }}/issues?q=is%3Aopen+label%3Awaiting-for-you%2Cspec-pr-raised"
           link-text: "Open spec issues"

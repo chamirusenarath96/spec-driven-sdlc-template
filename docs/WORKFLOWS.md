@@ -23,8 +23,8 @@ a PR whose lock files are stale.
 
 | Workflow | Trigger | Who | Engine | AI credits run / day |
 |---|---|---|---|---|
-| `agent-research.md` | `needs-spec` label on an issue | admin, maintainer, write | Copilot (`sonnet`) | 150 / 400 |
-| `agent-dev.md` | `spec-approved` label | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
+| `agent-research.md` | `roadmap.yml`, for `ready-for-spec` issues | admin, maintainer, write | Copilot (`sonnet`) | 150 / 400 |
+| `agent-dev.md` | `roadmap.yml`, for approved specs | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
 | `agent-review.md` | `feat:` / `agent-generated` PR opened or updated | admin, maintainer, write | Copilot (`gpt-5`) | 50 / 300 |
 | `agent-ux.md` | `needs-ux` label (added by `agent-ux-trigger.yml` when a spec that needs UI merges) | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
 | `agent-fix.md` | `/fix` comment on a PR (or inline review comment) | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
@@ -37,10 +37,10 @@ if any fails its hash or vetting check. Related plain workflows:
 `AGENT_TRIGGER_TOKEN`), `skills-vet.yml` (gate on lock changes) and
 `skills-update.yml` (weekly pin-bump PR).
 
-Command labels are removed when the run starts; add the label again to re-run.
-The Research and Dev workflows can also be dispatched manually with
-`item_number`. With the Notion roadmap, `notion-roadmap.yml` dispatches them once
-a day for items marked Ready for spec or Spec approved.
+`roadmap.yml` dispatches the Research and Dev workflows with `item_number`, on
+behalf of the person who decided (see [Roadmap](#roadmap-plain-github-actions)).
+You can dispatch them yourself too, which skips the queue. `needs-ux` is removed
+when the UX run starts; add it again to re-run.
 
 ### Safe outputs
 
@@ -103,7 +103,7 @@ workflow. Raise them only after checking real usage with `gh aw logs`.
 Each agent run is billed in GitHub Copilot AI credits (1 credit = $0.01) to
 the owner of `COPILOT_GITHUB_TOKEN`, capped per run and per day by the numbers in
 the table above. A clarification round ends the run, and waiting costs no AI.
-Every restart, whether from Slack or by re-adding `needs-spec`, is a new run
+Every restart, whether from Slack or by re-adding `ready-for-spec`, is a new run
 that starts from scratch and counts against the daily cap. The agent keeps its
 draft spec in the questions comment so the next run can continue from it. See
 the README, [What it costs](../README.md#what-it-costs).
@@ -112,8 +112,8 @@ the README, [What it costs](../README.md#what-it-costs).
 
 | Workflow | Trigger | Does | Permissions |
 |---|---|---|---|
-| `spec-slack.yml` | `needs-clarification` added; `needs-spec` added again; issue closed; manual with `issue` | Creates or reuses `#<prefix>-spec-<issue>-<slug>`, posts one message per question, switches the sync on; stops waiting if answered on GitHub; archives on close | `issues: write`, `actions: write` |
-| `spec-slack-sync.yml` | Every 10 minutes while switched on; manual | When someone in `SLACK_USER_MAP` says `done` or reacts ✅, copies the answers to the issue, removes `needs-clarification` and dispatches the Research Agent; switches itself off when nothing is waiting | `issues: write`, `actions: write` |
+| `spec-slack.yml` | `waiting-for-you` added; `ready-for-spec` added again; issue closed; manual with `issue` | Creates or reuses `#<prefix>-spec-<issue>-<slug>`, posts one message per question, switches the sync on; stops waiting if answered on GitHub; archives on close | `issues: write`, `actions: write` |
+| `spec-slack-sync.yml` | Every 10 minutes while switched on; manual | When someone in `SLACK_USER_MAP` says `done` or reacts ✅, copies the answers to the issue, removes `waiting-for-you` and dispatches the Research Agent; switches itself off when nothing is waiting | `issues: write`, `actions: write` |
 
 Both call `.github/scripts/spec-slack.sh`; its pure parts are tested by
 `test-spec-slack.sh` and the whole round trip by `test-spec-slack-flow.sh`
@@ -122,18 +122,20 @@ Research Agent is restarted with `workflow_dispatch`, and gh-aw checks the
 repository role of the person who said done (`aw_context.actor`), not the
 bot's. Failures file one `slack` issue (P2), however often the job fails.
 
-## Notion roadmap (plain GitHub Actions)
+## Roadmap (plain GitHub Actions)
 
 | Workflow | Trigger | Does | Permissions |
 |---|---|---|---|
-| `notion-roadmap.yml` | Two daily runs; PR opened, edited, closed; `needs-spec`, `spec-approved`, `needs-clarification`, `blocked` labels; manual with `task` | Corrects PR links and statuses in Notion. The daily runs then start the Research or Dev Agent for the next item of each stream | `issues: write`, `actions: write` |
+| `roadmap.yml` | A roadmap label added; `waiting-for-you` removed; issue closed or reopened; PR opened, edited or closed; a Research, Dev or UX run finished; daily; manual | Corrects the status label of every item, writes questions, closes live and dropped items, then starts the Research or Dev Agent for the next item of each stream | `issues: write`, `actions: write` |
 
-It calls `.github/scripts/notion-roadmap.sh`, tested by
-`test-notion-roadmap.sh` (fake Notion and `gh`). It always checks out the
-default branch, so a PR cannot change the script that receives the token, and
-ignores fork PRs. Agents are started with `workflow_dispatch`, and gh-aw checks
-the repository role of `NOTION_ACTOR`. Failures file one `notion` issue (P2).
-Rules and setup: [NOTION_SETUP.md](NOTION_SETUP.md).
+It calls `.github/scripts/roadmap.sh`, tested by `test-roadmap.sh` (fake `gh`).
+Every run looks at all items, so a missed event is repaired by the next one. It
+always checks out the default branch, so a PR cannot change the script that
+receives the token, and ignores fork PRs. It checks the role of the person who
+added the label or merged the spec, and starts the agent with
+`workflow_dispatch` on their behalf; gh-aw checks the role again. Failures file
+one `roadmap` issue (P2), and nothing starts while an item can't be read.
+Rules: [ROADMAP.md](ROADMAP.md).
 
 ## CI / Deploy / Perf / Digest / Agent-Notify (plain GitHub Actions)
 
@@ -177,7 +179,6 @@ same for humans and agents.
 | `AGENT_APP_PRIVATE_KEY` (+ variable `AGENT_APP_CLIENT_ID`) | Research, Dev | Opens PRs that trigger CI, once not staged |
 | `SLACK_BOT_TOKEN` (+ variables `SLACK_HOME_CHANNEL`, `SLACK_APP_PREFIX`, `SLACK_USER_MAP`) | every Slack caller, `spec-slack.yml`, `spec-slack-sync.yml` | Posts to the home channel and runs the channel per spec. Preferred over the webhook when both are set |
 | `SLACK_WEBHOOK_URL` | `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, `agent-notify.yml` | Posts to one Slack channel when there is no bot token. With neither, notifications are skipped with a notice |
-| `NOTION_TOKEN` (+ variables `NOTION_DATA_SOURCE_ID`, optional `NOTION_ACTOR`, `NOTION_PROJECT_ID`) | `notion-roadmap.yml` | Reads and updates the roadmap. Without it the workflow does nothing |
 | `GITHUB_TOKEN` (default) | all workflows | Standard Actions token; `gh-aw` safe-outputs and `project-digest.yml`'s `gh` calls use this |
 
 See [`.env.example`](../.env.example) for the same list with local-dev

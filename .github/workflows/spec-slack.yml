@@ -1,10 +1,10 @@
 name: Spec Slack channel
 
 # One Slack channel per spec (plain Actions, no agent, no AI credits).
-#   needs-clarification added -> create or reuse #<prefix>-spec-<issue>-<slug>,
+#   waiting-for-you added -> create or reuse #<prefix>-spec-<issue>-<slug>,
 #                                invite people, post one message per question,
 #                                switch on spec-slack-sync.yml
-#   needs-spec added again    -> someone answered on GitHub: stop waiting
+#   ready-for-spec added again    -> someone answered on GitHub: stop waiting
 #   issue closed              -> archive the channel
 # Needs SLACK_BOT_TOKEN. Labels added by the agent only trigger this once the
 # GitHub App is set up (Level 4). See README "A Slack channel per spec".
@@ -30,8 +30,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event.action == 'closed' ||
-      github.event.label.name == 'needs-clarification' ||
-      github.event.label.name == 'needs-spec'
+      github.event.label.name == 'waiting-for-you' ||
+      github.event.label.name == 'ready-for-spec'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -48,6 +48,7 @@ jobs:
       SLACK_USER_MAP: ${{ vars.SLACK_USER_MAP }}
       SLACK_APPROVERS: ${{ vars.SLACK_APPROVERS }}
       ISSUE: ${{ github.event.issue.number || inputs.issue }}
+      REPOST: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -62,11 +63,11 @@ jobs:
           fi
 
       - name: Post the questions
-        if: steps.gate.outputs.run == 'true' && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'needs-clarification')
+        if: steps.gate.outputs.run == 'true' && (github.event_name == 'workflow_dispatch' || github.event.label.name == 'waiting-for-you')
         run: bash .github/scripts/spec-slack.sh open-round "$ISSUE"
 
       - name: Stop waiting (answered on GitHub)
-        if: steps.gate.outputs.run == 'true' && github.event.label.name == 'needs-spec'
+        if: steps.gate.outputs.run == 'true' && github.event.label.name == 'ready-for-spec'
         run: bash .github/scripts/spec-slack.sh resumed "$ISSUE"
 
       - name: Archive the channel
@@ -80,4 +81,4 @@ jobs:
           component: slack
           priority: P2
           dedupe: "true"
-          summary: "Could not mirror issue #${{ env.ISSUE }} to its Slack channel. Answers can still be given on the issue; re-add needs-spec to restart the agent."
+          summary: "Could not mirror issue #${{ env.ISSUE }} to its Slack channel. Answers can still be given on the issue; re-add ready-for-spec to restart the agent."
