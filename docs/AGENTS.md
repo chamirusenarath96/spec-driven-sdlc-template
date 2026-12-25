@@ -2,47 +2,52 @@
 
 ## Raising issues
 
-There is one tool for tickets in this template: **GitHub Issues**, tracked on
-a **GitHub Project (v2)** board (see [PROJECT_SETUP.md](PROJECT_SETUP.md)) —
-no separate PM tool. There are two distinct ways an issue enters this
-pipeline, and they answer different questions ("what should we build" vs.
-"how do we track the pieces of something already scoped"):
+What to build, and in what order, is planned in the **Notion roadmap** (see
+[NOTION_SETUP.md](NOTION_SETUP.md)). The agents work from **GitHub Issues**.
+An issue enters the pipeline in one of three ways:
 
-1. **Human raises the initial ask.** Open an issue with the
+1. **From the roadmap.** An item set to Ready for spec becomes an issue at the
+   next daily run, which also starts the Research Agent.
+2. **Human raises the ask on GitHub.** Open an issue with the
    **Feature request** template (`.github/ISSUE_TEMPLATE/feature-request.md`)
    — auto-labeled `needs-spec`. This is a *raw* ask: a paragraph of what's
    needed and why, nothing more. It's the entry point for anything that
    doesn't have a spec yet.
-2. **Spec Kit fans a scoped spec out into per-task issues.** In a local
+3. **Spec Kit fans a scoped spec out into per-task issues.** In a local
    session, `/speckit.taskstoissues` turns each task in `tasks.md` into its own
    issue. The CI agents do not do this.
 
-Either way, the issue is what carries state through the pipeline via labels
-and its linked Project item — there's no second source of truth to keep in
-sync.
+People decide in Notion (Ready for spec, Spec approved, On hold, Dropped).
+What happened comes from GitHub: issues, labels and PRs are the record, and
+`notion-roadmap.yml` copies it to Notion, never the other way around.
 
 ## State machine
 
+The names in brackets are the item's Status in Notion.
+
 ```
-[Backlog]
-   │ label: needs-spec
+[Idea] ─ you ─▶ [Ready for spec]
+   │ daily spec run, or label: needs-spec
    ▼
-[Spec In Progress]  ── Research Agent; if unclear: comment + needs-clarification,
+[Spec being written] ─ Research Agent; if unclear: comment + needs-clarification,
    │                    human answers in the spec's Slack channel (copied back,
    │                    agent restarted) or on the issue + re-adds needs-spec
    ▼
-[Spec Ready for Review]   ── draft spec PR; human reviews and merges
-   │ label: spec-approved + approve agent-approval
+[Spec PR raised]    ── draft spec PR; human reviews and merges
+   │ you
    ▼
-[Approved for Dev]  ── Dev Agent (stops if blocked or spec not merged)
+[Spec approved]
+   │ daily build run, or label: spec-approved; then approve agent-approval
    ▼
-[In Review]         ── draft PR; Review Agent comments; human approves and merges
+[Being built]       ── Dev Agent (stops if blocked or spec not merged)
    ▼
-[Done]
+[Build PR raised]   ── draft PR; Review Agent comments; human approves and merges
+   ▼
+[Live]
 ```
 
-Agents do not move Project items. Use the Project's built-in workflows or move
-them by hand. See [PROJECT_SETUP.md](PROJECT_SETUP.md).
+Agents have no Notion access. A plain Actions workflow moves the items, based
+on real GitHub events. See [NOTION_SETUP.md](NOTION_SETUP.md).
 
 ## Labels used
 
@@ -72,7 +77,8 @@ it's a general-purpose reviewer that leaves comments, not a gate.
 
 ## Human checkpoints
 
-1. **Approving a spec:** merge the spec PR and add `spec-approved`.
+1. **Approving a spec:** merge the spec PR, then set Spec approved in Notion or
+   add `spec-approved` on the issue.
 2. **Starting implementation:** approve the `agent-approval` environment.
 3. **Merging:** always a human. The Review Agent only comments.
 

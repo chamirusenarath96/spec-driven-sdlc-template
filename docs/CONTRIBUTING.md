@@ -28,6 +28,6 @@ pipeline.
 ## Local setup
 
 See [SETUP.md](SETUP.md) for one-time repo setup (secrets, `gh-aw` compile,
-Project board). Once your stack is filled in, add local dev instructions
+Notion roadmap). Once your stack is filled in, add local dev instructions
 here (install, run, test commands) — kept separate from `TESTING.md`, which
 is specifically about the test suite.

@@ -2,8 +2,8 @@
 
 A GitHub template repository for running a spec → build → review software
 lifecycle where AI agents do the spec drafting, implementation and a first
-review, coordinated through GitHub Issues, GitHub Projects (v2) and GitHub
-Actions. Humans approve specs and merge code.
+review, coordinated through a Notion roadmap, GitHub Issues and GitHub Actions.
+Humans approve specs and merge code.
 
 > Generated from `spec-driven-sdlc-template`. See
 > [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design rationale.
@@ -13,13 +13,13 @@ Actions. Humans approve specs and merge code.
 | Piece | Where |
 |---|---|
 | Spec-driven workflow (specify → clarify → plan → tasks → implement) | [Spec Kit](https://github.com/github/spec-kit) `/speckit.*` commands, installed via `specify init --here` — see [docs/SETUP.md](docs/SETUP.md) |
-| Ticket/PM tool | **GitHub Issues + Projects (v2)** — see [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
+| Roadmap: what to build, in what order, and its status | **Notion**, kept in step with GitHub by [`notion-roadmap.yml`](.github/workflows/notion-roadmap.yml) — see [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md) |
+| Tickets the agents work from | **GitHub Issues** — see [docs/AGENTS.md](docs/AGENTS.md#raising-issues) |
 | Research / Dev / Review agent personas | [`.claude/agents/`](.claude/agents/) |
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
 | General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
-| Project board | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
 | Every key, secret and variable | [Prerequisites](#prerequisites-everything-to-configure) and [`.env.example`](.env.example) |
 
@@ -41,6 +41,7 @@ order.
 | [`gh-aw`](https://github.github.com/gh-aw/) (`gh extension install github/gh-aw --pin v1.4.8`) | Level 3 | Only to recompile after editing `agent-*.md`; CI can compile for you |
 | Anthropic Console account, one workspace per app | Level 3 | Gives `ANTHROPIC_API_KEY` and a spend limit per app |
 | GitHub Copilot subscription | Level 3 | For the Review Agent |
+| Notion workspace where you can create an integration | Notion roadmap | See [docs/NOTION_SETUP.md](docs/NOTION_SETUP.md) |
 | GitHub App for the agents | Level 4 | Permissions: Contents, Pull requests, Issues (read and write). See [docs/SETUP.md](docs/SETUP.md) step 6 |
 
 ### Repository secrets (`gh secret set NAME`)
@@ -52,6 +53,7 @@ order.
 | `ANTHROPIC_API_KEY` | Level 3 | Key from this app's Anthropic Console workspace |
 | `COPILOT_GITHUB_TOKEN` | Level 3 | Fine-grained token with "Copilot Requests: Read" |
 | `AGENT_APP_PRIVATE_KEY` | Level 4 | The GitHub App's private key (`.pem` contents) |
+| `NOTION_TOKEN` | Notion roadmap | Secret of a Notion internal integration that can read and update the roadmap page |
 
 ### Repository variables (`gh variable set NAME --body …`)
 
@@ -64,6 +66,9 @@ order.
 | `AGENT_APP_CLIENT_ID` | Level 4 | The GitHub App's client ID |
 | `SLACK_APP_PREFIX` | Level 5 | Short app name, such as `shop`. Defaults to the repo name |
 | `SLACK_SPEC_CHANNEL_PRIVATE` | Level 5 (optional) | `true` for private spec channels |
+| `NOTION_DATA_SOURCE_ID` | Notion roadmap | Data source ID of the roadmap database |
+| `NOTION_ACTOR` | Notion roadmap (organization repos) | GitHub login the agents are started for. Defaults to the repo owner |
+| `NOTION_PROJECT_ID` | Notion roadmap (optional) | Only if several apps share one roadmap |
 
 ### Repository settings
 
@@ -75,7 +80,6 @@ order.
 | GitHub App installed on the repo; `github-app:` uncommented and `staged: true` removed in `agent-*.md`; lock files recompiled and committed | Level 4 | See [docs/SETUP.md](docs/SETUP.md) step 6 |
 | Ruleset on `main`: pull request with one approval, `test` check required | Level 4 | Settings → Rules. Agents never approve or merge |
 | GitHub Actions allowed to create workflow runs and to enable/disable workflows | Level 5 | Default for `GITHUB_TOKEN`; the Slack workflows request `actions: write` themselves |
-| GitHub Project (v2) board | Optional | [docs/PROJECT_SETUP.md](docs/PROJECT_SETUP.md) |
 | CodeRabbit app | Optional | [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 
 ### Slack (once per workspace, then per app)
@@ -91,6 +95,7 @@ order.
 
 | Level | Test | Expect |
 |---|---|---|
+| Notion roadmap | Dispatch **Notion roadmap** with `check` | A green run; a red one names what is missing |
 | 2 | Dispatch **Project Digest** | A message in the home channel |
 | 3 | Open a **Feature request** issue | A Research Agent run with previews in its summary |
 | 4 | Re-add `needs-spec` | A draft `spec:` PR and a Slack alert |
@@ -205,7 +210,32 @@ repo. The next time the Research Agent has questions, a channel such as
 `#shop-spec-12-promo-codes` appears. See
 [A Slack channel per spec](#a-slack-channel-per-spec).
 
+### Notion roadmap (from Level 3)
+
+Plan in Notion instead of opening issues by hand. Create a Notion integration,
+share the roadmap page with it, then set the two values below. Steps are in
+[docs/NOTION_SETUP.md](docs/NOTION_SETUP.md).
+
+```bash
+gh secret set NOTION_TOKEN
+```
+
+```bash
+gh variable set NOTION_DATA_SOURCE_ID --body "<data source ID>"
+```
+
 ## Using it day to day
+
+With the Notion roadmap:
+
+| You do | The system does |
+|---|---|
+| Set an item to **Ready for spec** | The daily spec run creates its issue and starts the Research Agent |
+| Answer what appears in **Question for you**, on the issue or in Slack | The Research Agent continues |
+| Merge the spec PR and set **Spec approved** | The daily build run starts the Dev Agent, which waits for your `agent-approval` |
+| Review and merge the build PR | The item becomes **Live** |
+
+From GitHub alone:
 
 | You do | The system does |
 |---|---|
@@ -259,7 +289,8 @@ flowchart TB
     D1 -->|no| D2 --> D3 --> V1 --> H4
 ```
 
-GitHub Issues and Projects are the only ticket system. `/speckit.taskstoissues`
+The agents only work from GitHub issues. With the [Notion roadmap](docs/NOTION_SETUP.md),
+items you mark Ready for spec become issues, and their progress is written back. `/speckit.taskstoissues`
 (one issue per task) is for local sessions; the CI agents do not use it. See
 [docs/AGENTS.md](docs/AGENTS.md) for labels and states.
 
@@ -270,7 +301,7 @@ flowchart TB
     H["Humans:<br/>raise issues, label, approve, merge"]
 
     subgraph repo["GitHub repository"]
-        IS["Issues + labels<br/>(Projects board)"]
+        IS["Issues + labels"]
         SRC["Personas, Spec Kit commands,<br/>specs/, code"]
         PR["Draft spec and feat PRs"]
     end
@@ -293,11 +324,19 @@ flowchart TB
         DG["project-digest, agent-notify"]
         SS["spec-slack, spec-slack-sync:<br/>channel per spec, answers back"]
         CC["gh-aw-compile:<br/>lock files up to date?"]
+        NR["notion-roadmap:<br/>daily runs + events"]
     end
+
+    NO["Notion roadmap"]
 
     SL["Slack"]
     CR["CodeRabbit"]
 
+    H -->|"Ready for spec,<br/>Spec approved"| NO
+    NO <-->|"items out,<br/>statuses and PR links in"| NR
+    NR -->|"issue per item"| IS
+    NR -->|"starts Research and Dev"| GATE
+    PR --> NR
     H --> IS
     H -->|"approve and merge"| PR
     IS -->|"needs-spec / spec-approved"| GATE
