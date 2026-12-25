@@ -5,6 +5,8 @@ spec, an approved spec becomes code, and every PR is reviewed against the
 spec that produced it. Planning happens in a Notion roadmap; everything else
 uses GitHub-native primitives, with no agent orchestrator.
 
+![Animated architecture diagram; the README describes each step](images/architecture.svg)
+
 ## Why these choices
 
 | Decision | Rationale |
