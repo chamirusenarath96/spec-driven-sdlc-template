@@ -39,7 +39,8 @@ if any fails its hash or vetting check. Related plain workflows:
 
 Command labels are removed when the run starts; add the label again to re-run.
 The Research and Dev workflows can also be dispatched manually with
-`item_number`. There are no scheduled agent sweeps.
+`item_number`. With the Notion roadmap, `notion-roadmap.yml` dispatches them once
+a day for items marked Ready for spec or Spec approved.
 
 ### Safe outputs
 
@@ -121,6 +122,19 @@ Research Agent is restarted with `workflow_dispatch`, and gh-aw checks the
 repository role of the person who said done (`aw_context.actor`), not the
 bot's. Failures file one `slack` issue (P2), however often the job fails.
 
+## Notion roadmap (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `notion-roadmap.yml` | Two daily runs; PR opened, edited, closed; `needs-spec`, `spec-approved`, `needs-clarification`, `blocked` labels; manual with `task` | Corrects PR links and statuses in Notion. The daily runs then start the Research or Dev Agent for the next item of each stream | `issues: write`, `actions: write` |
+
+It calls `.github/scripts/notion-roadmap.sh`, tested by
+`test-notion-roadmap.sh` (fake Notion and `gh`). It always checks out the
+default branch, so a PR cannot change the script that receives the token, and
+ignores fork PRs. Agents are started with `workflow_dispatch`, and gh-aw checks
+the repository role of `NOTION_ACTOR`. Failures file one `notion` issue (P2).
+Rules and setup: [NOTION_SETUP.md](NOTION_SETUP.md).
+
 ## CI / Deploy / Perf / Digest / Agent-Notify (plain GitHub Actions)
 
 `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, and
@@ -163,6 +177,7 @@ same for humans and agents.
 | `AGENT_APP_PRIVATE_KEY` (+ variable `AGENT_APP_CLIENT_ID`) | Research, Dev | Opens PRs that trigger CI, once not staged |
 | `SLACK_BOT_TOKEN` (+ variables `SLACK_HOME_CHANNEL`, `SLACK_APP_PREFIX`, `SLACK_USER_MAP`) | every Slack caller, `spec-slack.yml`, `spec-slack-sync.yml` | Posts to the home channel and runs the channel per spec. Preferred over the webhook when both are set |
 | `SLACK_WEBHOOK_URL` | `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, `agent-notify.yml` | Posts to one Slack channel when there is no bot token. With neither, notifications are skipped with a notice |
+| `NOTION_TOKEN` (+ variables `NOTION_DATA_SOURCE_ID`, optional `NOTION_ACTOR`, `NOTION_PROJECT_ID`) | `notion-roadmap.yml` | Reads and updates the roadmap. Without it the workflow does nothing |
 | `GITHUB_TOKEN` (default) | all workflows | Standard Actions token; `gh-aw` safe-outputs and `project-digest.yml`'s `gh` calls use this |
 
 See [`.env.example`](../.env.example) for the same list with local-dev

@@ -29,7 +29,7 @@ for you:
    third-party GitHub App permission request.
 2. **Connect Slack**: in CodeRabbit's dashboard, under Integrations, connect
    the same Slack workspace/channel you set up in
-   [SETUP.md](SETUP.md#5-create-a-slack-webhook). This is CodeRabbit's own
+   [SETUP.md](SETUP.md#5-connect-slack). This is CodeRabbit's own
    native integration — it does **not** go through this repo's
    `.github/actions/slack-notify` composite action or the
    `SLACK_WEBHOOK_URL` secret; CodeRabbit posts its own review summaries

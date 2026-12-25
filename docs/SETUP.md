@@ -16,7 +16,7 @@ later steps assume earlier ones actually succeeded.
 | [`specify-cli`](https://github.com/github/spec-kit) (Spec Kit) | Installs the `/speckit.*` commands the agents drive | `uv tool install specify-cli` (needs [`uv`](https://docs.astral.sh/uv/)) |
 | GitHub Copilot (the gh-aw engine) | Runs all three agent personas, inside Actions | A Copilot Pro (or higher) plan and a fine-grained token with "Copilot Requests: Read". Switching to Claude needs an Anthropic API key, see [WORKFLOWS.md](WORKFLOWS.md#engine-and-models) |
 | Slack app (bot token), or an incoming webhook | Where CI/deploy/perf/digest/agent notifications land; with a bot token, also a channel per spec for the agent's questions | A Slack workspace you can add an app to |
-| GitHub Projects (v2) | The pipeline's state machine / board | Nothing to install — a few clicks on github.com |
+| Notion | The roadmap: what to build, in what order, and its status | A Notion workspace where you can create an internal integration |
 | [CodeRabbit](https://coderabbit.ai) (optional) | General-purpose automated code review on every PR, complementing the Review Agent — see [CODE_REVIEW.md](CODE_REVIEW.md) | Install the GitHub App at coderabbit.ai (your GitHub login, an OAuth-style grant only you can authorize) |
 
 Nothing above is optional if you want the full pipeline working — but you
@@ -215,13 +215,24 @@ gh secret set SLACK_WEBHOOK_URL
   what](../README.md#credentials-who-does-what).
 - Turn on secret scanning with push protection, and rotate keys every 90 days.
 
-## 7. Create the GitHub Project
+## 7. Connect the Notion roadmap
 
-Follow [PROJECT_SETUP.md](PROJECT_SETUP.md) to create the board, the
-`Status` field, and note the field/option IDs the agent workflows need.
+Follow [NOTION_SETUP.md](NOTION_SETUP.md) to create the roadmap and an
+integration that can read and update it. Then:
 
-**Expect:** a Project (v2) linked to the repo with the 8 Status options
-listed in [AGENTS.md](AGENTS.md#state-machine).
+```bash
+gh secret set NOTION_TOKEN
+```
+
+```bash
+gh variable set NOTION_DATA_SOURCE_ID --body "<data source ID>"
+```
+
+```bash
+gh workflow run notion-roadmap.yml -f task=check
+```
+
+**Expect:** a green run. A red one names each missing field or status.
 
 ## 8. Install CodeRabbit (optional but recommended)
 
@@ -270,8 +281,8 @@ The complete test plan, level by level, is in
 
 - The Slack app and the home channel are created by hand (step 5). Spec
   channels are then created and archived by `spec-slack.yml`.
-- No live GitHub Project is created for you (Projects have no
-  template-repository equivalent) — step 7 is manual, once, per project.
+- The Notion roadmap and its integration are not created for you — step 7 is
+  manual, once, per project.
 - CodeRabbit's GitHub App isn't installed for you — step 8 requires an
   OAuth-style grant only you can authorize, and its Slack connection lives
   in CodeRabbit's own dashboard, not in this repo.

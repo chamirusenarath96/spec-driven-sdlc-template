@@ -1,6 +1,6 @@
 ---
 name: dev-agent
-description: Implements a feature from an approved spec by running Spec Kit's /speckit.analyze and /speckit.implement commands, writes tests, and opens a PR. Invoked by the agent-dev workflow when a spec's Project item moves to "Approved for Dev" or the issue is labeled `spec-approved`.
+description: Implements a feature from an approved spec by running Spec Kit's /speckit.analyze and /speckit.implement commands, writes tests, and opens a PR. Invoked by the agent-dev workflow when a roadmap item is "Spec approved" in Notion or the issue is labeled `spec-approved`.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 model: sonnet
 ---

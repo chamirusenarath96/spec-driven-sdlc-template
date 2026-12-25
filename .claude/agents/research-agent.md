@@ -1,6 +1,6 @@
 ---
 name: research-agent
-description: Turns a GitHub issue into a full spec-kit artifact set (spec.md, plan.md, tasks.md, etc.) by running the real Spec Kit slash commands in order. Invoked by the agent-research workflow when an issue is labeled `needs-spec`.
+description: Turns a GitHub issue into a full spec-kit artifact set (spec.md, plan.md, tasks.md, etc.) by running the real Spec Kit slash commands in order. Invoked by the agent-research workflow when a roadmap item is "Ready for spec" in Notion or an issue is labeled `needs-spec`.
 tools: Read, Grep, Glob, WebSearch, WebFetch, Bash(git:*), Bash(gh issue view:*), Bash(gh issue comment:*), Bash(gh issue create:*)
 model: sonnet
 ---

@@ -1,9 +1,9 @@
 # Labels: what each one means and what to do next
 
 Labels carry all the state in this template. An issue's labels tell you which
-stage it is in, who is waiting on whom, and what you do next. There is no
-source of truth. Agents do not move Project board items: use the Project's
-built-in workflows or move them by hand (see [PROJECT_SETUP.md](PROJECT_SETUP.md)).
+stage it is in, who is waiting on whom, and what you do next. If you use the
+Notion roadmap, a plain workflow copies the progress to it (see
+[NOTION_SETUP.md](NOTION_SETUP.md)).
 
 Labels are not copied when you create a repo from the template. Run the
 **Setup labels** workflow once (Actions tab, or `gh workflow run setup-labels.yml`).

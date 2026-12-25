@@ -2,14 +2,16 @@
 
 This repo runs a **spec-driven, agent-run SDLC**: a GitHub issue becomes a
 spec, an approved spec becomes code, and every PR is reviewed against the
-spec that produced it — all coordinated through GitHub-native primitives, no
-separate PM tool or agent orchestrator.
+spec that produced it. Planning happens in a Notion roadmap; everything else
+uses GitHub-native primitives, with no agent orchestrator.
+
+![Animated architecture diagram; the README describes each step](images/architecture.svg)
 
 ## Why these choices
 
 | Decision | Rationale |
 |---|---|
-| GitHub Projects (v2) + Issues, not Linear/Plane/Huly | Free, no seat/issue caps, GraphQL API agents can drive directly, and issues are already the spec source of truth — no second system to keep in sync. |
+| Notion for the roadmap, GitHub Issues for the work | Planning, ordering and decisions are easier in Notion than on a GitHub board. To avoid two sources of truth, each side owns different facts: people decide in Notion, and everything that happened is copied from GitHub by one plain workflow that can be re-run safely. The agents never see the Notion token. |
 | GitHub Spec Kit structure (`specs/NNN-slug/{spec,research,plan,tasks}.md`) | Battle-tested spec schema any human or agent (Copilot, Cursor, Claude) can read without custom tooling. |
 | GitHub Agentic Workflows (`gh-aw`) for triggering agents | Native `schedule:`/event triggers, compiles Markdown → Actions YAML, and enforces a **safe-outputs** boundary (writes only through declared actions like `create-pull-request`) so autonomous runs can't freelance. |
 | Claude Code subagents (`.claude/agents/*.md`) for the personas | Versioned, reusable, isolated-context agent definitions usable from `gh-aw` and local Claude Code. |
