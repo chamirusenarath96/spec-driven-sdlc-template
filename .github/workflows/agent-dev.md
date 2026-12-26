@@ -27,6 +27,10 @@ engine:
   model: sonnet
 
 tools:
+  # Only the issue tools: every tool's description is sent, and paid for, with
+  # the agent's first request.
+  github:
+    toolsets: [issues]
   edit:
   # mkdir: the edit tool cannot create parent directories, so without it the
   # agent cannot add files under a folder that does not exist yet.
@@ -104,6 +108,10 @@ these instead and continue:
 - Templates: `.specify/templates/<name>.md` (read `overrides/<name>.md` in that
   folder instead if it exists)
 - Project rules: `.specify/memory/constitution.md`. They win over the templates.
+
+**Save credits:** create every folder you need in one step and wait for it to
+finish before you write files. A file written in the same step as its folder
+fails, and writing it again costs as much as the first time.
 
 Target issue: #${{ github.event.inputs.item_number }}.
 

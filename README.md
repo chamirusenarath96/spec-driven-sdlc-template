@@ -904,7 +904,7 @@ apps in private channels or their own workspace.
 
 | Meter | Billed by | When |
 |---|---|---|
-| AI credits | GitHub Copilot (all five agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
+| AI credits | GitHub Copilot (all six agents), from the token owner's plan. Pro includes 1,500 a month | Only while an agent run is active |
 | Actions minutes | GitHub | Every workflow run, each job rounded up to a whole minute. Free on public repos; private repos get a monthly free quota |
 | Slack | Slack | Nothing: the Web API is free |
 
@@ -920,11 +920,22 @@ gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
 
 Measured in the sandbox for a small feature (a CLI tool with 15 tests):
 Research 29, Dev 24 and Review 1 credit, about $0.55 from issue to reviewed PR.
+A later Research run used 81 ($0.81): 56 for the agent and 25 for the safety scan
+of its output, which runs after every agent except Review and has its own cap of
+400 credits, on top of the table above.
 
 These are ceilings, not prices, sized so a normal month fits in Copilot Pro's
 1,500 credits. When the plan's credits run out, runs fail until the 1st of the
 next month unless you set an overage budget in GitHub's billing settings.
 Check real usage with `gh aw logs` before you raise the caps.
+
+**Spending less:**
+
+- **Write a clear issue.** Each round of questions is a new run.
+- **Skip the agents for small things.** A typo or a one-line fix needs no spec.
+- **Lower the caps** (`max-ai-credits`) once you know what your runs use.
+- **Try a cheaper model** (`model:`) for one agent at a time and compare. The
+  spec is the worst place to save: a weak one costs a second build.
 
 **Pausing, restarting and cost:**
 
