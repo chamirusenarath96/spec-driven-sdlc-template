@@ -200,6 +200,7 @@ Each issue gets `bug`, one priority and one component.
 | `deploy` | `deploy.yml`, when a production deployment on Vercel fails | Read the build log in Vercel, then roll back or fix ([SETUP.md](SETUP.md), step 2) |
 | `slack` | `spec-slack.yml`, `spec-slack-sync.yml` | Check `SLACK_BOT_TOKEN`, that the bot is in the channel and its scopes. See the README's [Troubleshooting](../README.md#troubleshooting) |
 | `cost-report` | `cost-report.yml` | Read the run's log, then run **Cost report** by hand for that month. No agent is affected |
+| `auto-fix` | `auto-fix.yml` | Read the run's log and look at the pull request yourself. Nothing more is started for that failure |
 | `pr-pictures` | `ci.yml` and `pr-pictures-cleanup.yml` | Read the run's log. The pictures can still be downloaded from the run of the check `browser`, and its result is right |
 | `roadmap` | `roadmap.yml` | Read the run's log; it names the issue it could not update. No agent starts until a run succeeds |
 | `security` | `security.yml`, on `main` or the weekly run | Open **Security → Code scanning**. Upgrade the dependency, or rotate a leaked secret *and* remove it from history |
@@ -216,6 +217,7 @@ run. Close the issue when the job passes again.
 | `needs-ux` | write, maintainer, admin | Starts a paid agent run (design files only) |
 | `spec-approved` | maintainer, admin | Starts an agent that writes code (its PR still needs your merge) |
 | `/fix` comment | maintainer, admin | Starts an agent that pushes to the PR branch |
+| The variable `AUTO_FIX_ATTEMPTS` | admin | Lets a failed check start the Fix Agent, up to that many times per PR |
 | `/ui` comment | maintainer, admin | Starts an agent that may push UI changes to the PR branch |
 | `idea`, `on-hold`, `dropped`, `waiting-for-you`, priority and stream labels | Anyone who can label | They only plan or pause |
 | Everything else | Agents and workflows | Shows state |

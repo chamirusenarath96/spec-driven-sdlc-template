@@ -27,7 +27,7 @@ a PR whose lock files are stale.
 | `agent-dev.md` | `roadmap.yml`, for approved specs | admin, maintainer | Copilot (`sonnet`) | 500 / 800 |
 | `agent-review.md` | `feat:` / `agent-generated` PR opened or updated | admin, maintainer, write | Copilot (`gpt-5`) | 50 / 300 |
 | `agent-ux.md` | `needs-ux` label (added by `agent-ux-trigger.yml` when a spec that needs UI merges) | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
-| `agent-fix.md` | `/fix` comment on a PR (or inline review comment) | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
+| `agent-fix.md` | `/fix` comment on a PR (or inline review comment); `auto-fix.yml`, if turned on | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
 | `agent-ui.md` | `/ui <command>` comment on a PR | admin, maintainer | Copilot (`sonnet`) | 150 / 300 |
 
 The UX, Dev, Review, Fix and UI workflows first install the skills pinned in
@@ -137,6 +137,17 @@ added the label or merged the spec, and starts the agent with
 `workflow_dispatch` on their behalf; gh-aw checks the role again. Failures file
 one `roadmap` issue (P2), and nothing starts while an item can't be read.
 Rules: [ROADMAP.md](ROADMAP.md).
+
+## Automatic fixes (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `auto-fix.yml` | `CI` or the Fix Agent finished, if `AUTO_FIX_ATTEMPTS` is set | Starts the Fix Agent for a failed `test` check, or asks a person | `actions`, `issues`, `pull-requests` and `statuses: write` |
+
+It calls `.github/scripts/auto-fix.sh`, tested by `test-auto-fix.sh`. The number of
+attempts is kept in one comment on the pull request. If that comment can't be read,
+nothing starts. A failure files one `auto-fix` issue (P2). Guide:
+[AGENTS.md](AGENTS.md#automatic-fixes).
 
 ## Cost report (plain GitHub Actions)
 

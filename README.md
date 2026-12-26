@@ -84,6 +84,7 @@ order.
 | `SLACK_CHANNEL_PRS` | Level 2 (optional) | Channel ID for PR and review alerts and the daily PR digest |
 | `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
 | `ROADMAP_STREAMS` | Roadmap (optional) | Your streams of work, such as `app, website`. **Setup labels** creates a label for each |
+| `AUTO_FIX_ATTEMPTS` | Level 4 (optional) | `1`, `2` or `3`: how often the Fix Agent may repair a failed check of an agent's PR by itself. Off by default, costs AI credits. See [docs/AGENTS.md](docs/AGENTS.md#automatic-fixes) |
 | `COST_REPORT` | Level 3 (optional) | `on` to post agent costs on the issues of a public repo, `off` to stop them in a private one. See [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 
@@ -484,6 +485,9 @@ runs the tests, and pushes one commit to the PR branch. It replies on each
 comment it acted on and posts a table of every comment as fixed, not changed
 (with the reason), or needs a person. The spec wins over a comment, and it
 never deletes or weakens tests. Only admins and maintainers can start it.
+
+It can also repair a failed `test` check by itself, up to a number of attempts you
+choose. That is off by default: [docs/AGENTS.md](docs/AGENTS.md#automatic-fixes).
 
 ### UI Agent
 
