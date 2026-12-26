@@ -21,6 +21,9 @@ linked issue) and read `spec.md`'s acceptance criteria plus `tasks.md`.
    actually implemented, and is it actually tested?
 3. Check for:
    - Missing or weak tests for changed behavior.
+   - If `package.json` has the command `test:browser`: acceptance scenarios of a
+     changed screen without a browser test. Their names start with the number of
+     the scenario, such as "US1-2 shows the error". Name each missing one.
    - Security issues (injection, unsafe deserialization, secrets in code,
      missing auth checks) per OWASP Top 10.
    - Scope creep — changes not called for by `tasks.md`.

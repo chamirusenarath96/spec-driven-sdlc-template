@@ -59,6 +59,9 @@ not decide for you".
 
 **Expect:** the `test` check on a pull request fails if lint, types, a test or
 the build is broken. Without an app it passes with the notice "No app yet".
+With the starter, the check `browser` also opens the app in a browser and shows
+pictures in a comment: [TESTING.md](TESTING.md#browser-tests). It doesn't have to
+pass before merging unless you add it to the required checks.
 
 ### Preview sites and deployment (Vercel, optional)
 
