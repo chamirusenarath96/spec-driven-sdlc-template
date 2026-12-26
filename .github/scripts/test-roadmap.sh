@@ -195,4 +195,12 @@ GITHUB_SERVER_URL="$work/git" bash "$S" spec-files 7 >/dev/null
 same "$(cat specs/007-x/spec.md)$(ls)" "specspecs" "the approved spec is copied from its PR, and nothing else"
 same "$(GITHUB_SERVER_URL="$work/git" bash "$S" spec-files 3)" "No open spec PR for #3; using the merged spec." "a merged spec needs no copy"
 
+# ---- the agents it starts write to the item they were started for ------------
+# A dispatched run has no triggering issue: without a target, gh-aw rejects the
+# agent's comments and labels.
+here="$(dirname "$S")/../workflows"
+for a in research dev; do
+  same "$(grep -cF 'target: ${{ github.event.inputs.item_number }}' "$here/agent-$a.md")" 2 "the $a agent's comments and labels name their issue"
+done
+
 echo "all roadmap tests passed"
