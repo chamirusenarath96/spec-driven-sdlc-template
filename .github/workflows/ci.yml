@@ -5,59 +5,41 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
+  # Branch protection uses the name of this check: test.
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
-      passed: ${{ steps.test.outputs.passed }}
-      failed: ${{ steps.test.outputs.failed }}
-      total: ${{ steps.test.outputs.total }}
-      coverage: ${{ steps.test.outputs.coverage }}
-      duration: ${{ steps.test.outputs.duration }}
+      summary: ${{ steps.checks.outputs.summary || steps.app.outputs.summary }}
+      coverage: ${{ steps.checks.outputs.coverage }}
+      duration: ${{ steps.checks.outputs.duration }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      # --- Replace this block with your stack's real setup/install/test ---
-      - name: Set up toolchain
-        run: |
-          echo "TODO: set up language runtime (node/python/go/...)"
-      - name: Install dependencies
-        run: |
-          echo "TODO: install dependencies"
-      - name: Lint
-        run: |
-          echo "TODO: run linter"
+      - name: Find the app
+        id: app
+        run: bash .github/scripts/app-checks.sh find
 
-      - name: Test
-        id: test
-        run: |
-          echo "TODO: run your real test command here."
-          # Whatever you run, produce these four outputs so the Slack
-          # notification below carries real numbers instead of placeholders.
-          # Most test runners can emit a JSON summary you can jq straight
-          # into these — for example, Jest's --json flag:
-          #   npx jest --json --outputFile=test-results.json
-          #   passed=$(jq '.numPassedTests' test-results.json)
-          #   failed=$(jq '.numFailedTests' test-results.json)
-          #   total=$(jq '.numTotalTests' test-results.json)
-          # ...or pytest with pytest-json-report, go test -json, etc.
-          # Coverage: pull the percentage your coverage tool reports
-          # (lcov, coverage.py, go tool cover) into a single number.
-          start=$SECONDS
-          passed=0
-          failed=0
-          total=0
-          coverage="n/a"
-          duration="$((SECONDS - start))s"
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.dir != ''
+        with:
+          node-version: ${{ steps.app.outputs.node }}
 
-          {
-            echo "passed=$passed"
-            echo "failed=$failed"
-            echo "total=$total"
-            echo "coverage=$coverage"
-            echo "duration=$duration"
-          } >> "$GITHUB_OUTPUT"
-      # ----------------------------------------------------------------
+      # Another language? Replace this step with your own commands, and write
+      # the same outputs: summary, coverage and duration.
+      - name: Lint, types, tests and build
+        id: checks
+        if: steps.app.outputs.dir != ''
+        env:
+          APP: ${{ steps.app.outputs.dir }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: bash .github/scripts/app-checks.sh run "$APP"
 
   notify:
     needs: test
@@ -82,9 +64,9 @@ jobs:
           user-map: ${{ vars.SLACK_USER_MAP }}
           fields: |
             [
-              {"label": "Tests", "value": "${{ needs.test.outputs.passed }} passed / ${{ needs.test.outputs.failed }} failed / ${{ needs.test.outputs.total }} total"},
-              {"label": "Coverage", "value": "${{ needs.test.outputs.coverage }}"},
-              {"label": "Duration", "value": "${{ needs.test.outputs.duration }}"},
+              {"label": "Tests", "value": "${{ needs.test.outputs.summary || 'did not run' }}"},
+              {"label": "Coverage", "value": "${{ needs.test.outputs.coverage || 'n/a' }}"},
+              {"label": "Duration", "value": "${{ needs.test.outputs.duration || 'n/a' }}"},
               {"label": "Triggered by", "value": "${{ github.actor }}"}
             ]
           link: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
@@ -100,4 +82,4 @@ jobs:
         with:
           component: ci
           priority: P2
-          summary: "CI failed on ${{ github.ref_name }} (${{ needs.test.outputs.failed }} of ${{ needs.test.outputs.total }} tests failing)."
+          summary: "CI failed on ${{ github.ref_name }}. Tests: ${{ needs.test.outputs.summary || 'did not run' }}."

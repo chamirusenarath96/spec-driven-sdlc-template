@@ -1,44 +1,61 @@
 name: Deploy
 
+# Vercel's GitHub app builds and deploys: a preview for every pull request, and
+# production when main changes. This workflow only reports what Vercel did in
+# production. Without Vercel it never runs, so nothing claims a deployment.
+# Setup, another host and undoing a deployment: docs/SETUP.md, step 2.
+
 on:
-  push:
-    branches: [main]
-  workflow_dispatch:
+  repository_dispatch:
+    types: [vercel.deployment.success, vercel.deployment.error, vercel.deployment.failed]
+
+permissions:
+  contents: read
 
 jobs:
-  deploy:
+  report:
     runs-on: ubuntu-latest
-    environment: production
-    outputs:
-      result: ${{ steps.deploy.outcome }}
-      url: ${{ steps.deploy.outputs.url }}
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write   # the failure issue
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      # --- Replace with your real deploy steps (Vercel/Fly/ECS/...) ---
-      - name: Deploy
+      - name: Read what Vercel reported
         id: deploy
-        run: |
-          echo "TODO: deploy"
-          echo "url=https://example.com" >> "$GITHUB_OUTPUT"
-      # ------------------------------------------------------------
+        env:
+          EVENT: ${{ github.event.action }}
+          ENVIRONMENT: ${{ github.event.client_payload.environment }}
+          URL: ${{ github.event.client_payload.url }}
+          SHA: ${{ github.event.client_payload.git.sha }}
+        run: bash .github/scripts/deploy-report.sh
 
       - name: Notify Slack
-        if: always()
+        if: steps.deploy.outputs.report == 'true'
         uses: ./.github/actions/slack-notify
         with:
           webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
           bot-token: ${{ secrets.SLACK_BOT_TOKEN }}
           channel: ${{ vars.SLACK_CHANNEL_CICD || vars.SLACK_HOME_CHANNEL }}
-          status: ${{ job.status == 'success' && 'success' || 'failure' }}
-          title: "Deploy ${{ job.status }} — ${{ github.repository }}"
-          summary: "${{ github.sha }} deployed to production"
+          status: ${{ steps.deploy.outputs.status }}
+          title: "Production deployment: ${{ steps.deploy.outputs.status }} — ${{ github.repository }}"
+          summary: "Commit ${{ steps.deploy.outputs.sha }}"
           fields: |
             [
               {"label": "Environment", "value": "production"},
-              {"label": "Commit", "value": "${{ github.sha }}"},
-              {"label": "URL", "value": "${{ steps.deploy.outputs.url }}"},
-              {"label": "Triggered by", "value": "${{ github.actor }}"}
+              {"label": "Address", "value": "${{ steps.deploy.outputs.url || 'not given' }}"}
             ]
-          link: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          link-text: "View deploy run"
+          link: "${{ steps.deploy.outputs.url || format('{0}/{1}/actions/runs/{2}', github.server_url, github.repository, github.run_id) }}"
+          link-text: "Open"
+
+      - name: File issue on failure
+        if: failure() || steps.deploy.outputs.status == 'failure'
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: deploy
+          priority: P1
+          urgent: "true"
+          summary: "Production deployment of commit ${{ steps.deploy.outputs.sha }} failed. Vercel's dashboard has the build log. To undo a bad deployment, see docs/SETUP.md, step 2."
