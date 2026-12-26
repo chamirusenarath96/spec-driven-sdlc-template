@@ -95,9 +95,12 @@ an item stays at `spec-being-written` and asks you about it after 12 hours.
 
 ## A board to look at (GitHub Projects)
 
-Optional. The board is only a view: the labels are the real status, and
-Claude's cloud sessions can't read or change it. Moving a card changes
-nothing.
+Optional. **Each card on the board is one of this repo's issues**, not a copy.
+Create an issue and it shows up on the board; its label tells the agents what to
+do. The agents read the issue, not the board: a workflow's own token can't read
+a personal board, and Claude's cloud sessions can't either. So to start a spec,
+add `ready-for-spec` to the issue (you can do that from its card). Moving a card
+to another column changes nothing.
 
 1. Your profile → **Projects → New project → Table**.
 2. Project **⋯ → Workflows → Auto-add to project**: choose this repo, enter the

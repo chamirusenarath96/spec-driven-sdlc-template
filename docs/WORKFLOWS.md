@@ -106,7 +106,8 @@ the table above. A clarification round ends the run, and waiting costs no AI.
 Every restart, whether from Slack or by re-adding `ready-for-spec`, is a new run
 that starts from scratch and counts against the daily cap. The agent keeps its
 draft spec in the questions comment so the next run can continue from it. See
-the README, [What it costs](../README.md#what-it-costs).
+the README, [What it costs](../README.md#what-it-costs), and measured costs
+per run in [COSTS.md](COSTS.md).
 
 ## Spec Slack channels (plain GitHub Actions)
 
