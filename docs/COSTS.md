@@ -12,6 +12,10 @@ run and per day are in the README, [What it costs](../README.md#what-it-costs).
 | Before 2026-12-25 | Dev | The same tool | 24 | Not recorded | 24+ ($0.24+) |
 | Before 2026-12-25 | Review | The same tool | 1 | None | 1 ($0.01) |
 | 2026-12-25 | Research | Greeting command, one short issue | 56 | 25 | **81 ($0.81)** |
+| 2026-12-26 | Dev | Stopped at once: there was no spec to build | 15 | 18 | **33 ($0.33)** |
+
+The Dev run that stopped shows the least a run costs, even when it does nothing.
+`roadmap.yml` now asks you first when an item has no spec.
 
 UX, Fix and UI runs have not been measured yet. These are single runs, so expect
 yours to differ: a longer issue, a bigger codebase or another round of questions

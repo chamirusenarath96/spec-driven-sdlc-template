@@ -107,6 +107,7 @@ cmd_derive() {
        elif $s == "spec-being-written" and ($spec | opened_now) then "spec-pr-raised"
        else $s end) as $new
     | ($i.labels | index("ux-required") != null and ($ux == null or $ux.state != "Merged")) as $needs_ux
+    | ([$in.prs[] | select((.spec | index($n)) and .state != "Closed")] == []) as $no_spec
     | (if $new | IN("live", "dropped", "idea") then ""
        elif $new == "spec-being-written" and $asked and $in.questions != null and ($in.questions.at | fromdate) >= $fresh - 60 then
          "The Research Agent has questions: \($in.questions.url)"
@@ -120,6 +121,8 @@ cmd_derive() {
          "The build PR was closed without merging. Add the label spec-approved to build it again, or dropped."
        elif ($s | IN("ready-for-spec", "spec-approved")) and $new == $s and ($in.decider_ok | not) then
          "\($s) was not added by someone who may do that, so nothing was started. A maintainer or admin: remove the label and add it again."
+       elif $new == "spec-approved" and $no_spec then
+         "There is no spec to build yet, so nothing was started. To have one written, add the label ready-for-spec. If you wrote one yourself, put \"Spec for #\($n)\" in the text of its PR."
        elif $new == "spec-approved" and $needs_ux and $spec != null and $spec.state == "Open" then
          "This item needs a UI design, and the UX Agent works from a merged spec. Merge the spec PR first: \($spec.url)"
        elif $new == "spec-approved" and $in.needs.state == "unknown" then
@@ -145,7 +148,7 @@ cmd_derive() {
         startable: (($waiting | not) and
           (if $new == "ready-for-spec" then $in.decider_ok
            elif $new == "spec-approved" then
-             (if $s == $new then $in.decider_ok else $in.merged_by_ok end) and $in.needs.state == "met" and ($needs_ux | not)
+             (if $s == $new then $in.decider_ok else $in.merged_by_ok end) and $in.needs.state == "met" and ($needs_ux | not) and ($no_spec | not)
            else false end))
       }'
 }
