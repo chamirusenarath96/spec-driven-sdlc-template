@@ -29,6 +29,7 @@ one item. Setting it up for the first time? Go to
 | Agentic workflows (GitHub Agentic Workflows, `gh-aw`) | [`.github/workflows/agent-*.md`](.github/workflows/) |
 | General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
+| Real checks: lint, types, tests and build on every PR, with an optional Next.js starter and preview sites | [`ci.yml`](.github/workflows/ci.yml), [`starters/nextjs`](starters/nextjs/), see [docs/SETUP.md](docs/SETUP.md) |
 | Dependency updates every week, merged by you | [`dependabot.yml`](.github/dependabot.yml), see [docs/WORKFLOWS.md](docs/WORKFLOWS.md#dependency-updates-dependabot) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
@@ -184,8 +185,15 @@ environments or rulesets. Each level below works on its own.
 
 ### Level 1: CI only (no configuration)
 
-CI, the digest and the script tests run as they are. Replace the `TODO` steps
-in `ci.yml`, `deploy.yml` and `perf.yml` with your own commands.
+CI, the digest and the script tests run as they are. To start with a working
+Next.js app and its tests, run this in your clone:
+
+```bash
+bash .github/scripts/use-starter.sh nextjs
+```
+
+Another stack, preview sites and deployment: [docs/SETUP.md](docs/SETUP.md),
+step 2. `perf.yml` still has a `TODO` step for your own benchmark.
 
 ### Level 2: Slack (one secret)
 
@@ -1019,6 +1027,7 @@ cannot read secrets.
 
 ## Status
 
-This is scaffolding: it ships no application code or credentials. Slack
-channels are created by the workflows once you add a bot token. The test, deploy and benchmark steps are `TODO` placeholders. See
+This is scaffolding: it ships an optional starter app and no credentials. Slack
+channels are created by the workflows once you add a bot token. The benchmark step
+is a `TODO` placeholder. See
 [docs/SETUP.md](docs/SETUP.md).

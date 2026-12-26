@@ -43,11 +43,11 @@ notifications stay in plain Actions.
 
 ## What this template does not decide for you
 
-This is a stack-agnostic template — it has no opinion on your language,
-framework, or deploy target. Fill in:
+The template fixes no language, framework or host. It brings an optional Next.js
+starter in `starters/nextjs`, previews through Vercel, and a `test` check that
+works for any JavaScript app: see [SETUP.md](SETUP.md), step 2. Fill in:
 
-- The `TODO` steps in `.github/workflows/ci.yml` / `deploy.yml`.
-- Your actual application code (there is none scaffolded here).
+- Your app, from the starter or your own.
 - This section: once you pick a stack, replace this paragraph with what it
   is and why, so agents reading this file have that context too.
 
