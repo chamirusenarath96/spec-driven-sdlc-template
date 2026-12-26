@@ -33,3 +33,13 @@ npm-debug.log*
 .claude/skills/web-design-guidelines/
 .claude/skills/impeccable/
 .claude/skills/shadcn/
+
+# Next.js app (starters/nextjs, or the repo root once you use the starter)
+.next/
+.vercel
+next-env.d.ts
+*.tsbuildinfo
+
+# Test results, read by .github/scripts/app-checks.sh
+coverage/
+test-results.json

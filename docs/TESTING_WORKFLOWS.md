@@ -80,8 +80,8 @@ it stays out of your shell history) and `gh variable set NAME --body "…"`.
 | AI review | Open a non-draft PR | Skips with a notice until `GROQ_API_KEY` is set |
 | Agent lock files | A PR that changes `.github/workflows/` | `gh-aw-compile` passes |
 
-**Test a failure on purpose.** On a branch, add `exit 1` to the `Test` step in
-`ci.yml` and open a PR. **Expect:** a red check, and an issue labeled `bug`,
+**Test a failure on purpose.** On a branch, change the heading in the app's
+`page.tsx` so that its test fails, and open a PR. **Expect:** a red check, and an issue labeled `bug`,
 `P2`, `ci`. Revert the change, then close the issue.
 
 To check that the secret scanner works, commit a fake key that matches a
@@ -137,7 +137,7 @@ gh variable set SLACK_APPROVERS --body "U0123ABC"
 | CI result | Open or push to a PR | "CI success/failure" with test counts. On failure, the PR author is mentioned |
 | PR alerts | Open a PR, mark it ready, request a review | "PR ready for review" mentioning `SLACK_REVIEWERS`, then "Review requested" |
 | Review submitted | Approve, or request changes on, a PR | "PR approved", or "Changes requested" mentioning the PR author |
-| Deploy | `gh workflow run deploy.yml` | "Deploy success". The first run creates a `production` environment |
+| Deploy | Connect Vercel (SETUP.md, step 2) and merge a PR | "Production deployment: success" with the address |
 | Benchmark | `gh workflow run perf.yml` | "Performance benchmark" with placeholder numbers |
 | Label alerts | Add `spec-approved` to an issue by hand | "Spec approved" in the specs channel |
 
@@ -192,7 +192,7 @@ Then walk one issue through every stage in [LABELS.md](LABELS.md):
    PR, `spec-pr-raised` on the issue, and a Slack alert.
 2. Merge the spec PR. **Expect:** the label `being-built`, then a draft `feat:` PR with `Closes #N`, `build-pr-raised` on the issue,
    CI and the security scan running on it, and Review Agent comments.
-3. Mark it ready and merge. **Expect:** the issue closes as `live` and `deploy.yml` runs.
+3. Mark it ready and merge. **Expect:** the issue closes as `live`. With Vercel connected, `deploy.yml` reports the deployment.
 
 ### Level 5: a Slack channel per spec
 

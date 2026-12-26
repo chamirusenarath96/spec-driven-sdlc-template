@@ -164,9 +164,14 @@ The design skills have their own update workflow, `skills-update.yml`.
 
 `ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, and
 `agent-notify.yml` are ordinary GitHub Actions — no agent involvement, no
-compile step. Fill in the `TODO` steps in `ci.yml`/`deploy.yml`/`perf.yml`
-for your actual stack; `project-digest.yml` and `agent-notify.yml` need no
-stack-specific changes.
+compile step.
+
+- **`ci.yml`** finds the app (the repo root, else `starters/nextjs`) and runs its
+  lint, types, tests and build with a read-only token: [TESTING.md](TESTING.md).
+- **`deploy.yml`** reports what Vercel deployed to production. Previews show up on
+  the pull request itself. Setup: [SETUP.md](SETUP.md), step 2.
+- **`perf.yml`** has a `TODO` step for your own benchmark.
+- `project-digest.yml` and `agent-notify.yml` need no changes.
 
 ## Slack notifications
 

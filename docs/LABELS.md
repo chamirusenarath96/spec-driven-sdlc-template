@@ -177,7 +177,7 @@ PR, replies on each comment and posts a summary. To refine the UI, comment
 **`/ui <command>`** (`/ui audit`, `/ui polish`, `/ui harden`, ...): the UI
 Agent runs that impeccable command on the PR's UI files. Or push changes yourself.
 Comment `/review` to run the AI review again after changes. Approve and merge: this is always a person's
-decision. Merging closes the issue, its label becomes `live`, and `deploy.yml` runs.
+decision. Merging closes the issue, its label becomes `live`, and Vercel deploys it if connected.
 
 ## Triage labels: when a workflow fails
 
@@ -197,7 +197,7 @@ Each issue gets `bug`, one priority and one component.
 | Component | Filed by | Usual fix |
 |---|---|---|
 | `ci` | `ci.yml` | Run the tests locally and fix the failure |
-| `deploy` | `deploy.yml` (when you wire it up) | See the deploy log, then roll back or redeploy |
+| `deploy` | `deploy.yml`, when a production deployment on Vercel fails | Read the build log in Vercel, then roll back or fix ([SETUP.md](SETUP.md), step 2) |
 | `slack` | `spec-slack.yml`, `spec-slack-sync.yml` | Check `SLACK_BOT_TOKEN`, that the bot is in the channel and its scopes. See the README's [Troubleshooting](../README.md#troubleshooting) |
 | `roadmap` | `roadmap.yml` | Read the run's log; it names the issue it could not update. No agent starts until a run succeeds |
 | `security` | `security.yml`, on `main` or the weekly run | Open **Security → Code scanning**. Upgrade the dependency, or rotate a leaked secret *and* remove it from history |

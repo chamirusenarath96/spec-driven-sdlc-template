@@ -35,21 +35,49 @@ cd <new-repo-name>
 
 **Expect:** a local clone with this template's full file tree.
 
-## 2. Pick your stack and fill in the TODOs
+## 2. Start your app
 
-- `.github/workflows/ci.yml`, `deploy.yml`, and `perf.yml` each have `TODO`
-  steps — replace with your real setup/install/lint/test/deploy/benchmark
-  commands. `ci.yml` and `perf.yml` also expect a handful of `$GITHUB_OUTPUT`
-  values (test pass/fail counts, coverage, p50/p95 latency, etc.) — the
-  comments in each file show the shape and a worked example for common
-  tools.
-- Add a short paragraph to `docs/ARCHITECTURE.md`'s "What this template does
-  not decide for you" section describing your stack.
-- Update `docs/TESTING.md` with where your tests actually live and how to
-  run them.
+**With the starter** (Next.js, TypeScript, Tailwind and shadcn/ui, with tests that
+pass). In your clone:
 
-**Expect:** no functional change yet — this just replaces placeholders with
-real commands so the workflows in step 8 have something to report on.
+```bash
+bash .github/scripts/use-starter.sh nextjs
+```
+
+It moves the app from `starters/nextjs` to the repo root and overwrites nothing.
+Try it with `npm ci && npm run dev`, then commit.
+
+**With another JavaScript stack:** delete `starters/` and give your
+`package.json` the commands `lint`, `typecheck`, `test` and `build`. The test
+command also writes its results to a file: see [TESTING.md](TESTING.md).
+
+**With another language:** delete `starters/` and replace the step "Lint, types,
+tests and build" in `ci.yml`.
+
+Then describe your stack in `docs/ARCHITECTURE.md`, under "What this template does
+not decide for you".
+
+**Expect:** the `test` check on a pull request fails if lint, types, a test or
+the build is broken. Without an app it passes with the notice "No app yet".
+
+### Preview sites and deployment (Vercel, optional)
+
+1. Sign in at [vercel.com](https://vercel.com) with GitHub, choose **Add New →
+   Project** and import this repo. No key goes into GitHub.
+2. Open a pull request. **Expect:** a link to a site with that change, and a new
+   production version after each merge to `main`.
+3. `deploy.yml` sends each production result to Slack and files a `P1` issue when
+   one fails. Without Vercel it never runs.
+
+The free plan is for personal, non-commercial projects. A commercial project needs
+a paid plan or another host; for another host, replace `deploy.yml`.
+
+**To undo a bad deployment:** in Vercel, open the project and choose **Instant
+Rollback**. The site is back in seconds. Then revert the pull request, so that the
+next merge doesn't bring the problem back.
+
+`perf.yml` still has a `TODO` step: replace it with your own benchmark when you
+have something to measure.
 
 ## 3. Install and compile the agentic workflows
 

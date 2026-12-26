@@ -22,6 +22,7 @@ jobs:
       - run: bash .github/scripts/test-spec-slack-flow.sh
       - run: bash .github/scripts/test-roadmap.sh
       - run: bash .github/scripts/test-dependabot.sh
+      - run: bash .github/scripts/test-app-checks.sh
       - name: Dry-run the digest (nothing is posted)
         env:
           GH_TOKEN: ${{ github.token }}
