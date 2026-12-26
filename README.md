@@ -30,6 +30,7 @@ one item. Setting it up for the first time? Go to
 | General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | Real checks: lint, types, tests and build on every PR, with an optional Next.js starter and preview sites | [`ci.yml`](.github/workflows/ci.yml), [`starters/nextjs`](starters/nextjs/), see [docs/SETUP.md](docs/SETUP.md) |
+| What each item and month cost, on the issues and in Slack | [`cost-report.yml`](.github/workflows/cost-report.yml), see [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | Dependency updates every week, merged by you | [`dependabot.yml`](.github/dependabot.yml), see [docs/WORKFLOWS.md](docs/WORKFLOWS.md#dependency-updates-dependabot) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
@@ -82,6 +83,7 @@ order.
 | `SLACK_CHANNEL_PRS` | Level 2 (optional) | Channel ID for PR and review alerts and the daily PR digest |
 | `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
 | `ROADMAP_STREAMS` | Roadmap (optional) | Your streams of work, such as `app, website`. **Setup labels** creates a label for each |
+| `COST_REPORT` | Level 3 (optional) | `on` to post agent costs on the issues of a public repo, `off` to stop them in a private one. See [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 
 ### Credentials: who does what
@@ -946,7 +948,7 @@ Review and has its own limit of 400 credits, on top of the table above.
 The limits in the first table are ceilings, not prices, sized so a normal month
 fits in Copilot Pro's 1,500 credits. When the plan's credits run out, runs fail until the 1st of the
 next month unless you set an overage budget in GitHub's billing settings.
-Check real usage with `gh aw logs` before you raise the caps.
+Check real usage in the [cost report](docs/COSTS.md#the-cost-report) before you raise the caps.
 
 **Spending less:**
 

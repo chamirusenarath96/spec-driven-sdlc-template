@@ -37,7 +37,42 @@ The 56 agent credits of the run of 2026-12-25, split by what was billed:
 
 So the instructions and files an agent reads cost more than what it writes.
 
-## See the cost of a run
+## The cost report
+
+[`cost-report.yml`](../.github/workflows/cost-report.yml) reads the credits from
+the run logs. It uses no AI credits.
+
+| When | What you get |
+|---|---|
+| An agent run ends | One comment on its roadmap issue: every run with its cost, and the total |
+| The 1st of each month | The issue "Cost and progress report": last month's total, split by agent and by item, what went live and what is open. A short version goes to Slack |
+
+**Turn it on or off.** A private repo reports by default. In a public repo
+everyone can read your issues, so nothing is posted until you allow it:
+
+```bash
+gh variable set COST_REPORT --body on
+```
+
+`off` stops it in a private repo too. Old comments stay.
+
+**Make a month again,** which also repairs cost comments that were missed:
+
+```bash
+gh workflow run cost-report.yml -f month=2026-12
+```
+
+**Good to know:**
+
+- "unknown" means the log didn't give one clear number, or GitHub has deleted it
+  (after 90 days by default). It is never counted as 0.
+- "Not linked to an item" means the run started from a pull request that names no
+  item, or more than one.
+- Dollars are the list price, $0.01 a credit. Your Copilot plan may already
+  include them.
+- Only the agents in this repo are counted, not Copilot or Claude used elsewhere.
+
+## See the cost of a run yourself
 
 - **On GitHub:** open the run in the Actions tab. The summary shows AI credits for
   the agent. The safety scan is the `detection` job: search its log for
