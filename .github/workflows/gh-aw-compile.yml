@@ -2,11 +2,12 @@ name: Compile agentic workflows
 
 on:
   pull_request:
-    paths: [".github/workflows/**"]
+    paths: [".github/workflows/**", ".github/aw/**", ".github/dependabot.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read   # the list of changed files
 
 env:
   GH_AW_VERSION: v1.4.8   # bump deliberately
@@ -16,6 +17,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: No Dependabot changes to compiled files
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[].filename' \
+            | bash .github/scripts/no-lock-edits.sh "$AUTHOR"
       - name: Install gh-aw
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,9 +46,9 @@ jobs:
             .gitattributes
       - name: Fail if committed lock files are stale
         run: |
-          if [ -n "$(git status --porcelain -- '.github/workflows/*.lock.yml' .github/aw)" ]; then
+          if [ -n "$(git status --porcelain -- '.github/workflows/*.lock.yml' .github/aw .github/dependabot.yml)" ]; then
             git status --short
-            git diff -- .gitattributes
+            git diff -- .gitattributes .github/dependabot.yml
             echo "::error::Run 'gh aw compile' (or download the lock-files artifact) and commit the result."
             exit 1
           fi

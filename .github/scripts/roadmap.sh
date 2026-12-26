@@ -47,11 +47,12 @@ def pr($prs; $kind; $n): [$prs[] | select(.[$kind] | index($n))] | by_age("creat
 export STATUSES
 
 # Only PRs from this repo into the default branch count: on a public repo,
-# anyone can open a fork PR that says "Closes #5".
+# anyone can open a fork PR that says "Closes #5". Dependabot PRs never count:
+# their text is release notes, where "Fixes #5" means another project's issue.
 cmd_normalize_prs() {
   jq -c --arg repo "$REPO" --arg base "${DEFAULT_BRANCH:-main}" '
     def refs($words): [(.body // "") | scan("(?i)\\b(?:" + $words + ")[: ]+#([0-9]+)\\b") | .[0] | tonumber] | unique;
-    [ .[] | select(.head.repo.full_name == $repo and .base.ref == $base)
+    [ .[] | select(.head.repo.full_name == $repo and .base.ref == $base and .user.login != "dependabot[bot]")
       | refs("spec for") as $spec | refs("ux for") as $ux
       | {number, url: .html_url, created_at, merged_at,
          state: (if .merged_at then "Merged" elif .state == "open" then "Open" else "Closed" end),

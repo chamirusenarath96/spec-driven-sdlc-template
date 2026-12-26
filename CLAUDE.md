@@ -31,7 +31,8 @@ approved spec becomes code, and people approve and merge.
   edit a lock file by hand.
 - Scripts in `.github/scripts/` have tests next to them. Run
   `bash .github/scripts/test-roadmap.sh`, `test-spec-slack.sh`,
-  `test-spec-slack-flow.sh` and `test-slack-payload.sh` after changing them.
+  `test-spec-slack-flow.sh`, `test-slack-payload.sh` and `test-dependabot.sh`
+  after changing them.
 - A new workflow files an issue when it fails: follow
   `.claude/skills/gha-ci-failure-triage/SKILL.md`.
 - The label list is in `.github/workflows/setup-labels.yml`. Change it together

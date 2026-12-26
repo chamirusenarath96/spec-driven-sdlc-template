@@ -241,6 +241,12 @@ within a minute or two of it opening.
 Add a ruleset on `main`: require a pull request with one human approval and the
 `test` check from `ci.yml`. Agents never approve or merge.
 
+Then open **Settings → Advanced Security** and turn on **Dependabot alerts** and
+**Dependabot security updates**. The weekly updates in `.github/dependabot.yml`
+work without this; the setting adds a PR as soon as a security fix is out.
+**Expect:** update PRs titled `chore: …` within a week. See
+[Dependency updates](WORKFLOWS.md#dependency-updates-dependabot).
+
 ## 10. Smoke-test the pipeline (staged)
 
 The complete test plan, level by level, is in

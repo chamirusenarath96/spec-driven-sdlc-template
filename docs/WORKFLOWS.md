@@ -132,11 +132,33 @@ bot's. Failures file one `slack` issue (P2), however often the job fails.
 It calls `.github/scripts/roadmap.sh`, tested by `test-roadmap.sh` (fake `gh`).
 Every run looks at all items, so a missed event is repaired by the next one. It
 always checks out the default branch, so a PR cannot change the script that
-receives the token, and ignores fork PRs. It checks the role of the person who
+receives the token, and ignores fork PRs and Dependabot PRs. It checks the role of the person who
 added the label or merged the spec, and starts the agent with
 `workflow_dispatch` on their behalf; gh-aw checks the role again. Failures file
 one `roadmap` issue (P2), and nothing starts while an item can't be read.
 Rules: [ROADMAP.md](ROADMAP.md).
+
+## Dependency updates (Dependabot)
+
+Once a week, [`dependabot.yml`](../.github/dependabot.yml) opens `chore:` PRs for
+outdated GitHub Actions and npm packages: one for all small updates of each kind,
+and one per major update. New versions wait 7 days, security fixes don't. It uses
+no AI credits, starts no agent and never changes a roadmap item.
+
+**What to do with an update PR:**
+
+- **Checks pass, small update:** look through the release notes and merge it.
+- **Major update:** read what breaks first. If your code must change, open an issue.
+- **Checks fail:** leave it open while you fix the cause, or close it. Dependabot
+  then skips that version.
+- **"changes compiled files":** close it. Change the `agent-*.md` file or the gh-aw
+  version and run `gh aw compile`.
+
+When you add a folder with its own `package.json`, or a composite action, list it
+in `dependabot.yml`. `test-dependabot.sh` fails until you do.
+
+Dependabot's PRs can't read your Actions secrets, so they send no Slack messages.
+The design skills have their own update workflow, `skills-update.yml`.
 
 ## CI / Deploy / Perf / Digest / Agent-Notify (plain GitHub Actions)
 

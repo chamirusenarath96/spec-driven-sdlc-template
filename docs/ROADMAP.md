@@ -146,4 +146,5 @@ The same filters work without a board, on the repo's **Issues** page.
 | `ready-for-spec` or `spec-approved` stays | Another item of the stream is in progress, **Needs first** is not live, a design is not merged, or `waiting-for-you` is on. The run's log lists what it started |
 | "was not added by someone who may do that" | The person's role is too low, or a bot added the label. A maintainer removes it and adds it again |
 | "no PR yet" after 12 hours | Preview mode, an approval that is waiting, or a failed run. See the Actions tab |
+| A Dependabot PR says "Fixes #5" and item #5 does not change | Right: that text is another project's release notes, so those PRs are ignored |
 | An issue labeled `roadmap` and `bug` | The workflow failed. Nothing starts until a run succeeds; the issue links to the log |
