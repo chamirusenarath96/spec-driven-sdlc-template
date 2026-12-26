@@ -174,12 +174,18 @@ The design skills have their own update workflow, `skills-update.yml`.
 
 ## CI / Deploy / Perf / Digest / Agent-Notify (plain GitHub Actions)
 
-`ci.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, and
+`ci.yml`, `pr-pictures-cleanup.yml`, `deploy.yml`, `perf.yml`, `project-digest.yml`, and
 `agent-notify.yml` are ordinary GitHub Actions — no agent involvement, no
 compile step.
 
 - **`ci.yml`** finds the app (the repo root, else `starters/nextjs`) and runs its
   lint, types, tests and build with a read-only token: [TESTING.md](TESTING.md).
+  On a pull request, the job `browser` also tries the app in Chromium, and the job
+  `pictures` shows the result in one comment. Only `pictures` can write. It runs
+  `.github/scripts/pr-pictures.sh` from the default branch, never code of the pull
+  request, and is tested by `test-pr-pictures.sh`.
+- **`pr-pictures-cleanup.yml`** removes the pictures of closed pull requests every
+  day from the branch `pr-pictures`. Never merge or protect that branch.
 - **`deploy.yml`** reports what Vercel deployed to production. Previews show up on
   the pull request itself. Setup: [SETUP.md](SETUP.md), step 2.
 - **`perf.yml`** has a `TODO` step for your own benchmark.

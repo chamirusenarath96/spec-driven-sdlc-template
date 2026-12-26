@@ -83,6 +83,7 @@ jobs:
           ai-review|c5def5|AI PR review failure (ai-review.yml)
           roadmap|c5def5|Failure in the roadmap workflow (roadmap.yml)
           cost-report|c5def5|Failure in the cost report (cost-report.yml)
+          pr-pictures|c5def5|Failure in the pictures of the browser tests (ci.yml, pr-pictures-cleanup.yml)
           skills|c5def5|Failure in the skills vet or update workflows
           agent-trigger|c5def5|Failure starting an agent automatically (agent-ux-trigger.yml)
           EOF

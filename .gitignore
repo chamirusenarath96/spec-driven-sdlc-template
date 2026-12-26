@@ -43,3 +43,4 @@ next-env.d.ts
 # Test results, read by .github/scripts/app-checks.sh
 coverage/
 test-results.json
+browser-results/

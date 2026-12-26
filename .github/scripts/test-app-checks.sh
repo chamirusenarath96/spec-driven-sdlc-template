@@ -69,6 +69,46 @@ app "$work/repo"; find_app "$work/repo"
 is dir . "the app in the root wins over the starter"
 is node 22 "without .nvmrc, Node 22"
 
+# ---- app-checks.sh browser ---------------------------------------------------
+RAN="mkdir -p browser-results && cp fake-browser.json browser-results/results.json"
+browser_app() {  # JQ_CHANGE [PASSED FAILED SKIPPED] -> a git repo whose last commit changes the app
+  rm -rf "$work/app"; app "$work/app" "$1"
+  read -r p f s <<<"${2:-3 0 0}"
+  jq -n --argjson p "$p" --argjson f "$f" --argjson s "$s" '{suites: [], stats: {expected: $p, unexpected: $f, skipped: $s, flaky: 0}}' >"$work/app/fake-browser.json"
+  (cd "$work/app"; git init -q; git add -A; commit; mkdir -p src; echo 1 >src/page.tsx; git add -A; commit)
+}
+commit() { git -c user.name=t -c user.email=t@example.com commit -qm x; }
+browser() { : >"$GITHUB_OUTPUT"; if out=$(cd "$work/app" && bash "$here/app-checks.sh" browser . "HEAD^1" 2>&1); then code=0; else code=$?; fi; }
+WITH=".scripts[\"test:browser:setup\"] = \"echo SETUP\" | .scripts[\"test:browser\"] = \"$RAN && echo TRIED\""
+
+browser_app "$WITH"; browser
+[[ $code == 0 && $out == *SETUP*BUILT*TRIED* ]] || die "the browser is installed, the app built, then tried" "$out"
+echo "ok: the browser is installed, the app built, then tried"
+is ran true "and the result is announced"
+hasnt() { [[ $1 != *"$2"* ]] || die "$3" "$1"; echo "ok: $3"; }
+hasnt "$out" LINTED "the other checks are not repeated"
+browser_app .; browser
+[[ $code == 0 ]] || die "no browser tests is not a failure" "$out"
+has "$out" "::notice title=No browser tests" "no browser tests gives a notice"; is ran false "and nothing is announced"
+browser_app "$WITH"
+(cd "$work/app"; mkdir -p docs specs/001-x .github/workflows; touch docs/a.png specs/001-x/spec.md .github/workflows/x.yml README.md; git add -A; commit); browser
+[[ $code == 0 ]] || die "documents only" "$out"
+has "$out" "::notice title=The app did not change" "documents, specs and workflows need no browser"; is ran false "and nothing is announced"
+(cd "$work/app"; mkdir -p src/content; touch docs/b.md src/content/post.md; git add -A; commit); browser
+has "$out" TRIED "a text inside the app counts as the app"
+(cd "$work/app"; git mv src/page.tsx docs/page.tsx; commit); browser
+has "$out" TRIED "a file moved out of the app counts too"
+bad_browser() { browser_app "$2" "${4:-}"; browser; [[ $code != 0 ]] || die "$1" "$out"; has "$out" "$3" "$1"; is ran true "  and reported"; }
+bad_browser "a failing browser test fails" "$WITH | .scripts[\"test:browser\"] += \"; exit 1\"" "::error title=browser failed::1 of 3" "2 1 0"
+bad_browser "a failure the command hides fails" "$WITH" "::error title=browser failed::1 of 3" "2 1 0"
+bad_browser "zero browser tests fail" "$WITH" "No browser test ran" "0 0 2"
+bad_browser "an app that does not start fails and says so" "$WITH | .scripts[\"test:browser\"] = \"exit 1\"" "start within a minute"
+bad_browser "a browser that can't be installed is named" "$WITH | .scripts[\"test:browser:setup\"] = \"exit 1\"" "::error title=browser setup failed"
+bad_browser "a broken build is named" "$WITH | .scripts.build = \"exit 1\"" "::error title=build failed"
+browser_app "$WITH | .scripts[\"test:browser\"] = \"true\""; mkdir "$work/app/browser-results"; cp "$work/app/fake-browser.json" "$work/app/browser-results/results.json"; browser
+[[ $code != 0 ]] || die "results of an earlier run are not used" "$out"
+echo "ok: results of an earlier run are not used"
+
 # ---- use-starter.sh ----------------------------------------------------------
 project() { rm -rf "$work/p"; mkdir -p "$work/p/starters/demo/src"; (cd "$work/p"; git init -q; printf 'node_modules/\n' >.gitignore; echo hi >README.md
   echo '{}' >starters/demo/package.json; echo page >starters/demo/src/page.tsx; echo 22 >starters/demo/.nvmrc
@@ -111,6 +151,12 @@ load = lambda f: yaml.load(open(f"{sys.argv[1]}/{f}"), Loader=yaml.BaseLoader)
 ci, deploy = load("ci.yml"), load("deploy.yml")
 runs = " ".join(s.get("run", "") for s in ci["jobs"]["test"]["steps"])
 check("name" not in ci["jobs"]["test"] and "app-checks.sh find" in runs and "app-checks.sh run" in runs, "the check is still called test, and runs the app's checks")
+browser, pictures = ci["jobs"]["browser"], ci["jobs"]["pictures"]
+check("name" not in browser and "permissions" not in browser and "secrets." not in str(browser) and "app-checks.sh browser" in str(browser), "browser is its own check, with a read-only token and no secret")
+check(all(s.get("with", {}).get("ref") == "${{ github.event.repository.default_branch }}" for s in pictures["steps"] if "checkout" in s.get("uses", "")), "the job that can write takes its script from the default branch")
+check(all("npm" not in s.get("run", "") for s in pictures["steps"]) and "${{" not in "".join(s.get("run", "") for s in pictures["steps"]), "and runs nothing of the app")
+check("head.repo.full_name == github.repository" in pictures["if"] and "dependabot[bot]" in pictures["if"], "forks and Dependabot get no comment")
+check("pull_request" in browser["if"] and set(ci["jobs"]["notify"]["needs"]) == {"test", "browser"}, "a broken browser check reaches Slack and files an issue")
 check(ci["permissions"] == {"contents": "read"} and "secrets." not in str(ci["jobs"]["test"]), "the check has a read-only token and no secret")
 check(list(deploy["on"]) == ["repository_dispatch"], "deploy.yml runs only when Vercel reports a deployment")
 steps = str(deploy["jobs"])

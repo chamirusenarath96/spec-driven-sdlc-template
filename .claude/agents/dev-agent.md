@@ -60,6 +60,13 @@ pass with `.claude/skills/impeccable/reference/polish.md` and check your UI code
 against `.claude/skills/web-design-guidelines/references/command.md`.
 `.claude/skills/DESIGN_SKILLS.md` says which source wins when they disagree.
 
+If `package.json` has the command `test:browser`, write one browser test in
+`tests/browser/` for each acceptance scenario of a screen you change. Put the
+number of the scenario first in its name, such as "US1-2 shows the error", and end
+the test on the screen the reviewer should see: a picture is taken there. Use
+made-up data only. You can't run these tests here, because no browser is
+installed: the check `browser` runs them on your PR. Say so in its description.
+
 ## Rules
 
 - Never mark a task done without a passing test that would fail without your

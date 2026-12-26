@@ -149,7 +149,8 @@ Whenever a step below says to stop, comment why and add the label `on-hold`.
    opening the PR, do a final pass with `impeccable/reference/polish.md` and
    check your UI code against `web-design-guidelines/references/command.md`.
 4. Run `/speckit.analyze`. Stop if it finds a real gap.
-5. Run `/speckit.implement`, then the tests and linter. Create any missing
+5. Run `/speckit.implement`, then the tests and linter (not `test:browser`: write
+   those tests as the persona says, and the check `browser` runs them on your PR). Create any missing
    directory with `mkdir -p <dir>` before writing files into it.
 6. Open one pull request with `Closes #<issue>` and a link to the spec, and add
    the label `build-pr-raised`. If tests could not run, say so in the description.

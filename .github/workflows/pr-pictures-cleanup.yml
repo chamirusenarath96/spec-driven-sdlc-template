@@ -1,0 +1,44 @@
+name: Remove old pictures
+
+# Pictures of the browser tests are on the branch pr-pictures (see the job
+# `pictures` in ci.yml). Once a day, those of closed pull requests are removed.
+# Plain Actions, no AI credits. Guide: docs/TESTING.md.
+
+on:
+  schedule:
+    - cron: "41 2 * * *"   # UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  clean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:   # the same as `pictures` in ci.yml, so they take turns
+      group: pr-pictures
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: write        # the branch pr-pictures
+      pull-requests: read    # is it closed?
+      issues: write          # the failure issue
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Remove pictures of closed pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/pr-pictures.sh clean
+
+      - name: File issue on failure
+        if: failure()
+        uses: ./.github/actions/file-ci-failure-issue
+        with:
+          component: pr-pictures
+          priority: P3
+          dedupe: "true"
+          summary: "Pictures of closed pull requests could not be removed. No check is affected."

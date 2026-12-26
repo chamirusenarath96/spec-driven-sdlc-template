@@ -30,6 +30,7 @@ one item. Setting it up for the first time? Go to
 | General-purpose PR review | [CodeRabbit](https://coderabbit.ai) via [`.coderabbit.yaml`](.coderabbit.yaml), or the free Groq-based [`ai-review.yml`](.github/workflows/ai-review.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md) |
 | Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | Real checks: lint, types, tests and build on every PR, with an optional Next.js starter and preview sites | [`ci.yml`](.github/workflows/ci.yml), [`starters/nextjs`](starters/nextjs/), see [docs/SETUP.md](docs/SETUP.md) |
+| The app tried in a real browser on every PR, with pictures at phone and computer size | Playwright and [`ci.yml`](.github/workflows/ci.yml), see [docs/TESTING.md](docs/TESTING.md#browser-tests) |
 | What each item and month cost, on the issues and in Slack | [`cost-report.yml`](.github/workflows/cost-report.yml), see [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | Dependency updates every week, merged by you | [`dependabot.yml`](.github/dependabot.yml), see [docs/WORKFLOWS.md](docs/WORKFLOWS.md#dependency-updates-dependabot) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
