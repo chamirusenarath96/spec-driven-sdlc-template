@@ -138,6 +138,18 @@ added the label or merged the spec, and starts the agent with
 one `roadmap` issue (P2), and nothing starts while an item can't be read.
 Rules: [ROADMAP.md](ROADMAP.md).
 
+## Cost report (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `cost-report.yml` | An agent run finished; the 1st of each month; manual with `month` | Writes the cost of each run in one comment on its item, and last month's costs and progress in one issue and Slack | `issues: write`, read for runs and pull requests |
+
+It calls `.github/scripts/costs.sh`, tested by `test-costs.sh` (shortened logs of
+real runs and a fake `gh`). It reads only the values gh-aw itself logs in the first
+and last job of a run, never the agent's text. The test fails if a gh-aw update
+renames them. In a public repo it posts only with `COST_REPORT=on`. A failure files
+one `cost-report` issue (P3) and stops no agent. Guide: [COSTS.md](COSTS.md).
+
 ## Dependency updates (Dependabot)
 
 Once a week, [`dependabot.yml`](../.github/dependabot.yml) opens `chore:` PRs for

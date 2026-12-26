@@ -199,6 +199,7 @@ Each issue gets `bug`, one priority and one component.
 | `ci` | `ci.yml` | Run the tests locally and fix the failure |
 | `deploy` | `deploy.yml`, when a production deployment on Vercel fails | Read the build log in Vercel, then roll back or fix ([SETUP.md](SETUP.md), step 2) |
 | `slack` | `spec-slack.yml`, `spec-slack-sync.yml` | Check `SLACK_BOT_TOKEN`, that the bot is in the channel and its scopes. See the README's [Troubleshooting](../README.md#troubleshooting) |
+| `cost-report` | `cost-report.yml` | Read the run's log, then run **Cost report** by hand for that month. No agent is affected |
 | `roadmap` | `roadmap.yml` | Read the run's log; it names the issue it could not update. No agent starts until a run succeeds |
 | `security` | `security.yml`, on `main` or the weekly run | Open **Security → Code scanning**. Upgrade the dependency, or rotate a leaked secret *and* remove it from history |
 | `ai-review` | `ai-review.yml` | Check `GROQ_API_KEY`, the Groq quota and `AI_REVIEW_MODEL` |
