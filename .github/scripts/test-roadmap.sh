@@ -31,6 +31,11 @@ out=$(derive spec-pr-raised '{}' "$(jq -c '. + {merged_by_ok: false}' <<<"$(prs 
 check "$out" '.status == "spec-pr-raised" and .waiting and (.startable | not)' "a merge by someone without the role approves nothing"
 check "$(derive spec-being-written '{}' "$(prs "$(pr spec Merged 08:00)")")" '.status == "spec-being-written" and (.startable | not)' "a spec merged in an earlier round approves nothing"
 check "$(derive spec-approved '{}' "$(prs "$(pr spec Open 09:00)")")" '.startable and .question == null' "the label approves a spec whose PR is still open"
+check "$(derive spec-approved '{}' "$(prs "$(pr spec Merged 08:00)")")" '.startable and .question == null' "the label builds a spec that was merged earlier"
+check "$(derive spec-approved '{}' "$(prs "$(pr spec Merged 08:00)" "$(pr spec Closed 09:00)")")" '.startable and .question == null' "a closed second spec PR does not hide the merged spec"
+for p in "" "$(pr spec Closed 09:00)"; do
+  check "$(derive spec-approved '{}' "$(prs $p)")" '(.startable | not) and .waiting and .status == "spec-approved" and (.question | test("no spec to build.*ready-for-spec.*Spec for #5"))' "without a spec, spec-approved starts no build and asks"
+done
 out=$(derive spec-approved '{}' '{"decider_ok":false}')
 check "$out" '(.startable | not) and .waiting and (.question | test("not added by someone"))' "spec-approved from someone without the role starts nothing"
 check "$(derive ready-for-spec)" '.startable and .add == [] and .remove == []' "ready-for-spec can start"
@@ -65,8 +70,8 @@ check "$(derive being-built '{}' "$late")" '.waiting and (.question | test("no P
 check "$(derive being-built '{}' "$(jq -c --argjson h "[$(ev being-built 10:00 true),$(ev waiting-for-you 23:00 false unlabeled | sed s/2026-01-10/2026-01-11/)]" '. + {history: $h}' <<<"$late")")" '.waiting | not' "removing waiting-for-you gives it 12 more hours"
 check "$(derive spec-pr-raised '{}' "$(prs "$(pr spec Closed 11:00)")")" '.question | test("closed without merging")' "a closed spec PR is asked about"
 check "$(derive build-pr-raised '{}' "$(prs "$(pr build Closed 11:00)")")" '.status == "build-pr-raised" and (.question | test("closed without merging"))' "a closed build PR is asked about, not rebuilt"
-check "$(derive spec-approved '{}' '{"needs":{"state":"unknown","text":"ping @bob"}}')" '.question | test("ping @\u2060bob")' "an unreadable Needs first is asked about, without pinging anyone"
-check "$(derive spec-approved '{}' '{"needs":{"state":"waiting","text":""}}')" '(.startable | not) and .question == null' "waiting for another item needs no question"
+check "$(derive spec-approved '{}' "$(jq -c '. + {needs: {state: "unknown", text: "ping @bob"}}' <<<"$(prs "$(pr spec Merged 09:00)")")")" '.question | test("ping @\u2060bob")' "an unreadable Needs first is asked about, without pinging anyone"
+check "$(derive spec-approved '{}' "$(jq -c '. + {needs: {state: "waiting", text: ""}}' <<<"$(prs "$(pr spec Merged 09:00)")")")" '(.startable | not) and .question == null' "waiting for another item needs no question"
 check "$(derive on-hold '{}' "{\"history\":[$(ev on-hold 10:00 true)]}")" '.question | test("Dev Agent stopped")' "an agent that stops points to its comment"
 
 # ---- issue text --------------------------------------------------------------
@@ -150,9 +155,9 @@ jq -n '
    issues: (issue(1; ["ready-for-spec", "stream: app"]; "Order: 2") + issue(2; ["ready-for-spec", "stream: app"]; "**Order:** 1")
      + issue(3; ["spec-pr-raised", "stream: api"]; "Needs first: #9") + issue(4; ["spec-pr-raised", "stream: web"]; null)
      + issue(5; ["spec-approved", "stream: cli"]; "") + issue(6; ["bug"]; "") + issue(7; ["spec-approved", "stream: ios"]; "")
-     + issue(9; ["live"]; "")),
+     + issue(8; ["spec-approved", "stream: docs"]; "") + issue(9; ["live"]; "")),
    events: {"1": [by("ann"; "ready-for-spec")], "2": [by("ann"; "ready-for-spec")], "3": [by("ann"; "ready-for-spec")],
-            "5": [by("tim"; "spec-approved")], "7": [by("ann"; "spec-approved")], "9": [by("ann"; "live")]},
+            "5": [by("tim"; "spec-approved")], "8": [by("ann"; "spec-approved")], "7": [by("ann"; "spec-approved")], "9": [by("ann"; "live")]},
    prs: [pull(21; "Spec for #3"; true), pull(22; "Spec for #4"; true), pull(23; "Spec for #7"; false)]}' >"$work/db.json"
 export FAKE_DIR=$work PATH="$work/bin:$PATH" GH_TOKEN=x
 db() { cat "$work/db.json"; }
@@ -168,6 +173,7 @@ check "$(db)" '.issues["3"].labels | index("being-built") and (index("spec-pr-ra
 check "$(db)" '.issues["4"] | (.labels | index("spec-pr-raised") and index("waiting-for-you")) and (.body | test("merged by someone who cannot approve"))' "a spec merged with write access only is asked about"
 check "$(db)" '.issues["5"].labels | index("spec-approved") and index("waiting-for-you")' "a label from a triager starts nothing"
 check "$(db)" '.comments["5"] | length == 1' "a question is also posted as a comment"
+check "$(db)" '.issues["8"].labels | index("spec-approved") and index("waiting-for-you")' "an approved item without a spec waits for its owner"
 check "$(db)" '.issues["9"].state == "closed" and .issues["9"].state_reason == "completed"' "a live item is closed"
 check "$(db)" '.issues["6"].labels == ["bug"]' "issues without a status label are left alone"
 check "$(db)" '[.runs[] | [.[2], (map(select(startswith("item_number")))[0])]] | sort == [["agent-dev.lock.yml","item_number=3"],["agent-dev.lock.yml","item_number=7"],["agent-research.lock.yml","item_number=2"]]' "exactly the right agents start"

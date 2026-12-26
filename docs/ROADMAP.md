@@ -142,6 +142,7 @@ The same filters work without a board, on the repo's **Issues** page.
 
 | You see | Reason |
 |---|---|
+| `spec-approved` stays, with a question | There is no spec PR for the item. Add `ready-for-spec` to have the spec written |
 | `ready-for-spec` or `spec-approved` stays | Another item of the stream is in progress, **Needs first** is not live, a design is not merged, or `waiting-for-you` is on. The run's log lists what it started |
 | "was not added by someone who may do that" | The person's role is too low, or a bot added the label. A maintainer removes it and adds it again |
 | "no PR yet" after 12 hours | Preview mode, an approval that is waiting, or a failed run. See the Actions tab |
