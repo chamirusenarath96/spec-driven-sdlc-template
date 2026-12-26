@@ -31,7 +31,7 @@ one item. Setting it up for the first time? Go to
 | Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | CI, deploy, perf, digest and agent milestones → Slack | Plain Actions workflows sharing one [`slack-notify` action](.github/actions/slack-notify/action.yml) |
 | A Slack channel per spec: agent questions go to Slack, answers come back to the issue | [`spec-slack.yml`](.github/workflows/spec-slack.yml) and [`spec-slack-sync.yml`](.github/workflows/spec-slack-sync.yml) — see [A Slack channel per spec](#a-slack-channel-per-spec) |
-| Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md) |
+| Pipeline docs | [docs/AGENTS.md](docs/AGENTS.md), [docs/WORKFLOWS.md](docs/WORKFLOWS.md), [docs/COSTS.md](docs/COSTS.md) |
 | Every label, and what to do at each stage | [docs/LABELS.md](docs/LABELS.md) |
 | Testing the workflows (sandbox repo, Slack, each level) | [docs/TESTING_WORKFLOWS.md](docs/TESTING_WORKFLOWS.md) |
 | Every key, secret and variable | [Prerequisites](#prerequisites-everything-to-configure) and [`.env.example`](.env.example) |
@@ -918,13 +918,19 @@ gh-aw caps AI spend in **AI credits (1 credit = $0.01)**:
 | UX | 150 ($1.50) | 300 ($3) | 25 min |
 | Fix | 150 ($1.50) | 400 ($4) | 30 min |
 
-Measured in the sandbox for a small feature (a CLI tool with 15 tests):
-Research 29, Dev 24 and Review 1 credit, about $0.55 from issue to reviewed PR.
-A later Research run used 81 ($0.81): 56 for the agent and 25 for the safety scan
-of its output, which runs after every agent except Review and has its own cap of
-400 credits, on top of the table above.
+What runs really cost, from [docs/COSTS.md](docs/COSTS.md):
 
-These are ceilings, not prices, sized so a normal month fits in Copilot Pro's
+| Run | Measured cost |
+|---|---|
+| Research | $0.81 for a very small feature: $0.56 for the agent, $0.25 for the safety scan |
+| Dev | $0.24 for a small command-line tool, safety scan not included |
+| Review | $0.01 |
+
+So plan on roughly **$1 to $1.50 for a small feature**, from issue to reviewed PR.
+The safety scan checks what an agent wrote. It runs after every agent except
+Review and has its own limit of 400 credits, on top of the table above.
+
+The limits in the first table are ceilings, not prices, sized so a normal month fits in Copilot Pro's
 1,500 credits. When the plan's credits run out, runs fail until the 1st of the
 next month unless you set an overage budget in GitHub's billing settings.
 Check real usage with `gh aw logs` before you raise the caps.
