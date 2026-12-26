@@ -1,0 +1,45 @@
+# Weekly update PRs for GitHub Actions and npm packages. A person merges them.
+# Tested by .github/scripts/test-dependabot.sh. What to do with an update PR:
+# docs/WORKFLOWS.md, "Dependency updates".
+#
+# Folders without a package.json are skipped, so the app and the starters are
+# listed before they exist. The wait does not delay security updates.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories:
+      - "/"                   # .github/workflows
+      - "/.github/actions/*"
+    # Compiled by gh-aw. Change the .md file and compile instead.
+    exclude-paths:
+      - "**/*.lock.yml"
+    ignore:
+      - dependency-name: "github/gh-aw-actions/*" # Managed by gh aw compile. Version-locked to the gh-aw compiler; do not bump.
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore           # "feat" would start the Review Agent
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/starters/*"
+      - "/docs/images/animate"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+    groups:
+      packages:
+        patterns: ["*"]
+        update-types: [minor, patch]

@@ -97,6 +97,9 @@ raw() { jq -nc --arg b "$1" --arg repo "${2:-o/r}" --arg base "${3:-main}" '[{nu
 check "$(raw 'Spec for #5. Closes #6')$(raw 'UX for #5, closes #5')" '.[0].build == []' "spec and UX PRs are never build PRs"
 check "$(raw 'Fixes #5, closes #50')" '.[0].build == [5, 50]' "closing keywords make a build PR"
 check "$(raw 'mentions #5')" '.[0] | .spec == [] and .ux == [] and .build == []' "a bare #N is no link"
+by() { jq -nc --arg u "$1" '[{number: 1, html_url: "u", state: "open", created_at: "c", merged_at: null, user: {login: $u}, body: "Fixes #2. Closes #2. Spec for #2. UX for #2", base: {ref: "main"}, head: {repo: {full_name: "o/r"}}}]' | bash "$S" normalize-prs; }
+same "$(by 'dependabot[bot]')" '[]' "release notes in a Dependabot PR never touch an item"
+check "$(by ann)$(by 'github-actions[bot]')" 'length == 1 and .[0].spec == [2]' "PRs by people and by our agents still count"
 same "$(raw 'Closes #5' evil/r)$(raw 'Closes #5' o/r other)" '[][]' "fork PRs and PRs into other branches do not count"
 
 # ---- whole runs --------------------------------------------------------------
