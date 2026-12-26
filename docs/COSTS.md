@@ -13,6 +13,7 @@ run and per day are in the README, [What it costs](../README.md#what-it-costs).
 | Before 2026-12-25 | Review | The same tool | 1 | None | 1 ($0.01) |
 | 2026-12-25 | Research | Greeting command, one short issue | 56 | 25 | **81 ($0.81)** |
 | 2026-12-26 | Dev | Stopped at once: there was no spec to build | 15 | 18 | **33 ($0.33)** |
+| 2026-12-26 | Research | The same greeting command, after the savings changes | 39 | 23 | **62 ($0.62)** |
 
 The Dev run that stopped shows the least a run costs, even when it does nothing.
 `roadmap.yml` now asks you first when an item has no spec.
@@ -22,11 +23,11 @@ yours to differ: a longer issue, a bigger codebase or another round of questions
 costs more.
 
 The run of 2026-12-25 wrote all its files twice and lost a few steps on a failed
-comment. Both are fixed; the next run will show what that saves.
+comment. With both fixed and fewer tools loaded, the same task cost 23% less.
 
 ## Where the credits go
 
-The 56 agent credits of that run, split by what was billed:
+The 56 agent credits of the run of 2026-12-25, split by what was billed:
 
 | Part | Credits | Share |
 |---|---|---|

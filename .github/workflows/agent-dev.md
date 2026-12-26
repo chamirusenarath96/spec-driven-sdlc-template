@@ -79,7 +79,9 @@ safe-outputs:
     labels: [agent-generated]
     # Exclusive allowlist: adjust to your project layout.
     # components.json and package*.json change when shadcn components are added.
-    allowed-files: ["src/**", "tests/**", "specs/**", "**/components.json", "**/package.json", "**/package-lock.json"]
+    # docs/ARCHITECTURE.md: the first build names the tech stack there. One file
+    # outside this list blocks the whole PR.
+    allowed-files: ["src/**", "tests/**", "specs/**", "docs/ARCHITECTURE.md", "**/components.json", "**/package.json", "**/package-lock.json"]
   # target: a dispatched run has no triggering issue, so name the item here.
   add-comment:
     target: ${{ github.event.inputs.item_number }}

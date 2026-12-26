@@ -922,7 +922,7 @@ What runs really cost, from [docs/COSTS.md](docs/COSTS.md):
 
 | Run | Measured cost |
 |---|---|
-| Research | $0.81 for a very small feature: $0.56 for the agent, $0.25 for the safety scan |
+| Research | $0.62 for a very small feature: $0.39 for the agent, $0.23 for the safety scan |
 | Dev | $0.24 for a small command-line tool, not known if that includes the safety scan |
 | Review | $0.01 |
 
