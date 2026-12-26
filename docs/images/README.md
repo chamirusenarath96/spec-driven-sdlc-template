@@ -1,6 +1,6 @@
 # Diagrams
 
-`how-it-works` and `architecture` are Excalidraw drawings. To change one:
+`how-it-works`, `agents` and `architecture` are Excalidraw drawings. To change one:
 
 1. Open the `.excalidraw` file at [excalidraw.com](https://excalidraw.com)
    (or with the VS Code extension), edit it and save it over the original.

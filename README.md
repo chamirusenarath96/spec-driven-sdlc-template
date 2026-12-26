@@ -340,6 +340,10 @@ outputs (a PR, a comment, a label), threat detection scans them, and only then
 does a separate job apply them. While `staged: true` is set, nothing is applied
 and the proposals only appear in the run summary.
 
+<p align="center">
+  <img src="docs/images/agents.svg" width="1000" alt="Animated: the six agents, one row each. What starts it, what the agent does, what you get, what you do next. 1: You add ready-for-spec; the Research Agent writes the spec or asks you; you get a spec PR; merge it to approve. 2: A spec that needs a UI is merged; the UX Agent designs the screens; you get a design PR with ux.md and mockups; look at it and merge. 3: The spec is approved and the design merged; the Dev Agent writes the code and tests; you get a build PR, or on-hold with the reason; wait for the review. 4: The build PR is opened or updated; the Review Agent checks it against the spec; you get comments only; merge or ask for changes. 5: You comment /fix; the Fix Agent works through the comments; you get a commit and a reply to each comment. 6: You comment /ui polish; the UI Agent improves the look; you get a commit, or findings for /ui audit.">
+</p>
+
 | Agent | Starts when | Reads | Produces | Model | Credit cap (run / day) |
 |---|---|---|---|---|---|
 | **Research** | `ready-for-spec` on an issue, when its stream is free | The issue and its comments, the codebase | `specs/NNN-slug/` (spec, plan, tasks) as a draft `spec:` PR, or a round of questions | `sonnet` | 150 / 400 |
@@ -922,7 +926,7 @@ What runs really cost, from [docs/COSTS.md](docs/COSTS.md):
 
 | Run | Measured cost |
 |---|---|
-| Research | $0.81 for a very small feature: $0.56 for the agent, $0.25 for the safety scan |
+| Research | $0.62 for a very small feature: $0.39 for the agent, $0.23 for the safety scan |
 | Dev | $0.24 for a small command-line tool, not known if that includes the safety scan |
 | Review | $0.01 |
 

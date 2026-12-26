@@ -1,5 +1,7 @@
 # Agent pipeline
 
+![Animated: the six agents, what starts each one, what it does, what you get and what you do next; the README lists the details](images/agents.svg)
+
 ## Raising issues
 
 What to build, and in what order, is planned in this repo's **GitHub issues**:
@@ -114,6 +116,6 @@ agent only ever reads the issue. See the README,
 
 If an agent can't proceed (ambiguous spec, failing tests it can't fix,
 conflicting instructions), it must stop and comment on the issue/PR rather
-than guessing — this is a hard rule in all three persona files. Treat a
+than guessing — this is a hard rule for every agent. Treat a
 stalled item as a signal to look at
 it yourself.
