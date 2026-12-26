@@ -923,15 +923,15 @@ What runs really cost, from [docs/COSTS.md](docs/COSTS.md):
 | Run | Measured cost |
 |---|---|
 | Research | $0.81 for a very small feature: $0.56 for the agent, $0.25 for the safety scan |
-| Dev | $0.24 for a small command-line tool, safety scan not included |
+| Dev | $0.24 for a small command-line tool, not known if that includes the safety scan |
 | Review | $0.01 |
 
 So plan on roughly **$1 to $1.50 for a small feature**, from issue to reviewed PR.
 The safety scan checks what an agent wrote. It runs after every agent except
 Review and has its own limit of 400 credits, on top of the table above.
 
-The limits in the first table are ceilings, not prices, sized so a normal month fits in Copilot Pro's
-1,500 credits. When the plan's credits run out, runs fail until the 1st of the
+The limits in the first table are ceilings, not prices, sized so a normal month
+fits in Copilot Pro's 1,500 credits. When the plan's credits run out, runs fail until the 1st of the
 next month unless you set an overage budget in GitHub's billing settings.
 Check real usage with `gh aw logs` before you raise the caps.
 
