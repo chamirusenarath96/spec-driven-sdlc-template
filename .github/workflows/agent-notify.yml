@@ -28,7 +28,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pick the channel
         id: route
         env:
@@ -56,7 +56,7 @@ jobs:
     if: github.event_name == 'pull_request_review' && github.event.review.state != 'dismissed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pick the channel
         id: route
         env:
@@ -90,7 +90,7 @@ jobs:
     env:
       HAS_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN != '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Pick the channel
         id: route
         env:
