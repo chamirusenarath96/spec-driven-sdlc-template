@@ -156,7 +156,7 @@ check("name" not in browser and "permissions" not in browser and "secrets." not 
 check(all(s.get("with", {}).get("ref") == "${{ github.event.repository.default_branch }}" for s in pictures["steps"] if "checkout" in s.get("uses", "")), "the job that can write takes its script from the default branch")
 check(all("npm" not in s.get("run", "") for s in pictures["steps"]) and "${{" not in "".join(s.get("run", "") for s in pictures["steps"]), "and runs nothing of the app")
 check("head.repo.full_name == github.repository" in pictures["if"] and "dependabot[bot]" in pictures["if"], "forks and Dependabot get no comment")
-check("pull_request" in browser["if"] and set(ci["jobs"]["notify"]["needs"]) == {"test", "browser"}, "a broken browser check reaches Slack and files an issue")
+check("pull_request" in browser["if"] and {"test", "browser", "bug-proof"} == set(ci["jobs"]["notify"]["needs"]), "a broken browser check reaches Slack and files an issue")
 check(ci["permissions"] == {"contents": "read"} and "secrets." not in str(ci["jobs"]["test"]), "the check has a read-only token and no secret")
 check(list(deploy["on"]) == ["repository_dispatch"], "deploy.yml runs only when Vercel reports a deployment")
 steps = str(deploy["jobs"])

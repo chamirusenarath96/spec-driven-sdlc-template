@@ -194,7 +194,9 @@ compile step.
   On a pull request, the job `browser` also tries the app in Chromium, and the job
   `pictures` shows the result in one comment. Only `pictures` can write. It runs
   `.github/scripts/pr-pictures.sh` from the default branch, never code of the pull
-  request, and is tested by `test-pr-pictures.sh`.
+  request, and is tested by `test-pr-pictures.sh`. The job `bug-proof` runs the tests
+  of a bug fix on the old code, with a token that can only read:
+  `.github/scripts/bug-path.sh`, tested by `test-bug-path.sh`.
 - **`pr-pictures-cleanup.yml`** removes the pictures of closed pull requests every
   day from the branch `pr-pictures`. Never merge or protect that branch.
 - **`deploy.yml`** reports what Vercel deployed to production. Previews show up on

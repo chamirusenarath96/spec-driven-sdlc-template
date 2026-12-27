@@ -22,6 +22,10 @@ UX, Fix and UI runs have not been measured yet. These are single runs, so expect
 yours to differ: a longer issue, a bigger codebase or another round of questions
 costs more.
 
+A one-page bug spec ([short path](ROADMAP.md#bugs-take-a-short-path)) has not been
+measured either. It writes less, but the agent still reads its instructions and the
+code, so expect less than a full spec, not nearly nothing.
+
 The run of 2026-12-25 wrote all its files twice and lost a few steps on a failed
 comment. With both fixed and fewer tools loaded, the same task cost 23% less.
 

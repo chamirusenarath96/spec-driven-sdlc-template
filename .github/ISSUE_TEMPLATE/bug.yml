@@ -1,0 +1,45 @@
+name: Bug
+description: Something that worked, or was agreed, is broken. It takes the short path, one page instead of a full spec.
+title: ""
+labels: [idea, bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Found a security problem? Don't describe it here.** Everybody who can see this repo can read its issues. [Report it privately](../security/advisories/new), or through the **Security** tab. Leave out personal data and passwords too, also in screenshots.
+
+        Something new or different from what was agreed is not a bug: use **Feature request**.
+  - type: textarea
+    id: happens
+    attributes:
+      label: What happens
+      description: What you see. An error text helps.
+    validations:
+      required: true
+  - type: textarea
+    id: should
+    attributes:
+      label: What should happen
+      description: If you know where that was agreed (a spec, a document), link it.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. Open …
+        2. Click …
+        3. See …
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Page or command, browser or device, and since when if you know.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "It starts as an `idea`. A maintainer adds `ready-for-spec` to get the one-page spec. See [docs/ROADMAP.md](../blob/HEAD/docs/ROADMAP.md)."

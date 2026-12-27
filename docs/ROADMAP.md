@@ -79,6 +79,22 @@ Agent's design PR. The UX Agent works from a merged spec, so use option 1.
 **Approval starts an agent that spends credits**, with no further question.
 Merging the build PR is always a separate decision, and always yours.
 
+## Bugs take a short path
+
+An issue with the label `bug` gets one page instead of a full spec. Open it with the
+**Bug** form, which adds the label.
+
+1. Add `ready-for-spec`. The Research Agent writes one `spec.md`: what happens, what
+   should happen, how to reproduce it, where that was agreed, the likely cause, and
+   the test that will prove the fix. If something is unclear, it asks.
+2. Approve it as above. The Dev Agent writes the failing test first, then the fix.
+3. The check `bug-proof` runs the new test on the old code. It fails if the test
+   passes there: [TESTING.md](TESTING.md#bug-fixes).
+
+**New behaviour is not a bug.** The agent then writes nothing and asks you to remove
+the label `bug`, for a full spec. Issues that a failed workflow filed also have `bug`:
+they start nothing, and take the short path if you add `ready-for-spec`.
+
 ## What starts, and when
 
 The workflow runs when you change a label, close an issue, or open or merge a

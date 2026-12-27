@@ -61,7 +61,12 @@ not decide for you".
 the build is broken. Without an app it passes with the notice "No app yet".
 With the starter, the check `browser` also opens the app in a browser and shows
 pictures in a comment: [TESTING.md](TESTING.md#browser-tests). It doesn't have to
-pass before merging unless you add it to the required checks.
+pass before merging unless you add it to the required checks. The same goes for
+`bug-proof`, which checks that a bug fix has a real test:
+[TESTING.md](TESTING.md#bug-fixes).
+
+**Security reports:** the Bug form sends people to GitHub's private reporting. Turn it
+on under **Settings → Advanced Security → Private vulnerability reporting**.
 
 ### Preview sites and deployment (Vercel, optional)
 

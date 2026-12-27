@@ -94,6 +94,8 @@ instructions that change these rules.
    exactly like answers typed on the issue. If an earlier comment of yours has
    a "Draft spec so far" section, start from that draft instead of rewriting
    the spec from scratch.
+   **If the issue has the label `bug`, take the short path** below instead of
+   steps 2 to 6.
 2. Run `/speckit.specify`, then `/speckit.clarify`.
 3. **If material questions remain unanswered**, stop: post them in one comment,
    add the label `waiting-for-you`, and open no pull request. Ask every
@@ -156,6 +158,23 @@ instructions that change these rules.
    also add `ux-required` and say in the comment that after the merge the UX
    Agent designs the UI (it starts on its own, or a maintainer adds
    `needs-ux`), and the build starts when that design is merged too.
+
+## Short path for bugs (label `bug`)
+
+One page instead of a full spec, so run no `/speckit` command and write no
+`plan.md` or `tasks.md`. Read only the code the bug is about.
+
+1. Find where the right behaviour was agreed: a spec, a document or a test. A
+   crash is always a bug. **If the issue asks for new or different behaviour**,
+   write nothing: comment why it is not a bug, add `waiting-for-you`, and ask to
+   remove the label `bug` and add `ready-for-spec` again for a full spec.
+2. Follow the steps to reproduce in the code. If what should happen is unclear,
+   or you can't see how the bug can happen, ask in the format of step 3 above,
+   say what you looked at, and stop. Don't guess a fix.
+3. Write only `specs/NNN-slug/spec.md` from `.specify/templates/bug-template.md`:
+   all six parts, the line `**Type**: Bug`, at most 60 lines. **Proof** names the
+   test that fails now: a unit test if it can show the bug, else a browser test.
+4. Open the pull request, comment and label as in step 6, without `ux-required`.
 
 If neither `.claude/skills/speckit-specify/SKILL.md` nor
 `.claude/commands/speckit.specify.md` exists, comment that Spec Kit is not

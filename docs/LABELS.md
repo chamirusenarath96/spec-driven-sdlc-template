@@ -201,7 +201,7 @@ Each issue gets `bug`, one priority and one component.
 
 | Label | Means | What to do |
 |---|---|---|
-| `bug` | Something is broken. On every failure issue | Open the run linked in the issue and read the failing step |
+| `bug` | Something is broken. On every failure issue, and on issues from the **Bug** form | Failure issue: open the run linked in it and read the failing step. Your own bug: add `ready-for-spec` for the [short path](ROADMAP.md#bugs-take-a-short-path) |
 | `P1` + `urgent` | Production is affected: a deploy or migration failed | Act now: roll back or fix forward, then close the issue |
 | `P2` | Merging or integration is blocked: CI, the security scan on `main`, Slack sync | Fix within the day. Keep the issue open until a run passes |
 | `P3` | Advisory: AI review, benchmarks, warmups | Fix when convenient |

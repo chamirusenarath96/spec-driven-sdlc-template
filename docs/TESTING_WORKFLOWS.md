@@ -244,6 +244,20 @@ hand. The first four steps use your Claude plan, the last two Copilot credits.
 
 In a repo without `DESIGN.md`, the designer must point to the design guideline and stop.
 
+### A bug, from form to merge
+
+The checks have tests; what the agents write needs one look. This uses Copilot credits.
+
+1. Break a page of the app, merge that, and open an issue with the **Bug** form.
+   **Expect:** labels `idea` and `bug`.
+2. Add `ready-for-spec`. **Expect:** a pull request with one file, `spec.md`, at most
+   60 lines, with all six parts and the check `bug-proof` green.
+3. Merge it. **Expect:** a build PR that names the new test, says how it failed before
+   the fix, and has `bug-proof` green with that test's name.
+4. Open a second bug that really asks for something new. **Expect:** no spec, a comment
+   that says why, and `waiting-for-you`.
+5. Open a third that doesn't say what should happen. **Expect:** a question.
+
 ## 4. Watching runs
 
 ```bash
