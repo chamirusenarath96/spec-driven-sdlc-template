@@ -84,6 +84,58 @@ a paid plan or another host; for another host, replace `deploy.yml`.
 Rollback**. The site is back in seconds. Then revert the pull request, so that the
 next merge doesn't bring the problem back.
 
+### Errors of the live app (Sentry, optional)
+
+A new error in the live app opens one issue: an `idea` with `bug` and
+`production-error`, so nothing starts by itself. If the error happens again, the
+numbers in that issue change. If it comes back after the fix, the same issue opens
+again. Without these settings the app sends nothing and the workflow does nothing.
+
+1. Create an account at [sentry.io](https://sentry.io). **Choose where the data is
+   stored, US or EU, now:** it can't be changed later.
+2. Create a project for **Next.js** and skip its installation steps. The starter
+   already has them, with less data collected.
+3. In the project's security settings, turn on **Prevent Storing of IP Addresses**.
+4. In Vercel, set `NEXT_PUBLIC_SENTRY_DSN` to the project's DSN, **for Production
+   only**, and deploy again. With another host, also set `SENTRY_ENVIRONMENT` to
+   `production` when it builds the app.
+5. In Sentry, create an internal integration (**Settings → Integrations → Custom
+   Integrations**) with the permission **Issue & Event: Read** and nothing else. Then:
+
+   ```bash
+   gh secret set SENTRY_AUTH_TOKEN        # its token
+   gh variable set SENTRY_ORG --body my-org
+   gh variable set SENTRY_PROJECT --body my-project
+   gh variable set SENTRY_URL --body https://de.sentry.io   # only for the EU
+   ```
+
+6. Run **Setup labels**, then **Production errors** from the Actions tab.
+   **Expect:** a green run that says "0 new". It then runs every 6 hours.
+
+**Cost:** the free plan has one user and 5,000 errors a month and keeps them for 30
+days. It may not be enough: Sentry's [pricing page](https://sentry.io/pricing/) lists
+the API, which the workflow needs, from the Team plan on ($29 a month in December
+2026). If the run says that Sentry refused a new key, this is the likely reason. The
+app's reports and Sentry's own emails still work.
+
+**What is stored, at Sentry:** the kind of error, its message, the code lines it went
+through, the route such as `/orders/[id]`, and the time. The app sends no IP address,
+cookie, form content or name, and doesn't record screens. **A message can still quote
+what somebody typed**, so don't put personal data in your own error messages. Issues
+never contain the message.
+
+- **To delete data:** delete the error in Sentry, or the whole project.
+- **Privacy notice:** a service that sees errors of your visitors may have to be named
+  there. Check what applies to you.
+- **For an alert within minutes**, use Sentry's emails. The issue can be 6 hours late.
+- **To turn it off:** remove `NEXT_PUBLIC_SENTRY_DSN` and `SENTRY_AUTH_TOKEN` and the
+  three variables, then delete the project in Sentry.
+
+Browser errors show the compressed code, because no source code is uploaded. Errors in
+the edge runtime are not reported. **Another stack** can report to the same service with
+Sentry's guide for it; the workflow reads the routes only from a Next.js `app` folder and
+otherwise writes "Unknown place".
+
 `perf.yml` still has a `TODO` step: replace it with your own benchmark when you
 have something to measure.
 

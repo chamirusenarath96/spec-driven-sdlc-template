@@ -254,6 +254,19 @@ In a repo without `DESIGN.md`, the designer must point to the design guideline a
    agent run.
 4. Start **Issues from a plan** by hand. **Expect:** no new issue.
 
+### An error of the live app
+
+Needs a Sentry account and a live site: [SETUP.md](SETUP.md#errors-of-the-live-app-sentry-optional).
+
+1. Run **Production errors** by hand. **Expect:** green, "0 new". A refused key means
+   that the plan has no API.
+2. Cause an error on the live site and run it again. **Expect:** one `idea` with the
+   right route. In Sentry, the error has no IP address, cookie or name.
+3. Cause it twice more and run it again. **Expect:** the same issue with new numbers.
+4. Close it as `live`, wait an hour, cause it again and run it. **Expect:** the issue is
+   open again, with one comment.
+5. Cause an error on a preview site. **Expect:** nothing.
+
 ### A bug, from form to merge
 
 The checks have tests; what the agents write needs one look. This uses Copilot credits.

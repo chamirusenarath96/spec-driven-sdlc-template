@@ -21,11 +21,12 @@ error.
 - Sentry lists the errors of an [organization](https://docs.sentry.io/api/events/list-an-organizations-issues/), filtered by project and environment. The key needs `event:read`. The older list per project is marked as outdated.
 - What the SDK sends is set with [`dataCollection`](https://docs.sentry.io/platforms/javascript/guides/nextjs/data-management/data-collected__v10.x). Search results differ on whether the IP address is off by default, so it is turned off explicitly and checked.
 
-Sentry's pages are blocked in the environment where this was written; the points above
-about Sentry come from search results. **To confirm before building (T001)**: the free
-plan's limits and how long it keeps data, the names of the fields in the answer, whether
-data can be kept in the EU, and whether Sentry's own GitHub connection already does this
-on the free plan. If a result changes a requirement or a cost, the build stops and asks.
+**Confirmed on Sentry's own pages before building (T001, 2026-12-27):**
+
+- The free plan has one user and 5,000 errors a month, and [keeps errors for 30 days](https://docs.sentry.io/security-legal-pii/security/data-retention-periods/). Whether it includes the API is not clear: see the spec's costs.
+- Data can be [kept in the EU](https://docs.sentry.io/organization/data-storage-location/). That is chosen when the organization is created and can't be changed.
+- [Issues opened by Sentry itself](https://docs.sentry.io/integrations/source-code-mgmt/github/) need the Business plan, so its GitHub connection is no replacement.
+- Since version 11, the SDK [collects IP address, cookies and form content](https://docs.sentry.io/platforms/javascript/guides/nextjs/data-management/data-collected/) unless told not to. So all of it is turned off, and each event is written anew with only the named facts.
 
 ## Decisions
 
@@ -44,13 +45,14 @@ on the free plan. If a result changes a requirement or a cost, the build stops a
 | I. Spec before code | Pass |
 | II. People decide | Pass: merging accepts the new service; every issue starts as an `idea` |
 | III. Tests prove it | Pass: the script with saved answers and fakes; the starter with a fake receiver that shows what would be sent. A real error from a live site needs an account. Manual check in the demo project: cause one error twice and compare the issue |
-| IV. Safe and private | Pass: stored are the kind of error, stack trace, route, browser and time, because they are needed to fix it. No personal data on purpose. A message can still contain some by accident; it stays in Sentry, where it can be deleted, and is removed after the plan's time limit |
+| IV. Safe and private | Pass: stored are the kind of error, its message, stack trace, route and time, because they are needed to fix it. No personal data on purpose. A message can still contain some by accident; it stays in Sentry, where it can be deleted, and is removed after the plan's time limit |
 | V. Simple and in scope | Pass. New dependency `@sentry/nextjs`, only in the optional starter, and one optional service. Cost: $0 a month on the free plan |
 
 ## Files
 
 ```text
-starters/nextjs: instrumentation.ts, instrumentation-client.ts, the shared settings, error.tsx, tests, .env.example
+starters/nextjs: instrumentation.ts, instrumentation-client.ts, the shared settings, next.config.ts, error.tsx, tests
+.env.example
 .github/scripts/production-errors.sh       read, decide, write
 .github/scripts/test-production-errors.sh  the tests
 .github/workflows/production-errors.yml    every 6 hours and by hand, with a `P2` failure issue

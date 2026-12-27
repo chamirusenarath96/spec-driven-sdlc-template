@@ -202,6 +202,7 @@ Each issue gets `bug`, one priority and one component.
 | Label | Means | What to do |
 |---|---|---|
 | `bug` | Something is broken. On every failure issue, and on issues from the **Bug** form | Failure issue: open the run linked in it and read the failing step. Your own bug: add `ready-for-spec` for the [short path](ROADMAP.md#bugs-take-a-short-path) |
+| `production-error` | An error of the live app, kept up to date by `production-errors.yml` | Read the details in Sentry, then add `ready-for-spec` or `dropped`. A dropped one never comes back |
 | `P1` + `urgent` | Production is affected: a deploy or migration failed | Act now: roll back or fix forward, then close the issue |
 | `P2` | Merging or integration is blocked: CI, the security scan on `main`, Slack sync | Fix within the day. Keep the issue open until a run passes |
 | `P3` | Advisory: AI review, benchmarks, warmups | Fix when convenient |
@@ -211,6 +212,7 @@ Each issue gets `bug`, one priority and one component.
 | `ci` | `ci.yml` | Run the tests locally and fix the failure |
 | `deploy` | `deploy.yml`, when a production deployment on Vercel fails | Read the build log in Vercel, then roll back or fix ([SETUP.md](SETUP.md), step 2) |
 | `slack` | `spec-slack.yml`, `spec-slack-sync.yml` | Check `SLACK_BOT_TOKEN`, that the bot is in the channel and its scopes. See the README's [Troubleshooting](../README.md#troubleshooting) |
+| `error-sync` | `production-errors.yml` | The log names the setting to check. If Sentry refused the key, see [SETUP.md](SETUP.md#errors-of-the-live-app-sentry-optional) |
 | `cost-report` | `cost-report.yml` | Read the run's log, then run **Cost report** by hand for that month. No agent is affected |
 | `auto-fix` | `auto-fix.yml` | Read the run's log and look at the pull request yourself. Nothing more is started for that failure |
 | `plan-issues` | `plan-issues.yml` | Read the run's log, fix the plan if it names a mistake, and start the workflow again. It creates only what is missing |

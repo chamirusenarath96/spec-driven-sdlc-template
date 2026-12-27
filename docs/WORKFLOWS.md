@@ -138,6 +138,18 @@ added the label or merged the spec, and starts the agent with
 one `roadmap` issue (P2), and nothing starts while an item can't be read.
 Rules: [ROADMAP.md](ROADMAP.md).
 
+## Errors of the live app (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `production-errors.yml` | Every 6 hours; manual | Keeps one issue per error of the live app, read from Sentry. Off until you set it up | `issues: write` |
+
+It calls `.github/scripts/production-errors.sh`, tested by `test-production-errors.sh`.
+Nothing Sentry sends is copied as it is: the kind of error, numbers and dates must have a
+fixed form, and the route must be a folder of the app. At most 5 new issues per run. A
+failure files one `error-sync` issue (P2). Guide:
+[SETUP.md](SETUP.md#errors-of-the-live-app-sentry-optional).
+
 ## Issues from a plan (plain GitHub Actions)
 
 | Workflow | Trigger | Does | Permissions |

@@ -32,6 +32,7 @@ one item. Setting it up for the first time? Go to
 | Real checks: lint, types, tests and build on every PR, with an optional Next.js starter and preview sites | [`ci.yml`](.github/workflows/ci.yml), [`starters/nextjs`](starters/nextjs/), see [docs/SETUP.md](docs/SETUP.md) |
 | The app tried in a real browser on every PR, with pictures at phone and computer size | Playwright and [`ci.yml`](.github/workflows/ci.yml), see [docs/TESTING.md](docs/TESTING.md#browser-tests) |
 | A big idea split into ordered issues, created only after you accept the list | `/split-idea` and [`plan-issues.yml`](.github/workflows/plan-issues.yml), see [docs/plans/README.md](docs/plans/README.md) |
+| Errors of the live app become issues, one per error, without private data (optional) | Sentry and [`production-errors.yml`](.github/workflows/production-errors.yml), see [docs/SETUP.md](docs/SETUP.md#errors-of-the-live-app-sentry-optional) |
 | A short path for bugs: one page instead of a full spec, and a check that the new test fails without the fix | [Bug form](.github/ISSUE_TEMPLATE/bug.yml) and [`ci.yml`](.github/workflows/ci.yml), see [docs/ROADMAP.md](docs/ROADMAP.md#bugs-take-a-short-path) |
 | What each item and month cost, on the issues and in Slack | [`cost-report.yml`](.github/workflows/cost-report.yml), see [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | Dependency updates every week, merged by you | [`dependabot.yml`](.github/dependabot.yml), see [docs/WORKFLOWS.md](docs/WORKFLOWS.md#dependency-updates-dependabot) |
@@ -87,6 +88,7 @@ order.
 | `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
 | `ROADMAP_STREAMS` | Roadmap (optional) | Your streams of work, such as `app, website`. **Setup labels** creates a label for each |
 | `AUTO_FIX_ATTEMPTS` | Level 4 (optional) | `1`, `2` or `3`: how often the Fix Agent may repair a failed check of an agent's PR by itself. Off by default, costs AI credits. See [docs/AGENTS.md](docs/AGENTS.md#automatic-fixes) |
+| `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_URL` | Errors of the live app (optional) | Read errors from Sentry. See [docs/SETUP.md](docs/SETUP.md#errors-of-the-live-app-sentry-optional) |
 | `COST_REPORT` | Level 3 (optional) | `on` to post agent costs on the issues of a public repo, `off` to stop them in a private one. See [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | `SLACK_SPEC_THREADS` | Level 5 (optional) | `true` to post agent questions as threads in `SLACK_CHANNEL_SPECS` instead of one channel per spec |
 
@@ -116,6 +118,7 @@ stops at that row.
 | **`COPILOT_GITHUB_TOKEN`** | Make Copilot requests billed to your plan | Read or write any of your private repos | Its expiry date | Someone can spend your Copilot credits. Revoke it |
 | **`SLACK_BOT_TOKEN`** | Post as the bot; create, rename and archive channels; read messages and reactions in channels the bot is in | Read channels it isn't in, act as a person, or touch GitHub | Until you rotate it | Someone can post as the bot and read its channels. Regenerate it in the Slack app settings |
 | **`SLACK_WEBHOOK_URL`** (instead of the bot) | Post to one channel | Read anything, or post elsewhere | Until you remove it | Someone can post to that channel |
+| **`SENTRY_AUTH_TOKEN`** (optional) | Read the live app's errors in Sentry, with their messages | Change anything in Sentry, or reach GitHub | Until you delete the integration | Someone can read your errors: delete its token in Sentry and create a new one |
 | **`GROQ_API_KEY`** (optional) | Call Groq's API for the free AI review | Anything on GitHub or Slack | Until you revoke it | Someone can use your Groq quota |
 
 **Why not one token for everything?** A single token powerful enough for every
