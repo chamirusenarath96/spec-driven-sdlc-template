@@ -64,6 +64,18 @@ do next. "You" means a person with write access (maintainer or admin for
 **To re-run** at any time, add `ready-for-spec` again. Each run is billed
 separately (see the README, [What it costs](../README.md#what-it-costs)).
 
+### 1a. `needs-design`: choose a design first (optional)
+
+| | |
+|---|---|
+| Means | The spec waits until you have chosen a design |
+| Set by | You, or the designer when you ask it for designs in a Claude Code session |
+| Starts | Nothing. It holds `ready-for-spec` back |
+| Removed by | `roadmap.yml`, when a maintainer or admin merges the design PR with its decision page, or you, to go on without a design |
+
+**What to do:** ask for designs ("Use the designer agent for #12"), say which one you
+want, and merge its PR. Details: [design/README.md](design/README.md).
+
 ### 2. `waiting-for-you`: a question needs your answer
 
 | | |

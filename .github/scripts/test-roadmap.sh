@@ -56,6 +56,18 @@ check "$(derive spec-approved "$ux" "$(prs "$(pr spec Merged 09:00)")")" '(.star
 check "$(derive spec-approved "$ux" "$(prs "$(pr spec Merged 09:00)" "$(pr ux Merged 11:00)")")" '.startable' "and starts once the design is merged"
 check "$(derive spec-approved "$ux" "$(prs "$(pr spec Open 09:00)")")" '.question | test("Merge the spec PR first")' "a UI feature needs its spec PR merged"
 
+# A design is chosen before the spec is written
+nd='{"labels":["ready-for-spec","needs-design"]}'
+check "$(derive ready-for-spec "$nd")" '(.startable | not) and .question == null and .add == [] and .remove == []' "an item that needs a design waits, without a question"
+check "$(derive ready-for-spec "$nd" "$(prs "$(pr design Open 11:00)")")" '(.startable | not) and .question == null and .remove == []' "an open design PR is no choice"
+check "$(derive ready-for-spec "$nd" "$(prs "$(pr design Closed 11:00)")")" '(.startable | not) and .remove == []' "nor is one closed without merging"
+chosen() { jq -c --arg d "$1" --argjson h "[$(ev needs-design 09:00),$(ev "$2" 10:00)]" '. + {design: $d, history: $h}' <<<"$(prs "$(pr design Merged "$3")")"; }
+check "$(derive ready-for-spec "$nd" "$(chosen ok ready-for-spec 11:00)")" '.startable and .remove == ["needs-design"] and .question == null' "merging the design PR lets the spec start"
+check "$(derive idea '{"labels":["idea","needs-design"]}' "$(chosen ok idea 11:00)")" '.status == "idea" and .remove == ["needs-design"] and (.startable | not)' "an idea stays an idea when its design is chosen"
+check "$(derive ready-for-spec "$nd" "$(chosen ok ready-for-spec 08:00)")" '(.startable | not) and .remove == []' "adding needs-design again asks for a new design"
+check "$(derive ready-for-spec "$nd" "$(chosen role ready-for-spec 11:00)")" '(.startable | not) and .remove == [] and .waiting and (.question | test("cannot choose"))' "a design merged by someone without the role is no choice"
+check "$(derive ready-for-spec "$nd" "$(chosen page ready-for-spec 11:00)")" '(.startable | not) and .remove == [] and (.question | test("no decision page"))' "nor is one merged before a design was chosen"
+
 # Questions
 asked='{"labels":["spec-being-written","waiting-for-you"]}'
 q="{\"questions\":{\"url\":\"URL\",\"at\":\"2026-01-10T10:30:00Z\"},\"history\":[$(ev spec-being-written 10:00 true),$(ev waiting-for-you 10:30 true)]}"
@@ -96,6 +108,7 @@ same "$(pick '[{"number":1},{"number":2,"status":"spec-being-written","waiting":
 raw() { jq -nc --arg b "$1" --arg repo "${2:-o/r}" --arg base "${3:-main}" '[{number: 1, html_url: "u", state: "open", created_at: "c", merged_at: null, body: $b, base: {ref: $base}, head: {repo: {full_name: $repo}}}]' | bash "$S" normalize-prs; }
 check "$(raw 'Spec for #5. Closes #6')$(raw 'UX for #5, closes #5')" '.[0].build == []' "spec and UX PRs are never build PRs"
 check "$(raw 'Fixes #5, closes #50')" '.[0].build == [5, 50]' "closing keywords make a build PR"
+check "$(raw 'Design for #5. Closes #5')" '.[0] | .design == [5] and .spec == [] and .ux == [] and .build == []' "a design PR is no spec and no build"
 check "$(raw 'mentions #5')" '.[0] | .spec == [] and .ux == [] and .build == []' "a bare #N is no link"
 by() { jq -nc --arg u "$1" '[{number: 1, html_url: "u", state: "open", created_at: "c", merged_at: null, user: {login: $u}, body: "Fixes #2. Closes #2. Spec for #2. UX for #2", base: {ref: "main"}, head: {repo: {full_name: "o/r"}}}]' | bash "$S" normalize-prs; }
 same "$(by 'dependabot[bot]')" '[]' "release notes in a Dependabot PR never touch an item"
@@ -126,6 +139,8 @@ if path == "issues": out = [view(i) for i in db["issues"].values() if q["labels"
 elif path == "pulls": out = db["prs"]
 elif m := re.fullmatch(r"pulls/(\d+)", path): out = {"merged_by": {"login": db["mergers"][m[1]]}}
 elif path == "pulls/23/files": out = [{"filename": "specs/007-x/spec.md", "status": "added"}, {"filename": "src/evil.sh", "status": "added"}]
+elif path == "pulls/31/files": out = [{"filename": "docs/design/10-x/decision.md", "status": "added"}, {"filename": "docs/design/10-x/b.html", "status": "added"}]
+elif path == "pulls/32/files": out = [{"filename": "docs/design/11-x/a.html", "status": "added"}, {"filename": "docs/design/110-x/decision.md", "status": "added"}]
 elif m := re.fullmatch(r"collaborators/(.+)/permission", path):
     if m[1] not in db["roles"]: sys.exit("gh: Not Found (HTTP 404)")
     out = {"role_name": db["roles"][m[1]]}
@@ -154,14 +169,18 @@ jq -n '
   def by($who; $l): {event: "labeled", label: {name: $l}, actor: {login: $who, type: "User"}, created_at: "2026-01-10T10:00:00Z"};
   def pull($n; $b; $merged): {number: $n, html_url: "PR\($n)", state: (if $merged then "closed" else "open" end), created_at: "2026-01-10T09:00:00Z",
     merged_at: (if $merged then "2026-01-10T11:00:00Z" else null end), body: $b, base: {ref: "main"}, head: {repo: {full_name: "o/r"}}};
-  {writes: 0, runs: [], comments: {}, roles: {ann: "admin", tim: "triage", wes: "write"}, mergers: {"21": "ann", "22": "wes"},
+  {writes: 0, runs: [], comments: {}, roles: {ann: "admin", tim: "triage", wes: "write"}, mergers: {"21": "ann", "22": "wes", "31": "ann", "32": "ann", "33": "wes"},
    issues: (issue(1; ["ready-for-spec", "stream: app"]; "Order: 2") + issue(2; ["ready-for-spec", "stream: app"]; "**Order:** 1")
      + issue(3; ["spec-pr-raised", "stream: api"]; "Needs first: #9") + issue(4; ["spec-pr-raised", "stream: web"]; null)
      + issue(5; ["spec-approved", "stream: cli"]; "") + issue(6; ["bug"]; "") + issue(7; ["spec-approved", "stream: ios"]; "")
-     + issue(8; ["spec-approved", "stream: docs"]; "") + issue(9; ["live"]; "")),
-   events: {"1": [by("ann"; "ready-for-spec")], "2": [by("ann"; "ready-for-spec")], "3": [by("ann"; "ready-for-spec")],
-            "5": [by("tim"; "spec-approved")], "8": [by("ann"; "spec-approved")], "7": [by("ann"; "spec-approved")], "9": [by("ann"; "live")]},
-   prs: [pull(21; "Spec for #3"; true), pull(22; "Spec for #4"; true), pull(23; "Spec for #7"; false)]}' >"$work/db.json"
+     + issue(8; ["spec-approved", "stream: docs"]; "") + issue(9; ["live"]; "")
+     + issue(10; ["ready-for-spec", "needs-design", "stream: d1"]; "") + issue(11; ["ready-for-spec", "needs-design", "stream: d2"]; "")
+     + issue(12; ["ready-for-spec", "needs-design", "stream: d3"]; "") + issue(13; ["ready-for-spec", "needs-design", "stream: d4"]; "")),
+   events: ({"1": [by("ann"; "ready-for-spec")], "2": [by("ann"; "ready-for-spec")], "3": [by("ann"; "ready-for-spec")],
+            "5": [by("tim"; "spec-approved")], "8": [by("ann"; "spec-approved")], "7": [by("ann"; "spec-approved")], "9": [by("ann"; "live")]}
+     + (["10", "11", "12", "13"] | map({(.): [by("ann"; "needs-design"), by("ann"; "ready-for-spec")]}) | add)),
+   prs: [pull(21; "Spec for #3"; true), pull(22; "Spec for #4"; true), pull(23; "Spec for #7"; false),
+         pull(31; "Design for #10"; true), pull(32; "Design for #11"; true), pull(33; "Design for #12"; true)]}' >"$work/db.json"
 export FAKE_DIR=$work PATH="$work/bin:$PATH" GH_TOKEN=x
 db() { cat "$work/db.json"; }
 
@@ -179,8 +198,10 @@ check "$(db)" '.comments["5"] | length == 1' "a question is also posted as a com
 check "$(db)" '.issues["8"].labels | index("spec-approved") and index("waiting-for-you")' "an approved item without a spec waits for its owner"
 check "$(db)" '.issues["9"].state == "closed" and .issues["9"].state_reason == "completed"' "a live item is closed"
 check "$(db)" '.issues["6"].labels == ["bug"]' "issues without a status label are left alone"
-check "$(db)" '[.runs[] | [.[2], (map(select(startswith("item_number")))[0])]] | sort == [["agent-dev.lock.yml","item_number=3"],["agent-dev.lock.yml","item_number=7"],["agent-research.lock.yml","item_number=2"]]' "exactly the right agents start"
+check "$(db)" '[.runs[] | [.[2], (map(select(startswith("item_number")))[0])]] | sort == [["agent-dev.lock.yml","item_number=3"],["agent-dev.lock.yml","item_number=7"],["agent-research.lock.yml","item_number=10"],["agent-research.lock.yml","item_number=2"]]' "exactly the right agents start"
 check "$(db)" 'all(.runs[]; any(.[]; test("aw_context=.*\"actor\":\"ann\"")))' "agents run on behalf of the person who decided"
+check "$(db)" '.issues["10"].labels | index("needs-design") | not' "needs-design goes when a maintainer merged the choice"
+check "$(db)" '[.issues["11", "12", "13"].labels | index("needs-design") != null] | all' "and stays without a decision page, without the role and without a design"
 before=$(jq .writes "$work/db.json")
 bash "$S" sync >/dev/null
 same "$(jq .writes "$work/db.json")" "$before" "a second run changes nothing"

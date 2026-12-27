@@ -37,6 +37,9 @@ bot, starts nothing.
 - **`waiting-for-you`**: a question needs your answer, and nothing starts for
   the item meanwhile. Remove the label when you have answered, or add
   `ready-for-spec` or `spec-approved` again to answer and restart in one step.
+- **`needs-design`**: the spec waits until you have chosen a design. Merging the
+  designer's PR as a maintainer or admin removes it; to go on without a design,
+  remove it yourself. See [design/README.md](design/README.md).
 - **`priority: high`**, **`priority: normal`**, **`priority: low`**: without one,
   an item counts as normal.
 - **`stream: …`**: one label per stream of work, such as `stream: app`. Items
@@ -143,6 +146,7 @@ The same filters work without a board, on the repo's **Issues** page.
 | You see | Reason |
 |---|---|
 | `spec-approved` stays, with a question | There is no spec PR for the item. Add `ready-for-spec` to have the spec written |
+| `ready-for-spec` stays, with `needs-design` | The spec waits for a design. Merge the designer's PR, or remove `needs-design` |
 | `ready-for-spec` or `spec-approved` stays | Another item of the stream is in progress, **Needs first** is not live, a design is not merged, or `waiting-for-you` is on. The run's log lists what it started |
 | "was not added by someone who may do that" | The person's role is too low, or a bot added the label. A maintainer removes it and adds it again |
 | "no PR yet" after 12 hours | Preview mode, an approval that is waiting, or a failed run. See the Actions tab |

@@ -54,11 +54,11 @@ cmd_normalize_prs() {
   jq -c --arg repo "$REPO" --arg base "${DEFAULT_BRANCH:-main}" '
     def refs($words): [(.body // "") | scan("(?i)\\b(?:" + $words + ")[: ]+#([0-9]+)\\b") | .[0] | tonumber] | unique;
     [ .[] | select(.head.repo.full_name == $repo and .base.ref == $base and .user.login != "dependabot[bot]")
-      | refs("spec for") as $spec | refs("ux for") as $ux
+      | refs("spec for") as $spec | refs("ux for") as $ux | refs("design for") as $design
       | {number, url: .html_url, created_at, merged_at,
          state: (if .merged_at then "Merged" elif .state == "open" then "Open" else "Closed" end),
-         spec: $spec, ux: $ux,
-         build: (if ($spec + $ux | length) > 0 then [] else refs("close[sd]?|fix(?:e[sd])?|resolve[sd]?") end)} ]'
+         spec: $spec, ux: $ux, design: $design,
+         build: (if ($spec + $ux + $design | length) > 0 then [] else refs("close[sd]?|fix(?:e[sd])?|resolve[sd]?") end)} ]'
 }
 
 cmd_needs_first() {
@@ -80,7 +80,9 @@ cmd_set_question() {
       elif $q == "" then . else (. | sub("\\s+$"; "")) + "\n\n" + $new + "\n" end'
 }
 
-# {item, history, prs, needs, merged_by_ok, decider_ok, questions, now, actions_url}
+# {item, history, prs, needs, merged_by_ok, decider_ok, design, questions, now, actions_url}
+# design, about the newest merged design PR: "ok", "role" (merged by someone who
+# may not choose), "page" (no decision page) or "" (there is none)
 #   -> {status, add, remove, question (null: leave it), close, waiting, startable}
 cmd_derive() {
   jq -c "$JQ_LIB"'
@@ -110,7 +112,16 @@ cmd_derive() {
        else $s end) as $new
     | ($i.labels | index("ux-required") != null and ($ux == null or $ux.state != "Merged")) as $needs_ux
     | ([$in.prs[] | select((.spec | index($n)) and .state != "Closed")] == []) as $no_spec
+    # Merging a design PR is the choice. One from before the label is an old one.
+    | ($i.labels | index("needs-design") != null) as $needs_design
+    | ([$in.prs[] | select(.state == "Merged" and (.design | index($n)))] | by_age("merged_at") | last) as $design
+    | (if $needs_design and $design != null and ($design.merged_at | fromdate) >= at(last_label("needs-design")) - 60
+       then $in.design // "" else "" end) as $choice
     | (if $new | IN("live", "dropped", "idea") then ""
+       elif $new == "ready-for-spec" and $choice == "role" then
+         "The design PR was merged by someone who cannot choose a design. A maintainer or admin: remove the label needs-design if the design is right."
+       elif $new == "ready-for-spec" and $choice == "page" then
+         "The design PR was merged, but it has no decision page, so no design was chosen. Ask the designer to record your choice, or remove the label needs-design to go on without a design."
        elif $new == "spec-being-written" and $asked and $in.questions != null and ($in.questions.at | fromdate) >= $fresh - 60 then
          "The Research Agent has questions: \($in.questions.url)"
        elif $new == "on-hold" and $set.bot then
@@ -143,12 +154,13 @@ cmd_derive() {
     | {
         status: $new, since: $since,
         add: ((if $have | index($new) then [] else [$new] end) + (if $waiting and ($asked | not) then ["waiting-for-you"] else [] end)),
-        remove: (($have - [$new]) + (if $asked and ($waiting | not) then ["waiting-for-you"] else [] end)),
+        remove: (($have - [$new]) + (if $asked and ($waiting | not) then ["waiting-for-you"] else [] end)
+          + (if $choice == "ok" then ["needs-design"] else [] end)),
         question: (if $may_write and ($line | rtrimstr(mark | trim) | trim) != $q then $q else null end),
         close: (if $i.state != "open" then null elif $new == "live" then "completed" elif $new == "dropped" then "not_planned" else null end),
         waiting: $waiting,
         startable: (($waiting | not) and
-          (if $new == "ready-for-spec" then $in.decider_ok
+          (if $new == "ready-for-spec" then $in.decider_ok and (($needs_design | not) or $choice == "ok")
            elif $new == "spec-approved" then
              (if $s == $new then $in.decider_ok else $in.merged_by_ok end) and $in.needs.state == "met" and ($needs_ux | not) and ($no_spec | not)
            else false end))
@@ -203,10 +215,24 @@ has_role() {  # LOGIN ROLE...
   [[ " $* " == *" $role "* ]]
 }
 
-merger() {  # ISSUE -> login of the person who merged its newest merged spec PR
+merged_pr() {  # KIND ISSUE -> number of its newest merged PR of that kind
+  jq -r --arg k "$1" --argjson i "$2" '[.[] | select(.state == "Merged" and (.[$k] | index($i)))] | sort_by(.merged_at) | last | .number // empty' "$ROADMAP_TMP/prs.json"
+}
+
+merger() {  # ISSUE [KIND] -> login of the person who merged that PR
   local n
-  n=$(jq -r --argjson i "$1" '[.[] | select(.state == "Merged" and (.spec | index($i)))] | sort_by(.merged_at) | last | .number // empty' "$ROADMAP_TMP/prs.json")
+  n=$(merged_pr "${2:-spec}" "$1")
   [[ -z $n ]] || gh api "repos/$REPO/pulls/$n" --jq '.merged_by.login // empty'
+}
+
+design_state() {  # ISSUE -> ok, role, page or nothing; see derive
+  local n who files
+  n=$(merged_pr design "$1")
+  [[ -z $n ]] && return 0
+  who=$(merger "$1" design)
+  has_role "$who" admin maintain || { echo role; return 0; }
+  files=$(gh api --paginate "repos/$REPO/pulls/$n/files?per_page=100" --jq '.[] | select(.status != "removed") | .filename')
+  if grep -qE "^docs/design/$1-[^/]+/decision\.md\$" <<<"$files"; then echo ok; else echo page; fi
 }
 
 needs_state() {  # ISSUE_TEXT on stdin -> {state: met|waiting|unknown, text}
@@ -251,7 +277,7 @@ cmd_approver() {
 }
 
 cmd_sync_item() {  # one item, in its own process -> $ROADMAP_TMP/state/N.json
-  local n=$1 item history='[]' labels decision decider="" merged_by="" merged_ok=false decider_ok=false needs='{"state":"met","text":""}' questions=null change q l
+  local n=$1 item history='[]' labels decision decider="" merged_by="" merged_ok=false decider_ok=false needs='{"state":"met","text":""}' questions=null design="" change q l
   item=$(jq -c --argjson n "$n" '.[] | select(.number == $n)' "$ROADMAP_TMP/items.json")
   labels=" $(jq -r '.labels | join(" ")' <<<"$item") "
 
@@ -265,6 +291,7 @@ cmd_sync_item() {  # one item, in its own process -> $ROADMAP_TMP/state/N.json
     merged_by=$(merger "$n")
     has_role "$merged_by" admin maintain && merged_ok=true
   fi
+  [[ $labels == *" needs-design "* ]] && design=$(design_state "$n")
   if [[ $labels == *" spec-approved "* ]]; then
     [[ $(jq -r .label <<<"$decision") == spec-approved ]] && decider=$(jq -r .actor <<<"$decision")
     if has_role "$decider" admin maintain; then decider_ok=true
@@ -277,8 +304,8 @@ cmd_sync_item() {  # one item, in its own process -> $ROADMAP_TMP/state/N.json
   fi
 
   change=$(jq -nc --argjson item "$item" --argjson history "$history" --slurpfile prs "$ROADMAP_TMP/prs.json" --argjson needs "$needs" \
-    --argjson m "$merged_ok" --argjson d "$decider_ok" --argjson q "${questions:-null}" --arg url "$SERVER/$REPO/actions" \
-    '{item: $item, history: $history, prs: $prs[0], needs: $needs, merged_by_ok: $m, decider_ok: $d, questions: $q, now: now, actions_url: $url}' | cmd_derive)
+    --argjson m "$merged_ok" --argjson d "$decider_ok" --argjson q "${questions:-null}" --arg design "$design" --arg url "$SERVER/$REPO/actions" \
+    '{item: $item, history: $history, prs: $prs[0], needs: $needs, merged_by_ok: $m, decider_ok: $d, design: $design, questions: $q, now: now, actions_url: $url}' | cmd_derive)
 
   # Add first, then remove: an item never loses its place if a call fails.
   if jq -e '.add | length > 0' <<<"$change" >/dev/null; then

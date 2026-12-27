@@ -126,10 +126,12 @@ Whenever a step below says to stop, comment why and add the label `on-hold`.
    default branch: include them unchanged in your pull request, and say in its
    description that it contains that spec, so the spec PR can be closed. If
    there is no such directory, stop.
-3. **Front end.** If `spec.md` says "UI/UX design: required" (or the issue
+3. **Front end.** If `spec.md` says "UI/UX design: done", the design is the
+   `ux.md` next to it and the page it links to in `docs/design/`; if `ux.md` is
+   missing, stop. If `spec.md` says "UI/UX design: required" (or the issue
    has the label `ux-required`), `specs/NNN-slug/ux.md` must also be on the
    default branch. If it is not, say that the UX design must be merged first
-   (add `needs-ux` to start the UX Agent) and stop. If it is, build every UI change exactly as `ux.md` and its mockups
+   (add `needs-ux` to start the UX Agent) and stop. With the design in place, build every UI change exactly as `ux.md` and its mockups
    show: layout, states, copy, accessibility. Do not invent design. For any UI
    work, follow `.claude/skills/DESIGN_SKILLS.md`: build with **shadcn/ui**
    components (each mockup element's `data-component` names it; add missing

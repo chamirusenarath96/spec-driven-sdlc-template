@@ -59,8 +59,10 @@ command name as its argument.
   the eventual diff against each one directly.
 - Do not touch application code. Your only writes are under `specs/`.
 - Do not run `/speckit.implement` — that is the Dev Agent's job, not yours.
-- End `spec.md` with a `## UI/UX` section saying "UI/UX design: required" or
-  "not required", with a one-line reason. Required means the feature adds or
+- End `spec.md` with a `## UI/UX` section saying "UI/UX design: required",
+  "done" or "not required", with a one-line reason. Done means that a person
+  already chose a design: `docs/design/<issue>-*/decision.md` exists, and you
+  write the spec's `ux.md` from it. Required means the feature adds or
   changes anything a person sees or uses in a graphical interface. You do not
   design it: the UX Agent does, after the spec is merged, and front-end tasks
   in `tasks.md` point to its `ux.md`. Say "new screens" or "changes existing

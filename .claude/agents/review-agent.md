@@ -31,7 +31,7 @@ linked issue) and read `spec.md`'s acceptance criteria plus `tasks.md`.
    - Front end, if `ux.md` exists: UI changes match its layout, states and
      copy, meet its accessibility notes, and pass its front-end acceptance
      checks. A UI built without a merged `ux.md` when the spec says
-     "UI/UX design: required" is unmet.
+     "UI/UX design: required" or "done" is unmet.
    - UI files: check them against
      `.claude/skills/web-design-guidelines/references/command.md`, the shadcn
      rules in `.claude/skills/shadcn/` (shadcn/ui components, not custom
