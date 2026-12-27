@@ -73,6 +73,7 @@ jobs:
           ux-in-review|fbca04|UX design PR is open. Merge it to start the build
           agent-generated|1d76db|Implementation PR from the Dev Agent
           bug|d73a4a|Something is broken. Filed automatically when a workflow fails
+          production-error|d73a4a|An error of the live app, from Sentry. Starts as an idea (production-errors.yml)
           P1|b60205|Priority 1: production impact. Fix now
           P2|d93f0b|Priority 2: blocks merging or integration
           P3|fbca04|Priority 3: advisory, fix when convenient

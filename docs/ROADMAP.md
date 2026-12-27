@@ -103,6 +103,14 @@ An issue with the label `bug` gets one page instead of a full spec. Open it with
 the label `bug`, for a full spec. Issues that a failed workflow filed also have `bug`:
 they start nothing, and take the short path if you add `ready-for-spec`.
 
+## Errors of the live app
+
+If you [set it up](SETUP.md#errors-of-the-live-app-sentry-optional), each new error of
+the live app is an `idea` with `bug` and `production-error`. Add `ready-for-spec` for the
+short path above, or `dropped` if you don't mind the error: it then stays closed. If an
+error comes back more than an hour after its issue was closed as `live`, the issue opens
+again as an `idea`.
+
 ## What starts, and when
 
 The workflow runs when you change a label, close an issue, or open or merge a

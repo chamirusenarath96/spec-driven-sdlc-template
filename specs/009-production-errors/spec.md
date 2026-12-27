@@ -14,7 +14,7 @@ As the owner, I learn about a new error in the live app from my roadmap, not fro
 
 **Acceptance Scenarios**:
 
-1. **Given** the live app reports an error for the first time, **When** the workflow runs, **Then** one issue is opened with the kind of error, the page or route, how often it happened, how many users it hit, when it was first and last seen, and a link to the details.
+1. **Given** the live app reports an error for the first time, **When** the workflow runs, **Then** one issue is opened with the kind of error, the page or route, how often it happened, when it was first and last seen, and a link to the details.
 2. **Given** the issue, **When** I look at its labels, **Then** it is an `idea` with `bug` and `production-error`, and nothing has started.
 3. **Given** an error from a preview site or a developer's computer, **When** the workflow runs, **Then** no issue is opened.
 
@@ -29,9 +29,9 @@ As the owner, I'm not flooded.
 **Acceptance Scenarios**:
 
 1. **Given** an open issue for an error, **When** the error happens again, **Then** the numbers in that issue change, and no comment or second issue is added.
-2. **Given** an issue that is `live`, **When** the error happens after it was closed, **Then** the same issue is opened again as an `idea`, with one comment that it is back.
+2. **Given** an issue that is `live`, **When** the error happens more than an hour after it was closed, **Then** the same issue is opened again as an `idea`, with one comment that it is back.
 3. **Given** an issue that is `dropped`, **When** the error happens again, **Then** it stays closed.
-4. **Given** more than five new errors in one run, **When** the workflow runs, **Then** the five with the most users get an issue. The others are named in the run's summary and follow in later runs.
+4. **Given** more than five new errors in one run, **When** the workflow runs, **Then** the five that happened most often get an issue. The others are named in the run's summary and follow in later runs.
 
 ### User Story 3 - Nothing private gets out (Priority: P1)
 
@@ -90,9 +90,17 @@ As someone who starts from the template, I need no account to use it.
 
 | | Per month |
 |---|---|
-| Sentry, free plan | $0. Search results say about 5,000 errors and one user; to be confirmed on Sentry's own page |
+| Sentry, free plan | $0: one user, 5,000 errors, kept for 30 days ([pricing](https://sentry.io/pricing/)) |
+| Sentry, Team plan | $29, **if the free plan can't be read by the workflow**: the pricing page lists "API & third-party integrations" only from this plan on, the [API docs](https://docs.sentry.io/api/auth/) name no limit |
 | Actions, public repo | $0 |
 | Actions, private repo | About 120 minutes of the plan's own |
+
+## Changes after approval
+
+Agreed with the owner on 2026-12-27, after Sentry's pages could be read:
+
+- **No number of users.** [Sentry counts visitors who are not signed in by their IP address](https://docs.sentry.io/platforms/javascript/guides/nextjs/enriching-events/identify-user/), which story 3 forbids to send.
+- **It may need the Team plan**, see the costs. The feature stays off until somebody sets it up.
 
 ## Assumptions
 
