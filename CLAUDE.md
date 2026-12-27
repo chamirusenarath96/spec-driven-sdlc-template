@@ -25,6 +25,8 @@ approved spec becomes code, and people approve and merge.
 - Specs live in `specs/NNN-slug/` and change through a pull request.
 - Designs chosen before a spec live in `docs/design/<issue>-<slug>/`: see
   [docs/design/README.md](docs/design/README.md).
+- An issue with the label `bug` gets one page, from
+  `.specify/templates/bug-template.md`, and a fix with a test that fails without it.
 - The project rules are in
   [.specify/memory/constitution.md](.specify/memory/constitution.md). They win over
   every other document. Change them only through a pull request.
@@ -35,7 +37,7 @@ approved spec becomes code, and people approve and merge.
   `bash .github/scripts/test-roadmap.sh`, `test-spec-slack.sh`,
   `test-spec-slack-flow.sh`, `test-slack-payload.sh`, `test-dependabot.sh`,
   `test-app-checks.sh`, `test-costs.sh`, `test-pr-pictures.sh`,
-  `test-auto-fix.sh` and `test-ux-needed.sh` after changing them.
+  `test-auto-fix.sh`, `test-ux-needed.sh` and `test-bug-path.sh` after changing them.
 - `starters/nextjs` is what CI tests here. After changing it, run
   `bash .github/scripts/app-checks.sh run starters/nextjs`.
 - A new workflow files an issue when it fails: follow

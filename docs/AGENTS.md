@@ -9,7 +9,8 @@ one issue per item, with labels as its status (see [ROADMAP.md](ROADMAP.md)).
 Open one with the **Feature request** template
 (`.github/ISSUE_TEMPLATE/feature-request.md`); it starts as an `idea`. This is a
 *raw* ask: a paragraph of what's needed and why. When you want it, add
-`ready-for-spec`.
+`ready-for-spec`. Something broken? Use the **Bug** form: it takes a
+[short path](ROADMAP.md#bugs-take-a-short-path), one page instead of a full spec.
 
 People decide (`ready-for-spec`, `spec-approved`, `on-hold`, `dropped`, merging).
 `roadmap.yml` records what happened and starts the agents.

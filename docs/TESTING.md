@@ -51,6 +51,28 @@ Playwright's JSON report to `browser-results/results.json` and its files to
 `browser-results/files/`, and `test:browser:setup` to install the browser. Without
 `test:browser` the check passes with the notice "No browser tests".
 
+## Bug fixes
+
+A pull request that closes an issue with the label `bug` needs a test that fails
+without the fix. The check `bug-proof` proves it, without AI: it takes the app from
+before the pull request, adds only the pull request's tests, and runs the changed ones.
+
+| The check says | Means |
+|---|---|
+| Passed, with the names of the tests | They fail on the old code, so they show the bug |
+| Passed, with a warning | The run failed before a test ran, for example because the test needs a file the fix adds. Look at the test yourself |
+| Failed: "does not prove the fix" | The test also passes on the old code |
+| Failed: "No test was added or changed" | Add one |
+| "No app code changed" | The fix is in a workflow or a script. Show in the pull request how the test fails without it |
+| "Not a bug fix" | The pull request closes no issue with `bug` |
+
+It runs the changed `*.test.*` and `*.spec.*` files, and those in a folder `browser`
+with `test:browser`, if no unit test proves the bug. **With another app**, the command
+`test` must accept file names after `--` and write `test-results.json` as above. The
+same check makes sure that a one-page bug spec has all its parts. It doesn't have to
+pass before merging unless you add it to the required checks. When you change the
+text of a pull request, run the check again.
+
 ## Keep this file up to date
 
 Change the table above when your project does something else, and add:

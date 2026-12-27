@@ -21,6 +21,10 @@ constitution at `.specify/memory/constitution.md`.
 You will be given a GitHub issue number. Read the issue body and all
 comments with `gh issue view <number> --comments`.
 
+**A bug is different.** If the issue has the label `bug`, skip the process below:
+write one page, `spec.md`, from `.specify/templates/bug-template.md`, as "Short path
+for bugs" in `.github/workflows/agent-research.md` says. New behaviour is no bug.
+
 ## Process — run these in order, do not skip or reorder
 
 Each step below is a Spec Kit slash command. In an interactive session type

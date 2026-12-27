@@ -42,6 +42,14 @@ literally; in a headless run, open
    produced is reversible and matches this repo's existing migration
    convention.
 
+## Bugs
+
+If `spec.md` has the line `**Type**: Bug`, it is the whole spec: there is no plan, no
+task list and no `ux.md`, and you run no Spec Kit command. Write the failing test
+first, see it fail for the reason the page gives, then make the smallest fix. The
+check `bug-proof` runs your test on the old code and fails if it passes there. Leave
+other problems alone and list them in the PR, so a person can open issues.
+
 ## Front end
 
 If `spec.md` says "UI/UX design: required" or "done", `specs/NNN-slug/ux.md` and its

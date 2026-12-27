@@ -81,6 +81,49 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # A bug fix needs a test that fails without the fix: runs the changed tests on
+  # the old code. No AI. Passes with a notice for any other pull request, and
+  # checks the form of one-page bug specs. Guide: docs/TESTING.md, "Bug fixes".
+  bug-proof:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read   # the labels of the issue it closes
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2   # HEAD^1 is the branch the pull request goes into
+
+      - name: Check the bug pages
+        run: bash .github/scripts/bug-path.sh check-pages "HEAD^1"
+
+      - name: Does it fix a bug?
+        id: bug
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash .github/scripts/bug-path.sh is-bug
+
+      - name: Find the app
+        id: app
+        if: steps.bug.outputs.bug == 'true'
+        run: bash .github/scripts/app-checks.sh find
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: steps.bug.outputs.bug == 'true' && steps.app.outputs.dir != ''
+        with:
+          node-version: ${{ steps.app.outputs.node }}
+
+      - name: Run the new tests on the old code
+        if: steps.bug.outputs.bug == 'true'
+        env:
+          APP: ${{ steps.app.outputs.dir }}
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: bash .github/scripts/bug-path.sh proof "$APP" "HEAD^1"
+
   # Shows the result on the pull request. The only job here that can write to
   # the repo, so it runs a script from the default branch and nothing of the app.
   pictures:
@@ -132,12 +175,12 @@ jobs:
           summary: "The pictures of the browser tests could not be shown on a pull request. The result of the check is not affected."
 
   notify:
-    needs: [test, browser]
+    needs: [test, browser, bug-proof]
     if: always()
     runs-on: ubuntu-latest
     env:
-      # `browser` is skipped on main.
-      RESULT: ${{ needs.test.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.browser.result) && 'success' || 'failure' }}
+      # `browser` and `bug-proof` are skipped on main.
+      RESULT: ${{ needs.test.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.browser.result) && contains(fromJSON('["success", "skipped"]'), needs.bug-proof.result) && 'success' || 'failure' }}
     permissions:
       contents: read
       issues: write
@@ -176,4 +219,4 @@ jobs:
         with:
           component: ci
           priority: P2
-          summary: "CI failed on ${{ github.ref_name }}. Tests: ${{ needs.test.outputs.summary || 'did not run' }}. Browser: ${{ needs.browser.outputs.ran == 'true' && needs.browser.result || 'not run' }}."
+          summary: "CI failed on ${{ github.ref_name }}. Tests: ${{ needs.test.outputs.summary || 'did not run' }}. Browser: ${{ needs.browser.outputs.ran == 'true' && needs.browser.result || 'not run' }}. Bug proof: ${{ needs.bug-proof.result }}."

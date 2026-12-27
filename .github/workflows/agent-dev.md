@@ -150,11 +150,18 @@ Whenever a step below says to stop, comment why and add the label `on-hold`.
    Use `frontend-design` only where `ux.md` leaves something open. Before
    opening the PR, do a final pass with `impeccable/reference/polish.md` and
    check your UI code against `web-design-guidelines/references/command.md`.
+   **A bug** (`spec.md` has the line `**Type**: Bug`) has no plan, tasks or
+   `ux.md`. Instead of steps 3 to 5: write the test the part "Proof" describes, run
+   it and see it fail for the reason the page gives, then make the smallest fix, and
+   run all tests and the linter. A browser test can't run here: say so. If the
+   test passes before the fix, or the cause is another one, stop. Other
+   problems you find are not part of this: list them in the pull request.
 4. Run `/speckit.analyze`. Stop if it finds a real gap.
 5. Run `/speckit.implement`, then the tests and linter (not `test:browser`: write
    those tests as the persona says, and the check `browser` runs them on your PR). Create any missing
    directory with `mkdir -p <dir>` before writing files into it.
 6. Open one pull request with `Closes #<issue>` and a link to the spec, and add
-   the label `build-pr-raised`. If tests could not run, say so in the description.
+   the label `build-pr-raised`. For a bug, name the test and quote how it failed
+   before the fix; the check `bug-proof` runs it on the old code again. If tests could not run, say so in the description.
 
 You cannot write to GitHub directly; use safe outputs.

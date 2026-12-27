@@ -2,7 +2,7 @@ name: Test workflow scripts
 
 on:
   pull_request:
-    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/*.yml", "!.github/workflows/*.lock.yml", ".github/dependabot.yml", "**/package.json", ".github/workflows/agent-*.md", ".github/workflows/agent-*.lock.yml", ".claude/agents/**"]
+    paths: [".github/scripts/**", ".github/actions/**", ".github/workflows/*.yml", "!.github/workflows/*.lock.yml", ".github/dependabot.yml", "**/package.json", ".github/workflows/agent-*.md", ".github/workflows/agent-*.lock.yml", ".claude/agents/**", ".github/ISSUE_TEMPLATE/**", ".specify/templates/**"]
 
 permissions:
   contents: read
@@ -27,6 +27,7 @@ jobs:
       - run: bash .github/scripts/test-pr-pictures.sh
       - run: bash .github/scripts/test-auto-fix.sh
       - run: bash .github/scripts/test-ux-needed.sh
+      - run: bash .github/scripts/test-bug-path.sh
       - name: Dry-run the digest (nothing is posted)
         env:
           GH_TOKEN: ${{ github.token }}
