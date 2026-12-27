@@ -79,6 +79,14 @@ Agent's design PR. The UX Agent works from a merged spec, so use option 1.
 **Approval starts an agent that spends credits**, with no further question.
 Merging the build PR is always a separate decision, and always yours.
 
+## Split a big idea first
+
+An idea that is too big for one spec becomes several issues in the right order: run
+`/split-idea` with a description in a Claude Code session. It opens a pull request
+with a plan. When you merge it, each item becomes an `idea` with its priority, `Order`
+and `Needs first`. Nothing starts until you add `ready-for-spec`. Guide:
+[plans/README.md](plans/README.md).
+
 ## Bugs take a short path
 
 An issue with the label `bug` gets one page instead of a full spec. Open it with the

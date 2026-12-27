@@ -138,6 +138,16 @@ added the label or merged the spec, and starts the agent with
 one `roadmap` issue (P2), and nothing starts while an item can't be read.
 Rules: [ROADMAP.md](ROADMAP.md).
 
+## Issues from a plan (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `plan-issues.yml` | A PR that changes `docs/plans/`; its merge; manual with `plan` | Checks the plan on the PR. After the merge, creates one `idea` per new item and lists them on the PR | `issues` and `pull-requests: write`, only after the merge |
+
+It calls `.github/scripts/plan-issues.py`, tested by `test-plan-issues.py`. It never
+changes an existing issue, and a second run creates only what is missing. A failure
+files one `plan-issues` issue (P2). Guide: [plans/README.md](plans/README.md).
+
 ## Automatic fixes (plain GitHub Actions)
 
 | Workflow | Trigger | Does | Permissions |

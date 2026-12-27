@@ -213,6 +213,7 @@ Each issue gets `bug`, one priority and one component.
 | `slack` | `spec-slack.yml`, `spec-slack-sync.yml` | Check `SLACK_BOT_TOKEN`, that the bot is in the channel and its scopes. See the README's [Troubleshooting](../README.md#troubleshooting) |
 | `cost-report` | `cost-report.yml` | Read the run's log, then run **Cost report** by hand for that month. No agent is affected |
 | `auto-fix` | `auto-fix.yml` | Read the run's log and look at the pull request yourself. Nothing more is started for that failure |
+| `plan-issues` | `plan-issues.yml` | Read the run's log, fix the plan if it names a mistake, and start the workflow again. It creates only what is missing |
 | `pr-pictures` | `ci.yml` and `pr-pictures-cleanup.yml` | Read the run's log. The pictures can still be downloaded from the run of the check `browser`, and its result is right |
 | `roadmap` | `roadmap.yml` | Read the run's log; it names the issue it could not update. No agent starts until a run succeeds |
 | `security` | `security.yml`, on `main` or the weekly run | Open **Security → Code scanning**. Upgrade the dependency, or rotate a leaked secret *and* remove it from history |

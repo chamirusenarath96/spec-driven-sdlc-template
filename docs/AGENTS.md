@@ -76,6 +76,13 @@ Full behavioral contracts live in `.claude/agents/`:
 - The UI Agent (`/ui <command>`) has no persona file; its rules are in
   [`agent-ui.md`](../.github/workflows/agent-ui.md) and `DESIGN_SKILLS.md`.
 
+## Split an idea: from a description to issues
+
+Optional, for an idea that is too big for one spec. Run `/split-idea <description>` in
+a Claude Code session; it uses no Copilot credits. It asks at most five questions and
+opens a pull request with a list of items. You merge it to accept, and a plain workflow
+creates the issues. More: [plans/README.md](plans/README.md).
+
 ## The designer: choose a design before the spec
 
 Optional, for issues with a screen. You ask for it in a Claude Code session; it uses

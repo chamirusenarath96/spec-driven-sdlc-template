@@ -31,6 +31,7 @@ one item. Setting it up for the first time? Go to
 | Security scanning (SCA, secrets, SAST) to the Security tab | Trivy + Gitleaks + Semgrep in [`security.yml`](.github/workflows/security.yml) — see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#free-review--security-stack) |
 | Real checks: lint, types, tests and build on every PR, with an optional Next.js starter and preview sites | [`ci.yml`](.github/workflows/ci.yml), [`starters/nextjs`](starters/nextjs/), see [docs/SETUP.md](docs/SETUP.md) |
 | The app tried in a real browser on every PR, with pictures at phone and computer size | Playwright and [`ci.yml`](.github/workflows/ci.yml), see [docs/TESTING.md](docs/TESTING.md#browser-tests) |
+| A big idea split into ordered issues, created only after you accept the list | `/split-idea` and [`plan-issues.yml`](.github/workflows/plan-issues.yml), see [docs/plans/README.md](docs/plans/README.md) |
 | A short path for bugs: one page instead of a full spec, and a check that the new test fails without the fix | [Bug form](.github/ISSUE_TEMPLATE/bug.yml) and [`ci.yml`](.github/workflows/ci.yml), see [docs/ROADMAP.md](docs/ROADMAP.md#bugs-take-a-short-path) |
 | What each item and month cost, on the issues and in Slack | [`cost-report.yml`](.github/workflows/cost-report.yml), see [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
 | Dependency updates every week, merged by you | [`dependabot.yml`](.github/dependabot.yml), see [docs/WORKFLOWS.md](docs/WORKFLOWS.md#dependency-updates-dependabot) |
