@@ -89,6 +89,8 @@ safe-outputs:
 # Fix Agent
 
 Follow the persona in `.claude/agents/fix-agent.md`.
+Then read `docs/LESSONS.md`: corrections that people made before, so don't repeat those
+mistakes. `.specify/memory/constitution.md` wins over it. Never change that list.
 
 Pull request: #${{ github.event.inputs.item_number || github.event.issue.number || github.event.pull_request.number }}.
 Extra instructions from the person who asked (may be empty): "${{ steps.sanitized.outputs.text }}".

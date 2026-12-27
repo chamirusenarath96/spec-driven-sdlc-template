@@ -32,6 +32,7 @@ one item. Setting it up for the first time? Go to
 | Real checks: lint, types, tests and build on every PR, with an optional Next.js starter and preview sites | [`ci.yml`](.github/workflows/ci.yml), [`starters/nextjs`](starters/nextjs/), see [docs/SETUP.md](docs/SETUP.md) |
 | The app tried in a real browser on every PR, with pictures at phone and computer size | Playwright and [`ci.yml`](.github/workflows/ci.yml), see [docs/TESTING.md](docs/TESTING.md#browser-tests) |
 | A big idea split into ordered issues, created only after you accept the list | `/split-idea` and [`plan-issues.yml`](.github/workflows/plan-issues.yml), see [docs/plans/README.md](docs/plans/README.md) |
+| Corrections you repeat in reviews become short rules that every agent reads, after you accept them | `/lessons`, see [docs/CODE_REVIEW.md](docs/CODE_REVIEW.md#lessons-from-reviews) |
 | Errors of the live app become issues, one per error, without private data (optional) | Sentry and [`production-errors.yml`](.github/workflows/production-errors.yml), see [docs/SETUP.md](docs/SETUP.md#errors-of-the-live-app-sentry-optional) |
 | A short path for bugs: one page instead of a full spec, and a check that the new test fails without the fix | [Bug form](.github/ISSUE_TEMPLATE/bug.yml) and [`ci.yml`](.github/workflows/ci.yml), see [docs/ROADMAP.md](docs/ROADMAP.md#bugs-take-a-short-path) |
 | What each item and month cost, on the issues and in Slack | [`cost-report.yml`](.github/workflows/cost-report.yml), see [docs/COSTS.md](docs/COSTS.md#the-cost-report) |

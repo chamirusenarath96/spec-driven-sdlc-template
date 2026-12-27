@@ -13,6 +13,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: read   # are the pull requests behind a lesson merged?
     outputs:
       summary: ${{ steps.checks.outputs.summary || steps.app.outputs.summary }}
       coverage: ${{ steps.checks.outputs.coverage }}
@@ -21,6 +24,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
+          fetch-depth: 2   # HEAD^1 is the branch the pull request goes into
 
       - name: Find the app
         id: app
@@ -40,6 +44,12 @@ jobs:
           APP: ${{ steps.app.outputs.dir }}
           NEXT_TELEMETRY_DISABLED: "1"
         run: bash .github/scripts/app-checks.sh run "$APP"
+
+      - name: Check the lessons
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/lessons.sh check "HEAD^1"
 
   # Opens the built app in a real browser. No AI. Passes with a notice if the
   # app has no browser tests or did not change. Guide: docs/TESTING.md.

@@ -72,6 +72,25 @@ were force-pushed to credential-stealing code
 and the AI reviewer is a small community project that runs with a token that
 can write PR comments. Read the upstream diff before moving a pin.
 
+## Lessons from reviews
+
+When you correct the same thing in two pull requests, it can become a rule that every
+agent reads before it starts: [LESSONS.md](LESSONS.md).
+
+1. Run `/lessons` in a Claude Code session, for example once a month. It uses your
+   Claude plan and no Copilot credits.
+2. It reads what people with write access wrote on the last 100 merged pull requests.
+   Comments of bots, the Review Agent included, don't count, nor do comments that a
+   Claude Code session wrote in your name.
+3. It shows you what was repeated, what came up only once, and where people disagree.
+   If you agree, it opens a pull request with one short line per lesson.
+4. **Merge it to accept.** If you close it, the same comments are not proposed again.
+
+The check `test` keeps the list short: at most 20 lessons of 200 characters, each with two
+merged pull requests behind it. The project rules win over a lesson. If a test or a lint
+rule could catch a mistake, prefer that. To drop a lesson, delete its line in a pull
+request.
+
 ## Why CodeRabbit doesn't auto-approve here
 
 Merging is a human decision in this template, so neither automated reviewer

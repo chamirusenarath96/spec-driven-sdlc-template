@@ -32,6 +32,9 @@ approved spec becomes code, and people approve and merge.
 - The project rules are in
   [.specify/memory/constitution.md](.specify/memory/constitution.md). They win over
   every other document. Change them only through a pull request.
+- Before you build or review, read [docs/LESSONS.md](docs/LESSONS.md): corrections from
+  earlier reviews. `.specify/memory/constitution.md` wins over it. Never add to it while
+  you build, review or fix: a person runs `/lessons` for that.
 - After editing `.github/workflows/agent-*.md` or a persona in
   `.claude/agents/`, run `gh aw compile` and commit the `.lock.yml` files. Never
   edit a lock file by hand.
@@ -39,8 +42,8 @@ approved spec becomes code, and people approve and merge.
   `bash .github/scripts/test-roadmap.sh`, `test-spec-slack.sh`,
   `test-spec-slack-flow.sh`, `test-slack-payload.sh`, `test-dependabot.sh`,
   `test-app-checks.sh`, `test-costs.sh`, `test-pr-pictures.sh`,
-  `test-auto-fix.sh`, `test-ux-needed.sh`, `test-bug-path.sh` and
-  `test-production-errors.sh`, and
+  `test-auto-fix.sh`, `test-ux-needed.sh`, `test-bug-path.sh`,
+  `test-production-errors.sh` and `test-lessons.sh`, and
   `python3 .github/scripts/test-plan-issues.py`, after changing them.
 - `starters/nextjs` is what CI tests here. After changing it, run
   `bash .github/scripts/app-checks.sh run starters/nextjs`.
