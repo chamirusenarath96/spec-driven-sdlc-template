@@ -76,6 +76,12 @@ Full behavioral contracts live in `.claude/agents/`:
 - The UI Agent (`/ui <command>`) has no persona file; its rules are in
   [`agent-ui.md`](../.github/workflows/agent-ui.md) and `DESIGN_SKILLS.md`.
 
+## Lessons: what agents read first
+
+The Research, UX, Dev, Review and Fix Agents and every Claude Code session read
+[LESSONS.md](LESSONS.md) before they start: corrections people made at least twice. No
+agent adds to it. You do, with `/lessons`: [CODE_REVIEW.md](CODE_REVIEW.md#lessons-from-reviews).
+
 ## Split an idea: from a description to issues
 
 Optional, for an idea that is too big for one spec. Run `/split-idea <description>` in

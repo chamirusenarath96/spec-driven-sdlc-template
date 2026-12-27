@@ -41,6 +41,13 @@ The 56 agent credits of the run of 2026-12-25, split by what was billed:
 
 So the instructions and files an agent reads cost more than what it writes.
 
+## Lessons
+
+Five agents read [LESSONS.md](LESSONS.md) in each run. The full list has at most 5,000
+characters, roughly 1,250 to 1,700 tokens, which is little next to what a run reads
+anyway. The empty list costs almost nothing. Finding lessons with `/lessons` uses your
+Claude plan, not credits.
+
 ## Automatic fixes
 
 Off by default. When [turned on](AGENTS.md#automatic-fixes), this is the most a pull

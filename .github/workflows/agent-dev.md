@@ -95,6 +95,8 @@ safe-outputs:
 # Dev Agent
 
 Follow the persona in `.claude/agents/dev-agent.md`.
+Then read `docs/LESSONS.md`: corrections that people made before, so don't repeat those
+mistakes. `.specify/memory/constitution.md` wins over it. Never change that list.
 
 Spec Kit steps such as `/speckit.implement` are prompt files, not shell
 commands. For each one, open `.claude/skills/speckit-<name>/SKILL.md` (Spec Kit 1.x) or
