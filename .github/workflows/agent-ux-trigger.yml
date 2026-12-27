@@ -2,6 +2,8 @@ name: Start UX Agent
 
 # When a spec PR merges and its spec says UI/UX design is required (or the
 # issue has `ux-required`), add `needs-ux` to the issue so the UX Agent starts.
+# A spec that says "UI/UX design: done" was written from a design that a person
+# already chose (docs/design/), so nothing starts.
 #
 # A label added with GITHUB_TOKEN does not start other workflows, so this needs
 # a token that can: set secret AGENT_TRIGGER_TOKEN to a fine-grained PAT (this
@@ -38,24 +40,27 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          SHA: ${{ github.event.pull_request.merge_commit_sha }}
         run: |
           issue=$(printf '%s' "$PR_BODY" | grep -oiE '(spec for|closes|fixes|resolves) #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
           if [ -z "$issue" ]; then echo "No linked issue in the PR description"; exit 0; fi
           labels=$(gh issue view "$issue" --json labels --jq '[.labels[].name] | join(",")')
-          required=false
-          case ",$labels," in *,ux-required,*) required=true ;; esac
-          if [ "$required" = false ]; then
-            for f in $(gh pr view "$PR" --json files --jq '.files[].path | select(test("^specs/[^/]+/spec\\.md$"))'); do
-              if gh api "repos/$GH_REPO/contents/$f?ref=${{ github.event.pull_request.merge_commit_sha }}" \
-                   -H "Accept: application/vnd.github.raw" | grep -qiE '^UI/UX design: required'; then
-                required=true
-              fi
-            done
-          fi
-          case ",$labels," in *,needs-ux,*|*,ux-in-review,*) echo "UX already started"; required=false ;; esac
-          echo "issue=$issue" >> "$GITHUB_OUTPUT"
-          echo "required=$required" >> "$GITHUB_OUTPUT"
-          echo "Issue #$issue, UX required: $required"
+          files=$(gh pr view "$PR" --json files --jq '.files[].path | select(test("^specs/[^/]+/spec\\.md$"))')
+          for f in $files; do
+            gh api "repos/$GH_REPO/contents/$f?ref=$SHA" -H "Accept: application/vnd.github.raw"
+            echo
+          done > "$RUNNER_TEMP/specs.md"
+          decision=$(bash .github/scripts/ux-needed.sh "$labels" < "$RUNNER_TEMP/specs.md")
+          { echo "issue=$issue"; echo "$decision"; } >> "$GITHUB_OUTPUT"
+          echo "Issue #$issue: $decision"
+
+      - name: Take off a left-over ux-required
+        if: steps.decide.outputs.clear == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ steps.decide.outputs.issue }}
+        run: gh issue edit "$ISSUE" --remove-label ux-required
 
       - name: Add needs-ux (starts the UX Agent)
         id: label

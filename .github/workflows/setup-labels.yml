@@ -64,6 +64,7 @@ jobs:
           priority: high|b60205|Roadmap: goes first in its stream
           priority: normal|fbca04|Roadmap: the default
           priority: low|c2e0c6|Roadmap: goes last in its stream
+          needs-design|d4c5f9|Set by you: the spec waits until you merge a design PR of the designer (docs/design)
           spec|5319e7|Spec PR from the Research Agent
           ux-required|c2e0c6|The spec has UI changes. needs-ux is added when the spec PR merges
           design-system|c2e0c6|Design guideline issue. Add needs-ux to have the UX Agent write DESIGN.md

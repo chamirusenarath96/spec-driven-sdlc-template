@@ -36,7 +36,7 @@ jobs:
     if: >-
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
       (github.event_name != 'issues' || !github.event.label ||
-       (github.event.action == 'unlabeled' && github.event.label.name == 'waiting-for-you') ||
+       (github.event.action == 'unlabeled' && contains(fromJSON('["waiting-for-you", "needs-design"]'), github.event.label.name)) ||
        (github.event.action == 'labeled' && contains(fromJSON('["idea", "ready-for-spec", "spec-pr-raised", "spec-approved", "build-pr-raised", "live", "on-hold", "dropped", "waiting-for-you"]'), github.event.label.name)))
     runs-on: ubuntu-latest
     timeout-minutes: 15

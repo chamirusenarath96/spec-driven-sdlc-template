@@ -14,8 +14,9 @@ same() { [[ $1 == "$2" ]] || fail "$3" " got: $1"$'\n'"want: $2"; echo "ok: $3";
 mkdir -p "$work/bin"
 cat >"$work/bin/gh" <<'PY'
 #!/usr/bin/env python3
-import json, os, re, subprocess, sys
+import fcntl, json, os, re, subprocess, sys
 w = os.environ["FAKE_DIR"]; a = sys.argv[1:]; assert a[0] == "api", a
+lock = open(f"{w}/lock", "w"); fcntl.flock(lock, fcntl.LOCK_EX)  # two runs at once share this file
 db = json.load(open(f"{w}/db.json"))
 method = a[a.index("-X") + 1] if "-X" in a else "GET"
 body = json.load(sys.stdin) if "--input" in a else None

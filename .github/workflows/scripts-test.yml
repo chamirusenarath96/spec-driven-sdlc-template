@@ -26,6 +26,7 @@ jobs:
       - run: bash .github/scripts/test-costs.sh
       - run: bash .github/scripts/test-pr-pictures.sh
       - run: bash .github/scripts/test-auto-fix.sh
+      - run: bash .github/scripts/test-ux-needed.sh
       - name: Dry-run the digest (nothing is posted)
         env:
           GH_TOKEN: ${{ github.token }}

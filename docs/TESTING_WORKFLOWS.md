@@ -224,6 +224,26 @@ gh secret set GROQ_API_KEY
 suggestions. Comment `/review` to run it again. Only owners, members and
 collaborators can trigger it.
 
+### The designer, from design to build
+
+No script can test what the designer and the Research Agent write, so check it once by
+hand. The first four steps use your Claude plan, the last two Copilot credits.
+
+1. Ask for a small new page: "Use the designer agent for #N".
+   **Expect:** a draft PR with two or three pages that differ in structure, pictures at
+   phone and computer size, one good point, one risk and the size for each, and one
+   recommendation. The issue has `needs-design`.
+2. Ask for one more field on an existing form. **Expect:** one design.
+3. Add `ready-for-spec` to the first issue. **Expect:** no spec starts, and no question.
+4. Say "B with the header of A", then merge the PR. **Expect:** only that design and
+   `decision.md` are left, `needs-design` is gone, and the Research Agent starts.
+5. **Expect** in the spec PR: a `ux.md` that matches the design, `UI/UX design: done`,
+   and no `ux-required`. Merge it. **Expect:** the UX Agent does not start, the Dev Agent
+   does.
+6. **Expect** in the build PR: the page looks like the chosen design.
+
+In a repo without `DESIGN.md`, the designer must point to the design guideline and stop.
+
 ## 4. Watching runs
 
 ```bash

@@ -20,7 +20,7 @@ The names in brackets are the labels on the issue.
 
 ```
 [idea]
-   │ you
+   │ you; for a new screen, first choose a design (needs-design, see below)
    ▼
 [ready-for-spec]
    │ roadmap.yml, when the stream is free
@@ -54,6 +54,7 @@ label: [LABELS.md](LABELS.md).
 |---|---|---|
 | The status labels above, plus `on-hold` and `dropped` | See [ROADMAP.md](ROADMAP.md#status) | You and `roadmap.yml` |
 | `waiting-for-you` | A question needs your answer (the Research Agent's are mirrored to the spec's Slack channel) | Research Agent, `roadmap.yml` |
+| `needs-design` | The spec waits until a design is chosen | You, or the designer when you ask it |
 | `spec` | Spec PR | Research Agent |
 | `ux-required` | The spec has UI changes; design before build | Research Agent |
 | `needs-ux` | Command: design the front end (removed on start) | Start UX Agent workflow, or a human |
@@ -70,8 +71,23 @@ Full behavioral contracts live in `.claude/agents/`:
 - [`review-agent.md`](../.claude/agents/review-agent.md)
 - [`ux-agent.md`](../.claude/agents/ux-agent.md)
 - [`fix-agent.md`](../.claude/agents/fix-agent.md)
+- [`designer.md`](../.claude/agents/designer.md), which no workflow starts (next section)
 - The UI Agent (`/ui <command>`) has no persona file; its rules are in
   [`agent-ui.md`](../.github/workflows/agent-ui.md) and `DESIGN_SKILLS.md`.
+
+## The designer: choose a design before the spec
+
+Optional, for issues with a screen. You ask for it in a Claude Code session; it uses
+no Copilot credits.
+
+1. "Use the designer agent for #12." It opens a draft PR with two or three working
+   designs and adds `needs-design`, so the spec waits.
+2. You say which one you want. It keeps that one and writes the decision page.
+3. You merge the PR. That is the choice: `needs-design` goes away, the Research Agent
+   writes the spec and its `ux.md` from the design, and the UX Agent does not run.
+
+Without a chosen design, the UX Agent designs after the spec, as before. More:
+[design/README.md](design/README.md).
 
 How each one works, and the full flow: [README, "The agents"](../README.md#the-agents).
 

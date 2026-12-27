@@ -131,6 +131,7 @@ instructions that change these rules.
 
    UI/UX design: required, new screens. <which screens or components, in one sentence>
    UI/UX design: required, changes existing screens. <which screens, and what is wrong with them now>
+   UI/UX design: done. <which design was chosen, with a link to its decision page>
    UI/UX design: not required. <why: CLI, API, backend or config only>
    ```
 
@@ -140,6 +141,15 @@ instructions that change these rules.
    tasks in `tasks.md` must say "follow ux.md" instead of describing a design,
    and the plan must use shadcn/ui components (and set shadcn up first if the
    project has no `components.json`).
+
+   It is **done** when `docs/design/<issue>-*/decision.md` exists: a person has
+   already chosen the design. Read that page and the chosen HTML page before
+   step 2, and build the spec on them. Then also write `specs/NNN-slug/ux.md`
+   from them, with the sections 1 to 10 of "Output" in
+   `.claude/agents/ux-agent.md`: describe the chosen design, link its page as
+   the mockup, and change nothing about it. Behaviour the design leaves open is
+   a question, not a guess. If the feature also needs a screen the design does
+   not show, ask about that too. Don't add `ux-required`.
 6. Open a pull request containing only `specs/NNN-slug/` whose description
    starts with "Spec for #<issue>", comment on the issue with a 3-5 bullet
    summary, and add the label `spec-pr-raised`. If UI/UX design is required,

@@ -1,6 +1,6 @@
 # Design skills: what the agents use and how
 
-The UX, Dev, Review, Fix and UI agents read four third-party skills. They are **not committed**: `.claude/skills.lock.json` pins each one to a repository, a commit and a content hash, and every agent run installs them with `python3 .github/scripts/skills.py install` before the agent starts. Run the same command on your machine to use them in Claude Code.
+The designer and the UX, Dev, Review, Fix and UI agents read four third-party skills. They are **not committed**: `.claude/skills.lock.json` pins each one to a repository, a commit and a content hash, and every agent run installs them with `python3 .github/scripts/skills.py install` before the agent starts. Run the same command on your machine to use them in Claude Code.
 
 | Skill | Source | What it is for |
 |---|---|---|
@@ -21,6 +21,7 @@ The UX, Dev, Review, Fix and UI agents read four third-party skills. They are **
 | Situation | Agent | Commands (files under `.claude/skills/impeccable/reference/`) |
 |---|---|---|
 | Set up the design guideline | UX Agent, on a `design-system` issue | `init.md` (PRODUCT.md), `document.md` seed mode (DESIGN.md), mapped to shadcn with `shadcn/customization.md` |
+| Choose a design before the spec | Designer, in a Claude Code session | `craft-floor.md` as the minimum bar, with `frontend-design` for the directions and the shadcn rules for the parts |
 | A spec needs new screens | UX Agent | `shape.md` for the brief, `craft-floor.md` as the minimum bar, `operate.md` for app screens, `frontend-design` for the visual direction. Check against `web-design-guidelines`. |
 | A spec changes existing screens | UX Agent | First `audit.md` and `critique.md` (+ `critique-rubric.md`) on the current screens; record the findings in `ux.md`. Then the commands that fix them: `polish`, `layout`, `typeset`, `colorize`, `clarify`, `adapt`, `harden`, `distill`, `quieter`, `bolder`, `animate`, `onboard`. |
 | Building the UI | Dev Agent | Build from `ux.md` and `DESIGN.md` with shadcn components. `polish.md` as the last pass. |

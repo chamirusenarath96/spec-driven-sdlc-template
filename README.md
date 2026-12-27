@@ -366,6 +366,12 @@ and the proposals only appear in the run summary.
 | **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
 | **UI** | A maintainer comments `/ui <command>` on a PR | The PR's UI files, `DESIGN.md`, `ux.md` | `audit`/`critique`: findings as a comment. Other commands: a commit on the PR branch | `sonnet` | 150 / 300 |
 
+**Before the spec (optional):** for an issue with a screen, ask the **designer** in a
+Claude Code session: "Use the designer agent for #12". You compare two or three working
+designs in a pull request and merge the one you choose; the spec is built on it. It is
+not one of the six agents above: no workflow starts it, and it uses your Claude plan
+instead of Copilot credits. See [docs/design/README.md](docs/design/README.md).
+
 ### How an agent is picked and started
 
 The **Roadmap** workflow starts the Research and Dev Agents, so they run in the
