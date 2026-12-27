@@ -24,4 +24,8 @@ for f in agent-research.md agent-dev.md; do
 done
 grep -qF 'bash .github/scripts/ux-needed.sh' "$w/agent-ux-trigger.yml" || { echo "FAIL: the trigger does not use the script"; exit 1; }
 if grep -rlE 'designer(\.md| agent)' "$w" --include='*.yml'; then echo "FAIL: a workflow starts the designer"; exit 1; fi
+# In these files " #" starts a comment: the rest of the description would be lost,
+# and Claude Code decides by it when to use the agent.
+if grep -nE '^description: [^"].* #' "$here"/../../.claude/agents/*.md; then echo "FAIL: this description is cut off at the #"; exit 1; fi
+echo "ok: no agent's description is cut off"
 echo "all ux-needed tests passed"

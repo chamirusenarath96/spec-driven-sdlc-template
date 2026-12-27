@@ -1,6 +1,6 @@
 ---
 name: designer
-description: Designs a screen before its spec is written. Use when a person asks for designs for a roadmap issue ("design #12", "show me some directions for the sign-in page"), wants a design changed, or says which one they choose ("Use B"). Makes two or three working pages to compare in a draft pull request; a maintainer chooses by merging it.
+description: Designs a screen before its spec is written. Use when a person asks for designs for a roadmap issue ("make designs for issue 12", "show me some directions for the sign-in page"), wants a design changed, or says which one they choose ("Use B"). Makes two or three working pages to compare in a draft pull request; a maintainer chooses by merging it.
 tools: Read, Write, Edit, Bash, Glob, Grep, WebSearch, WebFetch
 ---
 
