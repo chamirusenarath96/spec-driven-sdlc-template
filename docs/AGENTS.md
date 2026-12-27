@@ -97,12 +97,45 @@ it's a general-purpose reviewer that leaves comments, not a gate.
    starts with no further approval.
 2. **Addressing review comments (optional):** comment `/fix` on the PR, or
    `/ui <command>` to refine its UI.
+   With [automatic fixes](#automatic-fixes) on, a failed `test` check starts the
+   Fix Agent by itself.
 3. **Merging:** always a human. Agents cannot approve PRs, and `main`
    requires an approving review (see [SETUP.md](SETUP.md)).
 
 To also approve each Dev Agent run before it starts, add
 `manual-approval: agent-approval` to `agent-dev.md` and create that
 environment with required reviewers.
+
+## Automatic fixes
+
+When the check `test` fails on an agent's pull request, `auto-fix.yml` can start the
+Fix Agent to repair it. **It is off until you turn it on**, because each attempt
+costs AI credits:
+
+```bash
+gh variable set AUTO_FIX_ATTEMPTS --body 2
+```
+
+1, 2 or 3 is the number of attempts per pull request. New commits don't reset it.
+`0` turns it off. You also need the GitHub App (Level 4), and `staged: true` removed
+from `agent-fix.md`.
+
+| What happens | What it does |
+|---|---|
+| Lint, types, a test or the build fails | Counts an attempt in a comment on the pull request, then starts the Fix Agent on behalf of the person who approved the spec |
+| The check passes | Notes after how many attempts |
+| All attempts are used, or one pushed nothing | Asks a person, once: in a new comment and in Slack |
+| The install failed, the check was cancelled, or `main` fails too | Asks a person at once, without an attempt |
+| The fix deleted, removed or skipped a test, or switched off a lint or type rule | Sets the status `fix-guard` to red and asks a person, even if the check passes |
+
+It leaves alone: pull requests by people, by Dependabot and from forks, and other
+checks such as `browser`. `/fix` works as before and does not count.
+
+`fix-guard` reads the changed lines with a script. It can't notice a test that still
+runs but checks less, so read changes in `tests/` yourself.
+
+**Cost:** at most 550 credits ($5.50) an attempt, so $11 with 2 attempts. See
+[COSTS.md](COSTS.md#automatic-fixes).
 
 ## Answering from Slack
 

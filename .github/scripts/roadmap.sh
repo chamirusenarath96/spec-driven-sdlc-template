@@ -16,6 +16,7 @@
 #
 # Commands that call GitHub:
 #   sync                correct every item, then start what is ready
+#   approver ISSUE      who approved its spec and is still admin or maintainer
 #   spec-files ISSUE    copy an approved spec from its open PR into the checkout
 #
 # Environment: GH_TOKEN, GITHUB_REPOSITORY, DEFAULT_BRANCH.
@@ -222,18 +223,40 @@ needs_state() {  # ISSUE_TEXT on stdin -> {state: met|waiting|unknown, text}
   jq -nc --arg s "$state" '{state: $s, text: ""}'
 }
 
+label_history() {  # ISSUE
+  gh api --paginate "repos/$REPO/issues/$1/events?per_page=100" --jq '
+    .[] | select(.event | IN("labeled", "unlabeled", "reopened"))
+    | {event, label: .label.name, actor: .actor.login, bot: (.actor.type != "User"), at: .created_at} | @json' | jq -sc .
+}
+
+# Who decided the current status: the last person who set a status label, as
+# long as it is this one. This script also sets spec-approved after a merge,
+# and then the person who merged the spec decided.
+last_decision() {
+  jq -c "$JQ_LIB"'[.[] | select(.event == "labeled" and (.bot | not) and (.label | IN(statuses[])))] | last // {}'
+}
+
+# For auto-fix.sh, which starts the Fix Agent on behalf of this person. Prints
+# nothing if there is no such person.
+cmd_approver() {
+  local n=${1:?issue} decision who
+  load_prs
+  decision=$(label_history "$n" | last_decision)
+  who=$(jq -r 'select(.label == "spec-approved") | .actor' <<<"$decision")
+  if ! has_role "$who" admin maintain; then
+    who=$(merger "$n")
+    has_role "$who" admin maintain || return 0
+  fi
+  echo "$who"
+}
+
 cmd_sync_item() {  # one item, in its own process -> $ROADMAP_TMP/state/N.json
   local n=$1 item history='[]' labels decision decider="" merged_by="" merged_ok=false decider_ok=false needs='{"state":"met","text":""}' questions=null change q l
   item=$(jq -c --argjson n "$n" '.[] | select(.number == $n)' "$ROADMAP_TMP/items.json")
   labels=" $(jq -r '.labels | join(" ")' <<<"$item") "
 
-  history=$(gh api --paginate "repos/$REPO/issues/$n/events?per_page=100" --jq '
-    .[] | select(.event | IN("labeled", "unlabeled", "reopened"))
-    | {event, label: .label.name, actor: .actor.login, bot: (.actor.type != "User"), at: .created_at} | @json' | jq -sc .)
-  # Who decided the current status: the last person who set a status label, as
-  # long as it is this one. This script also sets spec-approved after a merge,
-  # and then the person who merged the spec decided.
-  decision=$(jq -c "$JQ_LIB"'[.[] | select(.event == "labeled" and (.bot | not) and (.label | IN(statuses[])))] | last // {}' <<<"$history")
+  history=$(label_history "$n")
+  decision=$(last_decision <<<"$history")
   if [[ $labels == *" ready-for-spec "* && $(jq -r .label <<<"$decision") == ready-for-spec ]]; then
     decider=$(jq -r .actor <<<"$decision")
     has_role "$decider" admin maintain write && decider_ok=true
@@ -354,7 +377,7 @@ main() {
   local cmd=${1:-}
   shift || true
   case $cmd in
-    sync | spec-files)
+    sync | approver | spec-files)
       : "${REPO:?GITHUB_REPOSITORY is not set}"
       ROADMAP_TMP=$(mktemp -d)
       export ROADMAP_TMP
@@ -369,6 +392,7 @@ main() {
     sync) cmd_sync ;;
     sync-item) cmd_sync_item "$@" ;;
     start) cmd_start "$@" ;;
+    approver) cmd_approver "$@" ;;
     spec-files) cmd_spec_files "$@" ;;
     *) sed -n '2,24p' "$SELF"; exit 2 ;;
   esac

@@ -32,7 +32,8 @@ approved spec becomes code, and people approve and merge.
 - Scripts in `.github/scripts/` have tests next to them. Run
   `bash .github/scripts/test-roadmap.sh`, `test-spec-slack.sh`,
   `test-spec-slack-flow.sh`, `test-slack-payload.sh`, `test-dependabot.sh`,
-  `test-app-checks.sh`, `test-costs.sh` and `test-pr-pictures.sh` after changing them.
+  `test-app-checks.sh`, `test-costs.sh`, `test-pr-pictures.sh` and
+  `test-auto-fix.sh` after changing them.
 - `starters/nextjs` is what CI tests here. After changing it, run
   `bash .github/scripts/app-checks.sh run starters/nextjs`.
 - A new workflow files an issue when it fails: follow

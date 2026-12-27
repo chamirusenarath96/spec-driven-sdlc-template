@@ -37,6 +37,20 @@ The 56 agent credits of the run of 2026-12-25, split by what was billed:
 
 So the instructions and files an agent reads cost more than what it writes.
 
+## Automatic fixes
+
+Off by default. When [turned on](AGENTS.md#automatic-fixes), this is the most a pull
+request can cost:
+
+| | Credits per attempt | With 2 attempts |
+|---|---|---|
+| Limit of the Fix Agent | 150 ($1.50) | 300 ($3) |
+| Limit of the safety scan | 400 ($4) | 800 ($8) |
+| **The most it can cost** | **550 ($5.50)** | **1,100 ($11)** |
+
+The scan used 18 to 25 credits in every run measured so far. The Fix Agent also has a
+limit of 400 credits a day for all pull requests together.
+
 ## The cost report
 
 [`cost-report.yml`](../.github/workflows/cost-report.yml) reads the credits from
