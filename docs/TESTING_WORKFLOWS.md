@@ -244,6 +244,16 @@ hand. The first four steps use your Claude plan, the last two Copilot credits.
 
 In a repo without `DESIGN.md`, the designer must point to the design guideline and stop.
 
+### A big idea, split into issues
+
+1. In a Claude Code session, run `/split-idea` with an idea that an existing issue
+   already covers in part. **Expect:** at most five questions, then a pull request with
+   one file that points to that issue and says why.
+2. Look at the items. **Expect:** each could be one spec and one pull request.
+3. Merge it. **Expect:** one new `idea` per new item, a comment with the list, and no
+   agent run.
+4. Start **Issues from a plan** by hand. **Expect:** no new issue.
+
 ### A bug, from form to merge
 
 The checks have tests; what the agents write needs one look. This uses Copilot credits.
