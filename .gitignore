@@ -26,7 +26,7 @@ npm-debug.log*
 
 
 # Agent skills installed from .claude/skills.lock.json at the pinned commit
-# (python3 .github/scripts/skills.py install), never committed. One line per
+# (python3 scripts/skills.py install), never committed. One line per
 # skill in the lock file; the installer warns if one is missing here. Other
 # skills in .claude/skills/ (Spec Kit's speckit-*, this repo's own) are tracked.
 .claude/skills/frontend-design/
@@ -34,7 +34,6 @@ npm-debug.log*
 .claude/skills/impeccable/
 .claude/skills/shadcn/
 .claude/skills/differential-review/
-.claude/skills/agentic-actions-auditor/
 .claude/skills/test-driven-development/
 .claude/skills/systematic-debugging/
 .claude/skills/verification-before-completion/

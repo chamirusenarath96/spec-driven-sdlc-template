@@ -1,8 +1,13 @@
 # Testing
 
-To test this template's GitHub Actions workflows (CI, Slack, agents, security
-scan), see [TESTING_WORKFLOWS.md](TESTING_WORKFLOWS.md). This file is for your
-application's own tests.
+Your application's own tests. There is no CI: the Dev Agent runs these checks before
+it opens a pull request, the Review Agent again on it, and you can run them any time:
+
+```bash
+bash scripts/app-checks.sh run .
+```
+
+The scripts in `scripts/` have their own tests next to them (`scripts/test-*`).
 
 ## The starter app
 
@@ -14,13 +19,13 @@ application's own tests.
 | Watch while you work | `npx vitest` |
 | Try it in a browser | `npm run test:browser:setup` once, then `npm run build && npm run test:browser` |
 
-## What the `test` check needs
+## What the checks need
 
-`ci.yml` runs `.github/scripts/app-checks.sh`, which installs the app with
-`npm ci` and runs its commands `lint`, `typecheck`, `test` and `build`. The check
-fails if one of them fails or is missing, or if no test ran.
+`scripts/app-checks.sh run DIR` installs the app with `npm ci` and runs its commands
+`lint`, `typecheck`, `test` and `build`. It fails if one of them fails or is missing,
+or if no test ran.
 
-The numbers in Slack come from files your `test` command writes:
+The numbers the Review Agent reports come from files your `test` command writes:
 
 - `test-results.json` (required): the JSON report of Vitest or Jest, with
   `numPassedTests`, `numFailedTests` and `numTotalTests`.
@@ -53,25 +58,23 @@ Playwright's JSON report to `browser-results/results.json` and its files to
 
 ## Bug fixes
 
-A pull request that closes an issue with the label `bug` needs a test that fails
-without the fix. The check `bug-proof` proves it, without AI: it takes the app from
+A pull request that closes an item with **Type: Bug** needs a test that fails without
+the fix. The Review Agent proves it with `bash scripts/bug-path.sh proof DIR BASE`,
+without AI: it takes the app from
 before the pull request, adds only the pull request's tests, and runs the changed ones.
 
-| The check says | Means |
+| It says | Means |
 |---|---|
 | Passed, with the names of the tests | They fail on the old code, so they show the bug |
 | Passed, with a warning | The run failed before a test ran, for example because the test needs a file the fix adds. Look at the test yourself |
 | Failed: "does not prove the fix" | The test also passes on the old code |
 | Failed: "No test was added or changed" | Add one |
-| "No app code changed" | The fix is in a workflow or a script. Show in the pull request how the test fails without it |
-| "Not a bug fix" | The pull request closes no issue with `bug` |
+| "No app code changed" | The fix is in a script. Show in the pull request how the test fails without it |
 
 It runs the changed `*.test.*` and `*.spec.*` files, and those in a folder `browser`
 with `test:browser`, if no unit test proves the bug. **With another app**, the command
 `test` must accept file names after `--` and write `test-results.json` as above. The
-same check makes sure that a one-page bug spec has all its parts. It doesn't have to
-pass before merging unless you add it to the required checks. When you change the
-text of a pull request, run the check again.
+same script (`check-pages`) makes sure that a one-page bug spec has all its parts.
 
 ## Keep this file up to date
 
@@ -86,5 +89,5 @@ Change the table above when your project does something else, and add:
 
 The Dev Agent (`.claude/agents/dev-agent.md`) is instructed to "run the full
 test suite and linter locally before opening a PR" — it needs one canonical,
-short place to learn how, rather than re-deriving it from `ci.yml` or
-guessing. Keep this file in sync with `ci.yml`'s actual test step.
+short place to learn how, rather than guessing. Keep this file in sync with
+`scripts/app-checks.sh`.

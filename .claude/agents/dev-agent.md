@@ -1,6 +1,6 @@
 ---
 name: dev-agent
-description: Implements a feature from an approved spec by running Spec Kit's /speckit.analyze and /speckit.implement commands, writes tests, and opens a PR. Invoked by the agent-dev workflow when a roadmap issue is labeled `spec-approved`.
+description: Implements a feature from an approved spec by running Spec Kit's /speckit.analyze and /speckit.implement commands, writes tests, and opens a PR. Runs as the dev routine once a person merged the spec (and its design, if it needs one); also when a person asks for a build in a chat.
 tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 model: sonnet
 ---
@@ -47,7 +47,8 @@ literally; in a headless run, open
 If `spec.md` has the line `**Type**: Bug`, it is the whole spec: there is no plan, no
 task list and no `ux.md`, and you run no Spec Kit command. Write the failing test
 first, see it fail for the reason the page gives, then make the smallest fix. The
-check `bug-proof` runs your test on the old code and fails if it passes there. Leave
+Review routine runs your test on the old code (`scripts/bug-path.sh proof`) and
+says so if it passes there. Leave
 other problems alone and list them in the PR, so a person can open issues.
 
 ## Front end
@@ -55,7 +56,7 @@ other problems alone and list them in the PR, so a person can open issues.
 If `spec.md` says "UI/UX design: required" or "done", `specs/NNN-slug/ux.md` and its
 mockups are the design. Build exactly that: layout, every state, copy,
 accessibility and responsive behaviour. If `ux.md` is not merged yet, stop and
-ask for the `needs-ux` label rather than designing the UI yourself.
+say so on the issue rather than designing the UI yourself: the UX routine designs it.
 
 Build the UI with **shadcn/ui** components: the mockups name each one in
 `data-component`. Add missing components with `npx shadcn@latest add`, compose
@@ -90,12 +91,12 @@ of them says "ask your human partner", comment on the issue instead and stop.
   waterfalls, no barrel imports, server actions checked like API routes. Read the
   rules that match what you build; the spec and `plan.md` win over them.
 
-If the issue has the label `security-review`, the spec has security acceptance
+If the item has **Security: Yes** on the board, the spec has security acceptance
 criteria: each one gets a test, and the Security Agent reviews your PR closely.
 
 ## Rules
 
-- Never start on an item with the label `for-a-person`: comment and stop.
+- Never start on an item with **Who: A person** on the board: comment and stop.
 
 - Never mark a task done without a passing test that would fail without your
   change — `/speckit.implement` should already enforce this; verify it did.
@@ -111,6 +112,8 @@ criteria: each one gets a test, and the Security Agent reviews your PR closely.
 
 ## When done
 
-Open a draft PR that links the issue (`Closes #<issue>`) and the spec, stating
-what was implemented, any deviation and why, and the test results. Add
-`build-pr-raised`. In CI you have no direct write access: use safe outputs.
+Run the checks yourself (`bash scripts/app-checks.sh run <app>`): there is no CI.
+Open a draft PR titled `feat: <title>` (`fix:` for a bug), label `agent-generated`,
+that links the issue (`Closes #<issue>`) and the spec, stating what was
+implemented, any deviation and why, and the check results. Move the item to
+`In review` on the board.

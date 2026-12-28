@@ -1,10 +1,14 @@
-# Cost per run
+# What it costs
 
-What each agent run really cost, measured from run logs. 1 AI credit = $0.01,
-billed to the Copilot plan of whoever owns `COPILOT_GITHUB_TOKEN`. The limits per
-run and per day are in the README, [What it costs](../README.md#what-it-costs).
+The agents now run as Claude Code routines on your Claude plan. Until December 2026
+they ran in GitHub Actions on GitHub Copilot. This page keeps what those runs cost,
+and compares the two.
 
-## Measured runs
+## What the GitHub agents cost
+
+Measured from the run logs of this repository's agent workflows. They were billed
+in Copilot AI credits (1 credit = $0.01) to the owner of the Copilot token, and each
+run also used GitHub Actions minutes.
 
 | Date | Agent | Task | Agent | Safety scan | Total |
 |---|---|---|---|---|---|
@@ -13,97 +17,64 @@ run and per day are in the README, [What it costs](../README.md#what-it-costs).
 | Before 2026-12-25 | Review | The same tool | 1 | None | 1 ($0.01) |
 | 2026-12-25 | Research | Greeting command, one short issue | 56 | 25 | **81 ($0.81)** |
 | 2026-12-26 | Dev | Stopped at once: there was no spec to build | 15 | 18 | **33 ($0.33)** |
-| 2026-12-26 | Research | The same greeting command, after the savings changes | 39 | 23 | **62 ($0.62)** |
+| 2026-12-26 | Research | The same greeting command, after savings changes | 39 | 23 | **62 ($0.62)** |
 
-The Dev run that stopped shows the least a run costs, even when it does nothing.
-`roadmap.yml` now asks you first when an item has no spec.
+What that meant:
 
-UX, Fix and UI runs have not been measured yet. These are single runs, so expect
-yours to differ: a longer issue, a bigger codebase or another round of questions
-costs more.
+- **About $1 to $1.50 for a small feature**, from issue to reviewed pull request.
+  UX, Fix and the larger builds were never measured; they cost more.
+- **A run that does nothing still cost $0.33**: every agent run was followed by a
+  safety scan of 18 to 25 credits.
+- **What the agent read cost more than what it wrote.** Of the 56 agent credits of
+  the run of 2026-12-25, 48% was reading instructions and files, 34% writing, 17%
+  re-reading earlier text.
+- **On top of the credits:** a Copilot plan (Copilot Pro included 1,500 credits a
+  month), and in a private repository the Actions minutes. Every workflow run counted,
+  each job rounded up to a whole minute: CI and the security scan on every push, the
+  roadmap workflow on every label change, and a Slack sync every 10 minutes while a
+  question was open.
 
-A one-page bug spec ([short path](ROADMAP.md#bugs-take-a-short-path)) has not been
-measured either. It writes less, but the agent still reads its instructions and the
-code, so expect less than a full spec, not nearly nothing.
+## What a routine costs
 
-The run of 2026-12-25 wrote all its files twice and lost a few steps on a failed
-comment. With both fixed and fewer tools loaded, the same task cost 23% less.
+A routine run is a Claude Code session in the cloud, and it uses your Claude plan's
+usage the same way as a session you start yourself
+([Anthropic](https://code.claude.com/docs/en/routines)). There is no price per run,
+no second subscription, and no runner minutes: the cloud machine is included.
 
-## Where the credits go
+- **A run that finds nothing to do** reads the rules, checks the board and stops.
+  It uses a little usage, not nothing. The seven routines have 5 daily and 2 weekly
+  runs: about 160 short runs a month.
+- **A run that works** uses about what the same task uses in a chat: a spec, a build
+  or a review of that size.
+- **When you reach your plan's limit**, runs wait or fail until it resets. Heavy
+  months need a bigger plan, or fewer daily runs (make a schedule weekly).
 
-The 56 agent credits of the run of 2026-12-25, split by what was billed:
+## The same work, side by side
 
-| Part | Credits | Share |
+| | GitHub agents (before) | Claude routines (now) |
 |---|---|---|
-| Reading new text: instructions, tools, project files | 27 | 48% |
-| Writing: the spec, plan, tasks and the agent's own notes | 19 | 34% |
-| Re-reading earlier text at each step | 10 | 17% |
+| What you pay for | A Copilot plan, plus credits beyond it, plus Actions minutes in a private repo | Your Claude plan |
+| A small feature, issue to reviewed PR | About $1 to $1.50 in credits, measured | Part of your plan's usage; no extra charge |
+| A run with nothing to do | $0.33, measured | A small part of your plan's usage |
+| CI, scans, label bookkeeping | Actions minutes for each run, private repo | Done inside the routines; no minutes |
+| When it runs out | Runs fail until the 1st of the month, or you set an overage budget | Runs wait until the usage window resets, or extra usage if your organisation allows it |
+| Seeing the cost | A cost report workflow read it from the run logs | claude.ai → Settings → Usage |
 
-So the instructions and files an agent reads cost more than what it writes.
+So with a Claude plan you already pay for, the marginal cost of the agents is the
+usage they take from it, where on GitHub every run had a price. The trade-off: usage
+is shared with your own Claude Code sessions, and a busy month on agents leaves less
+for you.
 
-## Lessons
+Prices of the plans change; check [GitHub Copilot](https://github.com/features/copilot/plans)
+and [Claude](https://claude.com/pricing) for the current ones.
 
-Six agents read [LESSONS.md](LESSONS.md) in each run. The full list has at most 5,000
-characters, roughly 1,250 to 1,700 tokens, which is little next to what a run reads
-anyway. The empty list costs almost nothing. Finding lessons with `/lessons` uses your
-Claude plan, not credits.
+## Spending less
 
-## Automatic fixes
-
-Off by default. When [turned on](AGENTS.md#automatic-fixes), this is the most a pull
-request can cost:
-
-| | Credits per attempt | With 2 attempts |
-|---|---|---|
-| Limit of the Fix Agent | 150 ($1.50) | 300 ($3) |
-| Limit of the safety scan | 400 ($4) | 800 ($8) |
-| **The most it can cost** | **550 ($5.50)** | **1,100 ($11)** |
-
-The scan used 18 to 25 credits in every run measured so far. The Fix Agent also has a
-limit of 400 credits a day for all pull requests together.
-
-## The cost report
-
-[`cost-report.yml`](../.github/workflows/cost-report.yml) reads the credits from
-the run logs. It uses no AI credits.
-
-| When | What you get |
-|---|---|
-| An agent run ends | One comment on its roadmap issue: every run with its cost, and the total |
-| The 1st of each month | The issue "Cost and progress report": last month's total, split by agent and by item, what went live and what is open. A short version goes to Slack |
-
-**Turn it on or off.** A private repo reports by default. In a public repo
-everyone can read your issues, so nothing is posted until you allow it:
-
-```bash
-gh variable set COST_REPORT --body on
-```
-
-`off` stops it in a private repo too. Old comments stay.
-
-**Make a month again,** which also repairs cost comments that were missed:
-
-```bash
-gh workflow run cost-report.yml -f month=2026-12
-```
-
-**Good to know:**
-
-- "unknown" means the log didn't give one clear number, or GitHub has deleted it
-  (after 90 days by default). It is never counted as 0.
-- "Not linked to an item" means the run started from a pull request that names no
-  item, or more than one.
-- Dollars are the list price, $0.01 a credit. Your Copilot plan may already
-  include them.
-- Only the agents in this repo are counted, not Copilot or Claude used elsewhere.
-
-## See the cost of a run yourself
-
-- **On GitHub:** open the run in the Actions tab. The summary shows AI credits for
-  the agent. The safety scan is the `detection` job: search its log for
-  `AI Credits`. Add the two.
-- **In a terminal:** `gh aw logs` lists runs with their cost, and
-  `gh aw audit <run-id>` explains one.
-- **For the month:** GitHub → Settings → Billing → Copilot usage.
-
-Add a row to the table when you measure a new kind of run.
+- **Write a clear idea.** Each round of questions is another run.
+- **Skip the agents for small things.** A typo or a one-line fix needs no spec: do it
+  in a chat or by hand.
+- **Fewer empty runs.** A routine whose work comes from events (Review, Security,
+  Fix, Writer) can drop its schedule, or run weekly; the daily run only catches missed
+  events.
+- **Lessons stay short.** Every run reads [LESSONS.md](LESSONS.md): at most 5,000
+  characters, so a small part of what a run reads anyway.

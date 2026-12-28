@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Every UI the agents build uses **shadcn/ui** components. This form decides how those components look: colours, type, shape, density and tone. After you submit it, add the `needs-ux` label: the UX Agent writes `DESIGN.md` and `PRODUCT.md` from your answers and opens a `ux:` pull request for you to review.
+        Every UI the agents build uses **shadcn/ui** components. This form decides how those components look: colours, type, shape, density and tone. After you submit it, put it on the project board in **Designing**: the UX routine writes `DESIGN.md` and `PRODUCT.md` from your answers and opens a `ux:` pull request for you to review.
   - type: dropdown
     id: guideline
     attributes:

@@ -7,12 +7,12 @@ pipeline.
 
 ## For humans
 
-1. Open an issue with the **Feature request** template, or pick up an
-   existing `ready-for-spec` issue and write `specs/NNN-slug/` yourself using the
-   templates in `.specify/templates/`.
-2. Merging a spec PR approves it, and the Dev Agent starts. To implement it
-   yourself, set the issue to `on-hold` before you merge. Either is fine: the acceptance criteria in `spec.md` are
-   the contract either way.
+1. Add an idea to the project board, or take an item and write `specs/NNN-slug/`
+   yourself using the templates in `.specify/templates/`. Set **Who: A person** on it
+   so no agent starts.
+2. Merging a spec PR approves it, and the Dev Agent starts unless the item says
+   **Who: A person**. Either is fine: the acceptance criteria in `spec.md` are the
+   contract either way.
 3. PRs are reviewed the same way whether opened by a human or the Dev Agent:
    against the linked spec's acceptance criteria.
 
@@ -27,7 +27,6 @@ pipeline.
 
 ## Local setup
 
-See [SETUP.md](SETUP.md) for one-time repo setup (secrets, `gh-aw` compile,
-roadmap labels). Once your stack is filled in, add local dev instructions
+See [SETUP.md](SETUP.md) for one-time setup (the board, the routines). Once your stack is filled in, add local dev instructions
 here (install, run, test commands) — kept separate from `TESTING.md`, which
 is specifically about the test suite.
