@@ -50,7 +50,7 @@ jobs:
       ISSUE: ${{ github.event.issue.number || inputs.issue }}
       REPOST: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Skip without a bot token
         id: gate
