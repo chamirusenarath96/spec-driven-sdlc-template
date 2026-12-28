@@ -21,7 +21,7 @@ jobs:
       coverage: ${{ steps.checks.outputs.coverage }}
       duration: ${{ steps.checks.outputs.duration }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2   # HEAD^1 is the branch the pull request goes into
@@ -60,7 +60,7 @@ jobs:
     outputs:
       ran: ${{ steps.browser.outputs.ran }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2   # HEAD^1 is the branch the pull request goes into
@@ -102,7 +102,7 @@ jobs:
       contents: read
       issues: read   # the labels of the issue it closes
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2   # HEAD^1 is the branch the pull request goes into
@@ -152,7 +152,7 @@ jobs:
       pull-requests: write   # the comment
       issues: write          # the failure issue
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
@@ -195,7 +195,7 @@ jobs:
       contents: read
       issues: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Notify Slack
         uses: ./.github/actions/slack-notify
         with:

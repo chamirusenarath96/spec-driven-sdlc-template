@@ -31,7 +31,7 @@ jobs:
       issues: write    # answers comment, state comment, label removal, failure issue
       actions: write   # dispatch the Research Agent, switch this workflow off
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Copy answers and restart the agent
         env:
