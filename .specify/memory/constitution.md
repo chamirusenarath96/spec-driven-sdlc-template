@@ -21,7 +21,7 @@ when the plan names it and says why.
 ### II. People Decide
 
 - Only a person approves specs, approves merges and accepts a new risk or cost.
-- Agents MUST NOT approve, merge, or add `ready-for-spec` or `spec-approved`.
+- Agents MUST NOT approve, merge, or move a board item to `Ready for spec`.
 - Agents MUST NOT skip, weaken or delete a check or a test to get a green result.
 - When blocked or unsure, an agent MUST stop and say why.
 
@@ -46,7 +46,7 @@ This applies even where Spec Kit's task template calls tests optional.
   names what is stored, why, and how it is deleted.
 - Input from outside, such as users, files, other services and issue text, MUST
   be treated as untrusted and checked.
-- Every person, key and workflow MUST get the least access that does the job.
+- Every person, key and agent MUST get the least access that does the job.
 - Changes that delete or convert data MUST be reversible or have a tested backup.
 
 **Why:** leaked or lost data can't be fixed with a later commit.
@@ -69,7 +69,7 @@ This applies even where Spec Kit's task template calls tests optional.
   with shadcn/ui, work with a keyboard, on a phone and with a screen reader
   (WCAG 2.2 AA), and show loading, empty and error states.
 - **Failures** MUST be visible: errors are handled or reported, never silently
-  ignored, and a failing workflow files an issue.
+  ignored, and an agent run that fails says so on its item or pull request.
 - **Tech stack:** not chosen in this template. A project made from it names its
   stack in `docs/ARCHITECTURE.md`, and plans follow that.
 
@@ -77,8 +77,7 @@ This applies even where Spec Kit's task template calls tests optional.
 
 1. **Spec:** `spec.md`, `plan.md` and `tasks.md` are complete, and open questions
    are answered. The plan's Constitution Check goes through all five principles.
-2. **Approval:** a person merges the spec pull request or adds `spec-approved`,
-   once.
+2. **Approval:** a person merges the spec pull request, once.
 3. **Build:** `/speckit.analyze` finds no conflict with the spec or these rules,
    and all checks pass.
 4. **Merge:** a person reviews the pull request against the acceptance criteria
@@ -96,4 +95,4 @@ This applies even where Spec Kit's task template calls tests optional.
 - Every spec, plan and review checks compliance. A project made from this
   template reviews the rules before its first spec.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-25
+**Version**: 2.0.0 | **Ratified**: 2026-12-25 | **Last Amended**: 2026-12-28

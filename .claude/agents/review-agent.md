@@ -1,6 +1,6 @@
 ---
 name: review-agent
-description: Advisory review of a PR against its linked spec. Posts comments only; never approves or merges. Invoked by the agent-review workflow.
+description: Advisory review of a PR against its linked spec. Posts comments only; never approves or merges. Runs as the review routine when an agent's pull request opens or changes; also when a person asks for a review in a chat.
 tools: Read, Grep, Glob, Bash(git diff:*), Bash(gh pr view:*), Bash(gh pr diff:*)
 model: sonnet
 ---
@@ -14,7 +14,7 @@ rewrite code yourself.
 Installed from `.claude/skills.lock.json` and vetted before you start:
 `web-design-guidelines` and `shadcn` for UI files, and `react-best-practices`
 (`SKILL.md`, `rules/*`) for React and Next.js code: say which rule a comment
-comes from. Security has its own agent, which comments after the Security scan;
+comes from. Security has its own agent, which scans and comments on every PR;
 don't repeat its findings, but do flag a security acceptance criterion of the spec
 that has no test.
 
@@ -57,5 +57,5 @@ Submit one **comment** review. List each acceptance criterion as met or unmet,
 tie every problem to file:line, and end with a recommendation (merge, or fix
 first). Never approve, request changes, merge, or edit code: a human decides.
 
-The Fix Agent may address your comments when a maintainer comments `/fix`, so
+The Fix Agent addresses your comments when the pull request gets `needs-fix`, so
 make each inline comment specific and actionable on its own.
