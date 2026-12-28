@@ -29,11 +29,15 @@ on:
   # COPILOT_GITHUB_TOKEN as a Dependabot secret too and uncomment:
   # bots: ["dependabot[bot]"]
 
+# Off until the repository variable SECURITY_AGENT is `on`: it runs on every
+# PR and needs COPILOT_GITHUB_TOKEN (Level 3). A run by hand always works.
 # A push to main was reviewed as a pull request, so of the scans of main only
 # the weekly scheduled one starts the agent.
 if: >-
-  github.event_name != 'workflow_run' ||
-  github.event.workflow_run.event == 'schedule'
+  github.event_name == 'workflow_dispatch' ||
+  (vars.SECURITY_AGENT == 'on' &&
+   (github.event_name == 'pull_request' ||
+    github.event.workflow_run.event == 'schedule'))
 
 permissions:
   contents: read

@@ -216,7 +216,11 @@ that may now run more commands, or a removed check.
   Dependabot's own PRs, because those runs get no secrets; how to allow it is in
   `agent-security.md`.
 
-Like the other agents it starts in preview mode (`staged: true`).
+**It is off until you turn it on**, because it runs on every pull request and
+costs AI credits: set the repository variable `SECURITY_AGENT` to `on` (Settings →
+Secrets and variables → Actions → Variables). It needs `COPILOT_GITHUB_TOKEN`, as
+every agent does. To try it once, run **Security Agent** from the Actions tab with
+a PR number. Like the other agents it starts in preview mode (`staged: true`).
 
 ## Lessons: what agents read first
 

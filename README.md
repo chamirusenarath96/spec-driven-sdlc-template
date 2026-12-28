@@ -114,6 +114,7 @@ order.
 | `SLACK_CHANNEL_PRS` | Level 2 (optional) | Channel ID for PR and review alerts and the daily PR digest |
 | `SLACK_CHANNEL_CICD` | Level 2 (optional) | Channel ID for CI, deploy and benchmark results |
 | `ROADMAP_STREAMS` | Roadmap (optional) | Your streams of work, such as `app, website`. **Setup labels** creates a label for each |
+| `SECURITY_AGENT` | Level 3 (optional) | `on` to have the Security Agent review every PR and triage alerts weekly. Off by default, costs AI credits. See [docs/AGENTS.md](docs/AGENTS.md#the-security-agent) |
 | `AUTO_FIX_ATTEMPTS` | Level 4 (optional) | `1`, `2` or `3`: how often the Fix Agent may repair a failed check of an agent's PR by itself. Off by default, costs AI credits. See [docs/AGENTS.md](docs/AGENTS.md#automatic-fixes) |
 | `SENTRY_AUTH_TOKEN` (secret), `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_URL` | Errors of the live app (optional) | Read errors from Sentry. See [docs/SETUP.md](docs/SETUP.md#errors-of-the-live-app-sentry-optional) |
 | `COST_REPORT` | Level 3 (optional) | `on` to post agent costs on the issues of a public repo, `off` to stop them in a private one. See [docs/COSTS.md](docs/COSTS.md#the-cost-report) |
@@ -465,7 +466,7 @@ right order and never twice. The other agents each listen for one event.
 | Open or update a PR titled `feat: …` or labeled `agent-generated` | PR opened, updated or reopened | Review | admin, maintainer, write |
 | Comment `/fix` (plus optional focus) on a PR or a review comment | PR comment | Fix | admin, maintainer |
 | Comment `/ui <command>` on a PR | PR comment | UI | admin, maintainer |
-| Open or update a PR: the agent waits for the **Security scan** of that commit, then reviews. Or wait for the weekly scan | workflow run | Security | admin, maintainer, write |
+| With the variable `SECURITY_AGENT` on: open or update a PR; the agent waits for the **Security scan** of that commit, then reviews. Or wait for the weekly scan. Or run it by hand with a PR number | workflow run | Security | admin, maintainer, write |
 | Answer the Feature request form | issue opened, through `issue-fields.yml` | None: it adds labels that hold the item back (`needs-design`, `for-a-person`) or ask for more (`needs-research`, `security-review`) | anyone; the priority only from write access |
 | Ask in a Claude Code session: "Use the designer agent for #12", "Use the security agent on PR 31" | none | Designer, Security | you, with your Claude plan |
 
