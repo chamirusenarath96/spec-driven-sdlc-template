@@ -71,7 +71,7 @@ flowchart LR
 | [`agent-ux.md`](../.github/workflows/agent-ux.md) | Agent | `needs-ux` on an issue | Writes `ux.md` and mockups, or `DESIGN.md` for a design guideline issue |
 | [`agent-dev.md`](../.github/workflows/agent-dev.md) | Agent | `roadmap.yml`, for an approved spec | Builds the spec with tests, opens the build PR |
 | [`agent-review.md`](../.github/workflows/agent-review.md) | Agent | A `feat:` or `agent-generated` PR opened or updated | Reviews the PR against the spec. Comments only |
-| [`agent-security.md`](../.github/workflows/agent-security.md) | Agent | The **Security scan** finished on a PR; the weekly scan | Reviews the PR's security in one comment; triages open alerts into the Security tab |
+| [`agent-security.md`](../.github/workflows/agent-security.md) | Agent | A PR opened or updated (it waits for that commit's **Security scan**); the weekly scan of `main` | Reviews the PR's security in one comment; triages open alerts into the Security tab |
 | [`agent-fix.md`](../.github/workflows/agent-fix.md) | Agent | `/fix` on a PR; `auto-fix.yml` | Fixes review comments or a failed check, in one commit |
 | [`agent-ui.md`](../.github/workflows/agent-ui.md) | Agent | `/ui <command>` on a PR | One impeccable design command on the PR's UI files |
 | [`issue-fields.yml`](../.github/workflows/issue-fields.yml) | Plain | An issue opened | Turns the Feature request answers into routing labels |
@@ -127,7 +127,7 @@ a PR whose lock files are stale.
 | `agent-ux.md` | `needs-ux` label (added by `agent-ux-trigger.yml` when a spec that needs UI merges) | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
 | `agent-fix.md` | `/fix` comment on a PR (or inline review comment); `auto-fix.yml`, if turned on | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
 | `agent-ui.md` | `/ui <command>` comment on a PR | admin, maintainer | Copilot (`sonnet`) | 150 / 300 |
-| `agent-security.md` | The **Security scan** (`security.yml`) finished on a PR, or its weekly run; by hand with a PR number | admin, maintainer, write | Copilot (`gpt-5`) | 100 / 300 |
+| `agent-security.md` | A PR opened or updated (a step waits up to 10 minutes for that commit's **Security scan**); the weekly scan of `main`; by hand with a PR number | admin, maintainer, write | Copilot (`gpt-5`) | 100 / 300 |
 
 The UX, Dev, Review, Fix, UI and Security workflows first install the skills pinned in
 `.claude/skills.lock.json` (a pre-agent step, outside the firewall) and stop

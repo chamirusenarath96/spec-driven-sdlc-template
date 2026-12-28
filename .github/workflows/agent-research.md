@@ -36,7 +36,7 @@ tools:
 
 network:
   # Add the documentation sites of your own stack here.
-  allowed: [defaults, developer.mozilla.org, www.w3.org, web.dev, nextjs.org, react.dev, owasp.org, cheatsheetseries.owasp.org, docs.github.com]
+  allowed: [defaults, developer.mozilla.org, www.w3.org, web.dev, nextjs.org, react.dev, owasp.org, cheatsheetseries.owasp.org, github]
 
 # AI credits (1 credit = $0.01). Copilot Pro includes 1,500 a month, so these
 # caps are sized to fit it. Raise them after checking real usage (gh aw logs).

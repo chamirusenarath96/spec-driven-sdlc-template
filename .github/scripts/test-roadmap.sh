@@ -72,7 +72,7 @@ check "$(derive ready-for-spec "$nd" "$(chosen page ready-for-spec 11:00)")" '(.
 fp='{"labels":["ready-for-spec","for-a-person"]}'
 check "$(derive ready-for-spec "$fp")" '(.startable | not) and .waiting and (.question | test("for a person"))' "an item for a person never starts a spec"
 check "$(derive spec-approved '{"labels":["spec-approved","for-a-person"]}' "$(prs "$(pr spec Merged 09:00)")")" '(.startable | not) and (.question | test("for a person"))' "nor a build"
-check "$(derive idea '{"labels":["idea","for-a-person"]}')" '.question == "" and (.waiting | not)' "an idea for a person needs no question"
+check "$(derive idea '{"labels":["idea","for-a-person"]}')" '.question == null and (.waiting | not)' "an idea for a person needs no question"
 
 # Questions
 asked='{"labels":["spec-being-written","waiting-for-you"]}'

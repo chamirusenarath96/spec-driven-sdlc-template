@@ -60,7 +60,7 @@ Once a week the Security Agent also triages the repository's open alerts.
 | **UX** | `needs-ux`, added when a spec that needs a UI merges | The merged spec, `DESIGN.md`, the screens | `ux.md` and HTML mockups in a draft `ux:` PR | Changes the spec |
 | **Dev** | The spec is approved, its design merged, `Needs first` live, the stream free | The spec, `ux.md`, the code | Code and tests, written test first, in a draft `feat:` PR | Merges, or skips a test |
 | **Review** | A `feat:` or `agent-generated` PR opens or changes | The diff, the spec, `ux.md` | One review: each criterion met or not, inline comments | Approves or blocks |
-| **Security** | The Security scan of a PR finishes; the weekly scan | The scan, the diff, the repo's alerts | One comment on the PR; for the weekly triage, alerts and fix suggestions in the Security tab | Repeats a secret, or puts an open problem in a public issue |
+| **Security** | A PR opens or changes, after its Security scan; the weekly scan | The scan, the diff, the repo's alerts | One comment on the PR; for the weekly triage, alerts and fix suggestions in the Security tab | Repeats a secret, or puts an open problem in a public issue |
 | **Fix** | A maintainer comments `/fix`; a failed `test` check, if turned on | Open review comments, the failed check | One commit on the PR, a reply to each comment | Weakens or deletes a test |
 | **UI** | A maintainer comments `/ui <command>` | The PR's UI files, `DESIGN.md` | Findings (`audit`, `critique`) or one commit | Overrides a merged `ux.md` |
 

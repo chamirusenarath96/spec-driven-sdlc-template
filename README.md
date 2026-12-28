@@ -440,7 +440,7 @@ All of it in one place, with the rules of each agent: [docs/AGENTS.md](docs/AGEN
 | **Review** | A `feat:` or `agent-generated` PR is opened or updated | The diff, the spec, `ux.md` | One review comment per criterion, plus inline comments. Never approves | `gpt-5` | 50 / 300 |
 | **Fix** | A maintainer comments `/fix` (plus optional instructions) on a PR | Unresolved review comments, the spec | A commit on the same PR branch, a reply on each comment, a summary table | `sonnet` | 150 / 400 |
 | **UI** | A maintainer comments `/ui <command>` on a PR | The PR's UI files, `DESIGN.md`, `ux.md` | `audit`/`critique`: findings as a comment. Other commands: a commit on the PR branch | `sonnet` | 150 / 300 |
-| **Security** | The Security scan of a PR finished; the weekly scan | The scan results, the diff, the repo's open alerts | One PR comment: findings with severity, standard and fix. Weekly: alerts and fix suggestions in the Security tab | `gpt-5` | 100 / 300 |
+| **Security** | A PR opened or updated, after its Security scan; the weekly scan | The scan results, the diff, the repo's open alerts | One PR comment: findings with severity, standard and fix. Weekly: alerts and fix suggestions in the Security tab | `gpt-5` | 100 / 300 |
 
 **Before the spec (optional):** for an issue with a screen, ask the **designer** in a
 Claude Code session: "Use the designer agent for #12". You compare two or three working
@@ -465,7 +465,7 @@ right order and never twice. The other agents each listen for one event.
 | Open or update a PR titled `feat: …` or labeled `agent-generated` | PR opened, updated or reopened | Review | admin, maintainer, write |
 | Comment `/fix` (plus optional focus) on a PR or a review comment | PR comment | Fix | admin, maintainer |
 | Comment `/ui <command>` on a PR | PR comment | UI | admin, maintainer |
-| Open or update a PR: the **Security scan** runs, and when it finishes the agent starts. Or wait for the weekly scan | workflow run | Security | admin, maintainer, write |
+| Open or update a PR: the agent waits for the **Security scan** of that commit, then reviews. Or wait for the weekly scan | workflow run | Security | admin, maintainer, write |
 | Answer the Feature request form | issue opened, through `issue-fields.yml` | None: it adds labels that hold the item back (`needs-design`, `for-a-person`) or ask for more (`needs-research`, `security-review`) | anyone; the priority only from write access |
 | Ask in a Claude Code session: "Use the designer agent for #12", "Use the security agent on PR 31" | none | Designer, Security | you, with your Claude plan |
 
