@@ -51,7 +51,7 @@
       "name": "impeccable",
       "repo": "pbakaus/impeccable",
       "path": ".claude/skills/impeccable",
-      "ref": "46fe6de8d5e75961bf8c950f2b6126ca9044c7a6",
+      "ref": "2160106898cabc7f9ba307d0dc02f1facd055cd2",
       "track": "main",
       "license_id": "Apache-2.0",
       "license": "LICENSE",
@@ -79,7 +79,7 @@
         "reference/animate.md",
         "reference/onboard.md"
       ],
-      "sha256": "sha256:d9edbc72ccb2b9c4ddd0db2baa876a54cd6447efcb0a734fc5020c6c4e1054de"
+      "sha256": "sha256:85bdd92315fe8909d5db0528474ba10f2e646ec087aaab2418f2a09f48bfe306"
     },
     {
       "name": "shadcn",
