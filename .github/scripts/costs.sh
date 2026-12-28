@@ -178,7 +178,7 @@ item_of() {
 rows_of() {
   local run=$1 id attempts agent n at jobs id_of cost
   id=$(jq -r .id <<<"$run"); attempts=$(jq -r .run_attempt <<<"$run")
-  agent=$(jq -r '.path | capture("/agent-(?<a>research|ux|ui|dev|review|fix)[.]lock[.]yml").a // ""
+  agent=$(jq -r '.path | capture("/agent-(?<a>research|ux|ui|dev|review|fix|security)[.]lock[.]yml").a // ""
     | if length == 2 then ascii_upcase else (.[0:1] | ascii_upcase) + .[1:] end' <<<"$run")
   [[ -n $agent && $(jq -r .conclusion <<<"$run") != skipped ]] || return 0
   local item="" looked=""
@@ -244,7 +244,7 @@ cmd_month() {
   # have an attempt in this month.
   since=$(jq -nr --arg f "$from" '$f | fromdate - 31 * 86400 | todate')
   : >"$TMP/runs"
-  workflows=$(gh api "repos/$REPO/actions/workflows?per_page=100" --jq '.workflows[] | select(.path | test("/agent-(research|ux|ui|dev|review|fix)[.]lock[.]yml$")).id')
+  workflows=$(gh api "repos/$REPO/actions/workflows?per_page=100" --jq '.workflows[] | select(.path | test("/agent-(research|ux|ui|dev|review|fix|security)[.]lock[.]yml$")).id')
   for workflow in $workflows; do
     # Not the skipped runs: the Review Agent has one for every push to a PR.
     for status in success failure cancelled timed_out; do

@@ -33,6 +33,13 @@ npm-debug.log*
 .claude/skills/web-design-guidelines/
 .claude/skills/impeccable/
 .claude/skills/shadcn/
+.claude/skills/differential-review/
+.claude/skills/agentic-actions-auditor/
+.claude/skills/test-driven-development/
+.claude/skills/systematic-debugging/
+.claude/skills/verification-before-completion/
+.claude/skills/receiving-code-review/
+.claude/skills/react-best-practices/
 
 # Next.js app (starters/nextjs, or the repo root once you use the starter)
 .next/

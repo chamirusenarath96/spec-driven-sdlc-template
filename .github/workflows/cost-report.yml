@@ -9,7 +9,7 @@ name: Cost report
 
 on:
   workflow_run:
-    workflows: [Research Agent, UX Agent, UI Agent, Dev Agent, Review Agent, Fix Agent]
+    workflows: [Research Agent, UX Agent, UI Agent, Dev Agent, Review Agent, Fix Agent, Security Agent]
     types: [completed]
   schedule:
     - cron: "17 3 1 * *"   # UTC

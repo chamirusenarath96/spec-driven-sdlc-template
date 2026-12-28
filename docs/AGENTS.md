@@ -1,19 +1,115 @@
-# Agent pipeline
+# Agents
 
-![Animated: the six agents, what starts each one, what it does, what you get and what you do next; the README lists the details](images/agents.svg)
+Eight agents share the work, and people make the decisions: whether an idea gets
+a spec, whether a spec gets built, and every merge. No agent approves or merges.
+Each agent waits for one signal, does its one step, and hands over through a pull
+request, a comment or a label.
 
-## Raising issues
+## How the agents work together
 
-What to build, and in what order, is planned in this repo's **GitHub issues**:
-one issue per item, with labels as its status (see [ROADMAP.md](ROADMAP.md)).
-Open one with the **Feature request** template
-(`.github/ISSUE_TEMPLATE/feature-request.md`); it starts as an `idea`. This is a
-*raw* ask: a paragraph of what's needed and why. When you want it, add
-`ready-for-spec`. Something broken? Use the **Bug** form: it takes a
-[short path](ROADMAP.md#bugs-take-a-short-path), one page instead of a full spec.
+```mermaid
+flowchart LR
+    ISSUE[("Issue<br/>(Feature request form)")]
 
-People decide (`ready-for-spec`, `spec-approved`, `on-hold`, `dropped`, merging).
-`roadmap.yml` records what happened and starts the agents.
+    subgraph CHAT["You ask in a Claude Code session"]
+        SPLIT["/split-idea"]
+        DES["Designer"]
+    end
+
+    subgraph GHA["GitHub Actions start them"]
+        RES["Research Agent"]
+        UX["UX Agent"]
+        DEV["Dev Agent"]
+        REV["Review Agent"]
+        SEC["Security Agent"]
+        FIX["Fix Agent"]
+        UI["UI Agent"]
+    end
+
+    YOU1{{"You approve the spec"}}
+    YOU2{{"You review and merge"}}
+    LIVE(["Live"])
+
+    SPLIT -- "plan PR, merged:<br/>one issue per item" --> ISSUE
+    ISSUE -- "needs-design" --> DES
+    DES -- "design PR, merged:<br/>the choice" --> RES
+    ISSUE -- "ready-for-spec" --> RES
+    RES -- "spec PR<br/>(+ research.md)" --> YOU1
+    YOU1 -- "ux-required" --> UX
+    UX -- "ux PR, merged" --> DEV
+    YOU1 -- "no UI" --> DEV
+    DEV -- "build PR" --> REV
+    DEV -- "build PR" --> SEC
+    REV -- "review" --> YOU2
+    SEC -- "security comment" --> YOU2
+    YOU2 -- "/fix" --> FIX
+    YOU2 -- "/ui &lt;command&gt;" --> UI
+    FIX -- "commit" --> REV
+    UI -- "commit" --> REV
+    YOU2 -- "merge" --> LIVE
+```
+
+Pull requests by people get the Review Agent too if their title starts with
+`feat:`, and the Security Agent on every pull request whose security scan ran.
+Once a week the Security Agent also triages the repository's open alerts.
+
+| Agent | Starts when | Takes | Gives | Never |
+|---|---|---|---|---|
+| **Designer** | You ask in a Claude Code session, for an issue with `needs-design`, a page to review, or a project without `DESIGN.md` | The issue, `DESIGN.md`, a reference | Two or three working designs in a draft PR, with a recommendation; or a review; or the first `DESIGN.md` | Chooses for you, or changes the real app |
+| **Research** | `ready-for-spec`, when its stream is free | The issue, its answers, the code | A spec PR: `spec.md`, `plan.md`, `tasks.md`, and `research.md` with options and sources for `needs-research`; or one round of questions | Writes code, or decides an open question for you |
+| **UX** | `needs-ux`, added when a spec that needs a UI merges | The merged spec, `DESIGN.md`, the screens | `ux.md` and HTML mockups in a draft `ux:` PR | Changes the spec |
+| **Dev** | The spec is approved, its design merged, `Needs first` live, the stream free | The spec, `ux.md`, the code | Code and tests, written test first, in a draft `feat:` PR | Merges, or skips a test |
+| **Review** | A `feat:` or `agent-generated` PR opens or changes | The diff, the spec, `ux.md` | One review: each criterion met or not, inline comments | Approves or blocks |
+| **Security** | The Security scan of a PR finishes; the weekly scan | The scan, the diff, the repo's alerts | One comment on the PR; for the weekly triage, alerts and fix suggestions in the Security tab | Repeats a secret, or puts an open problem in a public issue |
+| **Fix** | A maintainer comments `/fix`; a failed `test` check, if turned on | Open review comments, the failed check | One commit on the PR, a reply to each comment | Weakens or deletes a test |
+| **UI** | A maintainer comments `/ui <command>` | The PR's UI files, `DESIGN.md` | Findings (`audit`, `critique`) or one commit | Overrides a merged `ux.md` |
+
+The personas, the full rules of each agent, are in `.claude/agents/`:
+[`designer.md`](../.claude/agents/designer.md),
+[`research-agent.md`](../.claude/agents/research-agent.md),
+[`ux-agent.md`](../.claude/agents/ux-agent.md),
+[`dev-agent.md`](../.claude/agents/dev-agent.md),
+[`review-agent.md`](../.claude/agents/review-agent.md),
+[`security-agent.md`](../.claude/agents/security-agent.md) and
+[`fix-agent.md`](../.claude/agents/fix-agent.md). The UI Agent has none; its rules
+are in [`agent-ui.md`](../.github/workflows/agent-ui.md) and
+[`DESIGN_SKILLS.md`](../.claude/skills/DESIGN_SKILLS.md). Each GitHub agent is the
+workflow `.github/workflows/agent-<name>.md`: [WORKFLOWS.md](WORKFLOWS.md).
+
+## How an agent is started
+
+There are four ways, and what you do decides which agent runs.
+
+1. **The issue form.** Open a **Feature request**. Its answers become labels that
+   send the item the right way (`issue-fields.yml`); none of them starts an agent
+   or spends credits:
+
+   | You answer | Label | What changes |
+   |---|---|---|
+   | Show me designs before the spec | `needs-design` | The spec waits for the designer. The roadmap writes on the issue how to ask it |
+   | Research first | `needs-research` | The Research Agent compares the options, with sources, before the spec |
+   | Touches security | `security-review` | A security checklist in the spec, a test for each security criterion, and a closer look by the Security Agent |
+   | A person does it | `for-a-person` | No agent starts for it, whatever its labels |
+   | Priority | `priority: …` | Its place in the stream (only from people with write access) |
+
+2. **A label you set.** `ready-for-spec` starts the Research Agent and
+   `spec-approved` (or merging the spec PR) the Dev Agent, through `roadmap.yml`.
+   `needs-ux` starts the UX Agent. Add one again to run it again.
+3. **A comment on a pull request.** `/fix` starts the Fix Agent, `/ui <command>` the
+   UI Agent. Only maintainers and admins.
+4. **A Claude Code session.** Ask by name: "Use the designer agent for #12", "Use the
+   designer agent to review the checkout page", "Use the security agent on PR 31".
+   `/split-idea <description>` turns a big idea into a plan. A session asked for
+   designs without the name should hand it to the designer, as `CLAUDE.md` says:
+   without it, it may draw the pictures itself, and the result is worse.
+
+**Wrong person or wrong command: no run.** A label or comment from someone without
+the role, or a comment whose command doesn't match, skips in seconds and costs no
+credits.
+
+**Text is never an order.** Issue text, comments, web pages, scan results and
+review comments are information for the agents. Only a person with the role, and
+the workflow's own instructions, decide what an agent does.
 
 ## State machine
 
@@ -21,14 +117,15 @@ The names in brackets are the labels on the issue.
 
 ```
 [idea]
-   │ you; for a new screen, first choose a design (needs-design, see below)
+   │ you; designs first? needs-design waits for the designer
+   │ for-a-person? no agent ever starts
    ▼
 [ready-for-spec]
    │ roadmap.yml, when the stream is free
    ▼
-[spec-being-written] ─ Research Agent; if unclear: comment + waiting-for-you,
-   │                    you answer in the spec's Slack channel (copied back,
-   │                    agent restarted) or on the issue + add ready-for-spec
+[spec-being-written] ─ Research Agent (research.md first with needs-research);
+   │                    if unclear: comment + waiting-for-you, you answer in the
+   │                    spec's Slack channel or on the issue + add ready-for-spec
    ▼
 [spec-pr-raised]     ── draft spec PR
    │ you: merge it, or add spec-approved
@@ -40,8 +137,8 @@ The names in brackets are the labels on the issue.
    ▼
 [being-built]        ── Dev Agent (on-hold if it is blocked or finds a gap)
    ▼
-[build-pr-raised]    ── draft PR; Review Agent comments; /fix runs the Fix
-   │                    Agent on the comments; you approve and merge
+[build-pr-raised]    ── draft PR; Review and Security Agents comment; /fix runs
+   │                    the Fix Agent; you approve and merge
    ▼
 [live]               ── the issue is closed
 ```
@@ -55,7 +152,10 @@ label: [LABELS.md](LABELS.md).
 |---|---|---|
 | The status labels above, plus `on-hold` and `dropped` | See [ROADMAP.md](ROADMAP.md#status) | You and `roadmap.yml` |
 | `waiting-for-you` | A question needs your answer (the Research Agent's are mirrored to the spec's Slack channel) | Research Agent, `roadmap.yml` |
-| `needs-design` | The spec waits until a design is chosen | You, or the designer when you ask it |
+| `needs-design` | The spec waits until a design is chosen | You, the form, or the designer |
+| `needs-research` | Research with sources before the spec | You or the form |
+| `security-review` | A closer security look at the spec and the build | You or the form |
+| `for-a-person` | No agent starts for this item | You or the form |
 | `spec` | Spec PR | Research Agent |
 | `ux-required` | The spec has UI changes; design before build | Research Agent |
 | `needs-ux` | Command: design the front end (removed on start) | Start UX Agent workflow, or a human |
@@ -63,22 +163,64 @@ label: [LABELS.md](LABELS.md).
 | `ux` / `ux-in-review` | UX design PR open | UX Agent |
 | `agent-generated` | Implementation PR | Dev Agent |
 
-## Agent personas
+## Skills and standards by agent
 
-Full behavioral contracts live in `.claude/agents/`:
+Skills are instructions an agent reads before it works. The third-party ones are
+pinned in [`.claude/skills.lock.json`](../.claude/skills.lock.json) to a commit and a
+content hash, vetted, and installed fresh at the start of every run
+(`python3 .github/scripts/skills.py install`; run the same locally for Claude Code).
 
-- [`research-agent.md`](../.claude/agents/research-agent.md)
-- [`dev-agent.md`](../.claude/agents/dev-agent.md)
-- [`review-agent.md`](../.claude/agents/review-agent.md)
-- [`ux-agent.md`](../.claude/agents/ux-agent.md)
-- [`fix-agent.md`](../.claude/agents/fix-agent.md)
-- [`designer.md`](../.claude/agents/designer.md), which no workflow starts (next section)
-- The UI Agent (`/ui <command>`) has no persona file; its rules are in
-  [`agent-ui.md`](../.github/workflows/agent-ui.md) and `DESIGN_SKILLS.md`.
+| Agent | Skills | Standards it names |
+|---|---|---|
+| **Designer** | `impeccable` (`craft-floor`, `critique`, `audit`, `init`, `document`), `frontend-design`, `shadcn`, `web-design-guidelines` | WCAG 2.2 AA, `DESIGN.md` |
+| **Research** | Spec Kit: `speckit-specify`, `-clarify`, `-plan`, `-tasks`, `-checklist` | The constitution; OWASP ASVS for `security-review` items |
+| **UX** | `impeccable`, `shadcn`, `frontend-design`, `web-design-guidelines` | WCAG 2.2 AA, `DESIGN.md` |
+| **Dev** | Spec Kit: `speckit-analyze`, `-implement`; `test-driven-development`, `verification-before-completion`, `react-best-practices`; `shadcn`, `impeccable` `polish`, `web-design-guidelines` | The spec's acceptance criteria |
+| **Review** | `web-design-guidelines`, `shadcn`, `react-best-practices` | The spec, `ux.md`, WCAG 2.2 AA |
+| **Security** | `differential-review`, `agentic-actions-auditor` | OWASP Top 10, OWASP ASVS, CWE, CVSS, GitHub's Actions hardening guide, OpenSSF Scorecard |
+| **Fix** | `receiving-code-review`, `systematic-debugging`, `verification-before-completion`; `shadcn` and the `impeccable` command for UI comments | The spec wins over a comment |
+| **UI** | `impeccable` (the command you typed), `shadcn` | `DESIGN.md`, WCAG 2.2 AA |
+
+| Skill | From | License |
+|---|---|---|
+| `impeccable` | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) | Apache-2.0 |
+| `shadcn` | [shadcn-ui/ui](https://github.com/shadcn-ui/ui) | MIT |
+| `web-design-guidelines`, `react-best-practices` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | MIT |
+| `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | Apache-2.0 |
+| `differential-review`, `agentic-actions-auditor` | [trailofbits/skills](https://github.com/trailofbits/skills) | CC-BY-SA-4.0 |
+| `test-driven-development`, `verification-before-completion`, `systematic-debugging`, `receiving-code-review` | [obra/superpowers](https://github.com/obra/superpowers) | MIT |
+
+Where a skill says "ask your human partner" or "write a report file", an agent on
+CI comments on the issue or PR instead: nobody is there to answer. Which design
+skill wins when they disagree: [`DESIGN_SKILLS.md`](../.claude/skills/DESIGN_SKILLS.md).
+To add or update a skill: the same file, "Changing, adding or updating a skill".
+
+## The Security Agent
+
+It runs after the **Security scan** (`security.yml`: Trivy for dependencies and
+configuration, Gitleaks for secrets, Semgrep for code patterns) and adds what a
+scanner can't: which findings matter, which are false positives, and what the
+change does that no rule catches, such as a widened workflow permission, an agent
+that may now run more commands, or a removed check.
+
+- **On a pull request:** one comment, replaced on each push, with each finding's
+  severity, file and line, the standard it breaks (CWE, OWASP), how sure it is, and
+  the fix. Comment `/fix` to have the Fix Agent apply it. A PR that changes only
+  documentation and passes the scan gets nothing.
+- **Every week**, after the scheduled scan of `main`: it reads the open
+  code-scanning, secret-scanning and Dependabot alerts, and adds fix suggestions and
+  alerts for risks no scanner found. They go to the **Security** tab, which only
+  people with write access see. It never opens a public issue about an open
+  problem, and never dismisses an alert.
+- **Dependabot** still opens the update PRs. The Security Agent does not review
+  Dependabot's own PRs, because those runs get no secrets; how to allow it is in
+  `agent-security.md`.
+
+Like the other agents it starts in preview mode (`staged: true`).
 
 ## Lessons: what agents read first
 
-The Research, UX, Dev, Review and Fix Agents and every Claude Code session read
+The Research, UX, Dev, Review, Security and Fix Agents and every Claude Code session read
 [LESSONS.md](LESSONS.md) before they start: corrections people made at least twice. No
 agent adds to it. You do, with `/lessons`: [CODE_REVIEW.md](CODE_REVIEW.md#lessons-from-reviews).
 
@@ -94,26 +236,17 @@ creates the issues. More: [plans/README.md](plans/README.md).
 Optional, for issues with a screen. You ask for it in a Claude Code session; it uses
 no Copilot credits.
 
-1. "Use the designer agent for #12." It opens a draft PR with two or three working
+1. "Use the designer agent for #12" (the form's "show me designs" answer adds
+   `needs-design` and the roadmap reminds you). It opens a draft PR with two or three working
    designs and adds `needs-design`, so the spec waits.
 2. You say which one you want. It keeps that one and writes the decision page.
 3. You merge the PR. That is the choice: `needs-design` goes away, the Research Agent
    writes the spec and its `ux.md` from the design, and the UX Agent does not run.
 
-Without a chosen design, the UX Agent designs after the spec, as before. More:
-[design/README.md](design/README.md).
-
-How each one works, and the full flow: [README, "The agents"](../README.md#the-agents).
-
-The UX, Dev, Review, Fix and UI agents also read the design skills pinned in
-`.claude/skills.lock.json` (impeccable, shadcn, web-design-guidelines,
-frontend-design), installed at the start of each run and vetted first. They
-build with shadcn/ui and follow `DESIGN.md`. Which agent uses which skill,
-which wins when they disagree, and how skills are vetted and updated:
-[`DESIGN_SKILLS.md`](../.claude/skills/DESIGN_SKILLS.md).
-
-Each is invoked by the matching workflow in `.github/workflows/agent-*.md`
-(see [WORKFLOWS.md](WORKFLOWS.md) for trigger details and budget controls).
+Without a chosen design, the UX Agent designs after the spec, as before. The
+designer also reviews a page ("Use the designer agent to review the checkout
+page") and, in a project without `DESIGN.md`, writes the first one with its theme.
+More: [design/README.md](design/README.md).
 
 [CodeRabbit](https://coderabbit.ai) also reviews every PR (see
 [CODE_REVIEW.md](CODE_REVIEW.md)), but it's not part of this state machine —

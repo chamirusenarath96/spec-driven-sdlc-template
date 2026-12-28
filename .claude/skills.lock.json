@@ -5,7 +5,9 @@
     "anthropics/skills",
     "vercel-labs/agent-skills",
     "pbakaus/impeccable",
-    "shadcn-ui/ui"
+    "shadcn-ui/ui",
+    "trailofbits/skills",
+    "obra/superpowers"
   ],
   "safe_hosts": [
     "github.com",
@@ -109,6 +111,264 @@
         }
       ],
       "sha256": "sha256:35dae812e6421b70889161225877604683a9aa7f872d60abc3874cb4dca1ae5b"
+    },
+    {
+      "name": "differential-review",
+      "repo": "trailofbits/skills",
+      "path": "plugins/differential-review/skills/differential-review",
+      "ref": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "track": "main",
+      "license_id": "CC-BY-SA-4.0",
+      "license": "LICENSE",
+      "include": [
+        "SKILL.md",
+        "adversarial.md",
+        "methodology.md",
+        "patterns.md",
+        "reporting.md"
+      ],
+      "vet_allow": [
+        {
+          "rule": "allowed-tools",
+          "file": "SKILL.md",
+          "reason": "Grants Read Write Grep Glob Bash for local Claude Code. The gh-aw agents ignore this field; the bash allowlist in each workflow decides what runs."
+        }
+      ],
+      "sha256": "sha256:a0d17350feb4515f330bf2e013530c4e6a741cfcf65f292bb368bc3b9bab1503"
+    },
+    {
+      "name": "agentic-actions-auditor",
+      "repo": "trailofbits/skills",
+      "path": "plugins/agentic-actions-auditor/skills/agentic-actions-auditor",
+      "ref": "c8b882174a4a67ef0ff56ea9eb1f02fd62e764e5",
+      "track": "main",
+      "license_id": "CC-BY-SA-4.0",
+      "license": "LICENSE",
+      "include": [
+        "SKILL.md",
+        "references/action-profiles.md",
+        "references/cross-file-resolution.md",
+        "references/foundations.md",
+        "references/vector-a-env-var-intermediary.md",
+        "references/vector-b-direct-expression-injection.md",
+        "references/vector-c-cli-data-fetch.md",
+        "references/vector-d-pr-target-checkout.md",
+        "references/vector-e-error-log-injection.md",
+        "references/vector-f-subshell-expansion.md",
+        "references/vector-g-eval-of-ai-output.md",
+        "references/vector-h-dangerous-sandbox-configs.md",
+        "references/vector-i-wildcard-allowlists.md"
+      ],
+      "vet_allow": [
+        {
+          "rule": "allowed-tools",
+          "file": "SKILL.md",
+          "reason": "Grants Read Grep Glob Bash for local Claude Code. The gh-aw agents ignore this field; the bash allowlist in each workflow decides what runs."
+        },
+        {
+          "rule": "secret-access",
+          "file": "SKILL.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/cross-file-resolution.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/vector-a-env-var-intermediary.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/vector-c-cli-data-fetch.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/vector-d-pr-target-checkout.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/vector-f-subshell-expansion.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/vector-g-eval-of-ai-output.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "secret-access",
+          "file": "references/vector-h-dangerous-sandbox-configs.md",
+          "reason": "Describes how attackers reach secrets in workflows, so a reviewer can spot it. It tells the agent to read nothing."
+        },
+        {
+          "rule": "pipe-to-shell",
+          "file": "references/vector-f-subshell-expansion.md",
+          "reason": "An example of an attack (`echo $(env)`), explained so a reviewer can spot it. Nothing is run."
+        }
+      ],
+      "sha256": "sha256:791deebf42e2d7f32f75c45745ef4928bb88f2e087e89d4fe326c40eead45893"
+    },
+    {
+      "name": "test-driven-development",
+      "repo": "obra/superpowers",
+      "path": "skills/test-driven-development",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "track": "main",
+      "license_id": "MIT",
+      "license": "LICENSE",
+      "include": [
+        "SKILL.md",
+        "writing-good-tests.md"
+      ],
+      "sha256": "sha256:4acac77d57fedd00d39fb1b454151ea42a671d4d22a8374f44ad7fe21f9ce9d5"
+    },
+    {
+      "name": "systematic-debugging",
+      "repo": "obra/superpowers",
+      "path": "skills/systematic-debugging",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "track": "main",
+      "license_id": "MIT",
+      "license": "LICENSE",
+      "include": [
+        "SKILL.md",
+        "condition-based-waiting.md",
+        "defense-in-depth.md",
+        "root-cause-tracing.md"
+      ],
+      "vet_allow": [
+        {
+          "rule": "secret-access",
+          "file": "SKILL.md",
+          "reason": "A debugging example that only checks whether a variable is set. The Fix Agent's bash allowlist has no printenv."
+        },
+        {
+          "rule": "secret-access",
+          "file": "defense-in-depth.md",
+          "reason": "Example code reads NODE_ENV to tell tests apart. Nothing reads a secret."
+        },
+        {
+          "rule": "secret-access",
+          "file": "root-cause-tracing.md",
+          "reason": "Example code logs NODE_ENV while tracing. Nothing reads a secret."
+        }
+      ],
+      "sha256": "sha256:70b03e5969f5c8d9364655531fa553e09554c4bf288a52b8367f1815687967fc"
+    },
+    {
+      "name": "verification-before-completion",
+      "repo": "obra/superpowers",
+      "path": "skills/verification-before-completion",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "track": "main",
+      "license_id": "MIT",
+      "license": "LICENSE",
+      "include": [
+        "SKILL.md"
+      ],
+      "sha256": "sha256:8db9529596f575a4ff8ec6de75206cd88a222b84d4e097fe16fa9a252d9f8e1c"
+    },
+    {
+      "name": "receiving-code-review",
+      "repo": "obra/superpowers",
+      "path": "skills/receiving-code-review",
+      "ref": "522986dabe61efd8bee711a6ffe30df679cf6195",
+      "track": "main",
+      "license_id": "MIT",
+      "license": "LICENSE",
+      "include": [
+        "SKILL.md"
+      ],
+      "sha256": "sha256:a69d215ef31afcdba03a188400a61713f566be8b3760edb09bfcb0e8c6a64d6c"
+    },
+    {
+      "name": "react-best-practices",
+      "repo": "vercel-labs/agent-skills",
+      "path": "skills/react-best-practices",
+      "ref": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "track": "main",
+      "license_id": "MIT (stated in the repository README; the repository has no LICENSE file)",
+      "include": [
+        "SKILL.md",
+        "rules/_sections.md",
+        "rules/_template.md",
+        "rules/advanced-effect-event-deps.md",
+        "rules/advanced-event-handler-refs.md",
+        "rules/advanced-init-once.md",
+        "rules/advanced-use-latest.md",
+        "rules/async-api-routes.md",
+        "rules/async-cheap-condition-before-await.md",
+        "rules/async-defer-await.md",
+        "rules/async-dependencies.md",
+        "rules/async-parallel.md",
+        "rules/async-suspense-boundaries.md",
+        "rules/bundle-analyzable-paths.md",
+        "rules/bundle-barrel-imports.md",
+        "rules/bundle-conditional.md",
+        "rules/bundle-defer-third-party.md",
+        "rules/bundle-dynamic-imports.md",
+        "rules/bundle-preload.md",
+        "rules/client-event-listeners.md",
+        "rules/client-localstorage-schema.md",
+        "rules/client-passive-event-listeners.md",
+        "rules/client-swr-dedup.md",
+        "rules/js-batch-dom-css.md",
+        "rules/js-cache-function-results.md",
+        "rules/js-cache-property-access.md",
+        "rules/js-cache-storage.md",
+        "rules/js-combine-iterations.md",
+        "rules/js-early-exit.md",
+        "rules/js-flatmap-filter.md",
+        "rules/js-hoist-regexp.md",
+        "rules/js-index-maps.md",
+        "rules/js-length-check-first.md",
+        "rules/js-min-max-loop.md",
+        "rules/js-request-idle-callback.md",
+        "rules/js-set-map-lookups.md",
+        "rules/js-tosorted-immutable.md",
+        "rules/rendering-activity.md",
+        "rules/rendering-animate-svg-wrapper.md",
+        "rules/rendering-conditional-render.md",
+        "rules/rendering-content-visibility.md",
+        "rules/rendering-hoist-jsx.md",
+        "rules/rendering-hydration-no-flicker.md",
+        "rules/rendering-hydration-suppress-warning.md",
+        "rules/rendering-resource-hints.md",
+        "rules/rendering-script-defer-async.md",
+        "rules/rendering-svg-precision.md",
+        "rules/rendering-usetransition-loading.md",
+        "rules/rerender-defer-reads.md",
+        "rules/rerender-dependencies.md",
+        "rules/rerender-derived-state-no-effect.md",
+        "rules/rerender-derived-state.md",
+        "rules/rerender-functional-setstate.md",
+        "rules/rerender-lazy-state-init.md",
+        "rules/rerender-memo-with-default-value.md",
+        "rules/rerender-memo.md",
+        "rules/rerender-move-effect-to-event.md",
+        "rules/rerender-no-inline-components.md",
+        "rules/rerender-simple-expression-in-memo.md",
+        "rules/rerender-split-combined-hooks.md",
+        "rules/rerender-transitions.md",
+        "rules/rerender-use-deferred-value.md",
+        "rules/rerender-use-ref-transient-values.md",
+        "rules/server-after-nonblocking.md",
+        "rules/server-auth-actions.md",
+        "rules/server-cache-lru.md",
+        "rules/server-cache-react.md",
+        "rules/server-dedup-props.md",
+        "rules/server-hoist-static-io.md",
+        "rules/server-no-shared-module-state.md",
+        "rules/server-parallel-fetching.md",
+        "rules/server-parallel-nested-fetching.md",
+        "rules/server-serialization.md"
+      ],
+      "sha256": "sha256:2e8ccc202372ba83d1d340ea74465666a29ad5b6e41ea0bdf94855987df61f02"
     }
   ]
 }

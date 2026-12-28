@@ -47,7 +47,7 @@ do next. "You" means a person with write access (maintainer or admin for
 | | |
 |---|---|
 | Means | `idea`: not decided yet. `ready-for-spec`: the Research Agent should write the spec |
-| Set by | `idea`: the **Feature request** template. `ready-for-spec`: only you |
+| Set by | `idea`: the **Feature request** form. `ready-for-spec`: only you |
 | Starts | `agent-research.md` (Research Agent), through `roadmap.yml`, when the stream has no other spec in progress. The label becomes `spec-being-written` |
 | Slack | Nothing yet. If the issue had open questions, adding it again stops the spec channel waiting |
 
@@ -69,12 +69,27 @@ separately (see the README, [What it costs](../README.md#what-it-costs)).
 | | |
 |---|---|
 | Means | The spec waits until you have chosen a design |
-| Set by | You, or the designer when you ask it for designs in a Claude Code session |
+| Set by | You, the Feature request form, or the designer when you ask it for designs in a Claude Code session |
 | Starts | Nothing. It holds `ready-for-spec` back |
 | Removed by | `roadmap.yml`, when a maintainer or admin merges the design PR with its decision page, or you, to go on without a design |
 
 **What to do:** ask for designs ("Use the designer agent for #12"), say which one you
 want, and merge its PR. Details: [design/README.md](design/README.md).
+
+### 1b. Labels from the Feature request form
+
+The form asks four questions, and `issue-fields.yml` turns the answers into
+labels when the issue is opened. None of them starts an agent; each one only
+holds the item back or asks for more care. You can add or remove them by hand at
+any time.
+
+| Label | Form answer | Effect |
+|---|---|---|
+| `needs-design` | "Show me designs to choose from before the spec" | Stage 1a. The roadmap writes on the issue how to ask the designer |
+| `needs-research` | "Research first?": yes | The Research Agent first writes `research.md` in the spec folder: options, sources, one recommendation. You accept it by merging the spec PR |
+| `security-review` | "Does it touch security?": yes | The spec gets a security checklist (OWASP ASVS) and security acceptance criteria; the Dev Agent tests each one, and the Security Agent looks closely at the build PR |
+| `for-a-person` | "Who does it?": a person | No agent starts for the item, whatever its status. The roadmap says so if someone adds `ready-for-spec` or `spec-approved`. Remove the label to hand it to the agents |
+| `priority: …` | "Priority" | Only counted when the author has write access or more |
 
 ### 2. `waiting-for-you`: a question needs your answer
 
@@ -180,7 +195,7 @@ then add `spec-approved` again.
 |---|---|
 | Means | A draft PR titled `feat: …` implements the spec and says `Closes #<issue>` |
 | Set by | Dev Agent and `roadmap.yml`: `build-pr-raised` on the issue, `agent-generated` on the PR |
-| Starts | CI, the Review Agent (comments against the spec's acceptance criteria), the security scan, and once the PR is marked ready, CodeRabbit and the AI review |
+| Starts | CI, the Review Agent (comments against the spec's acceptance criteria), the security scan and then the Security Agent (one comment on what it found), and once the PR is marked ready, CodeRabbit and the AI review |
 
 **What to do:** mark the PR **ready for review**, read the review comments
 and the Security tab. To have the comments addressed, comment **`/fix`**
