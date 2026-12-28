@@ -20,6 +20,23 @@ approved spec becomes code, and people approve and merge.
 - A GitHub Projects board is only a view. Don't rely on it.
 - Notion is for documentation only: decisions, metrics, setup steps, research.
 
+## Agents in a chat
+
+The agents in `.claude/agents/` also work in a Claude Code session. When a person
+asks for one of these, hand it to that agent by name instead of doing it yourself:
+
+| The person asks | Agent |
+|---|---|
+| Designs for an issue, a design changed, "Use B", or an issue has `needs-design` | `designer` |
+| "Review this page", or a look for a project without `DESIGN.md` | `designer` |
+| A security look at a PR or a branch | `security-agent` |
+| A big idea split into issues | `/split-idea` |
+
+The Research, UX, Dev, Review, Fix, UI and Security Agents run in GitHub
+Actions, started by labels and comments: [docs/AGENTS.md](docs/AGENTS.md). Don't
+start them from a chat by adding a label a person must set. An issue with
+`for-a-person` is not for any agent.
+
 ## Working here
 
 - Specs live in `specs/NNN-slug/` and change through a pull request.
@@ -42,7 +59,7 @@ approved spec becomes code, and people approve and merge.
   `bash .github/scripts/test-roadmap.sh`, `test-spec-slack.sh`,
   `test-spec-slack-flow.sh`, `test-slack-payload.sh`, `test-dependabot.sh`,
   `test-app-checks.sh`, `test-costs.sh`, `test-pr-pictures.sh`,
-  `test-auto-fix.sh`, `test-ux-needed.sh`, `test-bug-path.sh`,
+  `test-auto-fix.sh`, `test-ux-needed.sh`, `test-bug-path.sh`, `test-issue-fields.sh`,
   `test-production-errors.sh` and `test-lessons.sh`, and
   `python3 .github/scripts/test-plan-issues.py`, after changing them.
 - `starters/nextjs` is what CI tests here. After changing it, run

@@ -39,7 +39,15 @@ bot, starts nothing.
   `ready-for-spec` or `spec-approved` again to answer and restart in one step.
 - **`needs-design`**: the spec waits until you have chosen a design. Merging the
   designer's PR as a maintainer or admin removes it; to go on without a design,
-  remove it yourself. See [design/README.md](design/README.md).
+  remove it yourself. See [design/README.md](design/README.md). While it waits,
+  the workflow writes on the issue how to ask the designer.
+- **`for-a-person`**: "For a person. Agents: leave this alone." No agent starts for
+  the item, whatever its status, and the workflow says so if someone adds
+  `ready-for-spec` or `spec-approved`. Remove the label to hand it to the agents.
+- **`needs-research`**, **`security-review`**: the spec starts with research and
+  sources, or gets a security checklist. They change what the agents do, not when.
+  The Feature request form adds these labels and `needs-design` from its answers:
+  [LABELS.md](LABELS.md#1b-labels-from-the-feature-request-form).
 - **`priority: high`**, **`priority: normal`**, **`priority: low`**: without one,
   an item counts as normal.
 - **`stream: …`**: one label per stream of work, such as `stream: app`. Items

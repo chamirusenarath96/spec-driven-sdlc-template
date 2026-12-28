@@ -9,6 +9,12 @@ The designer and the UX, Dev, Review, Fix and UI agents read four third-party sk
 | `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | The review checklist (`references/command.md`): accessibility, focus, forms, motion, typography, performance. |
 | `frontend-design` | [anthropics/skills](https://github.com/anthropics/skills) | Visual direction for genuinely new surfaces, so they don't look templated. |
 
+The agents also read skills that are not about design: `test-driven-development`,
+`verification-before-completion`, `systematic-debugging` and `receiving-code-review`
+(Dev, Fix), `react-best-practices` (Dev, Review), and `differential-review` and
+`agentic-actions-auditor` (Security). They are pinned, vetted and updated the same
+way. Which agent reads which: [docs/AGENTS.md](../../docs/AGENTS.md#skills-and-standards-by-agent).
+
 ## Rules every agent follows
 
 1. **Components are shadcn/ui.** Every UI the agents build or refine uses shadcn/ui components (added with `npx shadcn@latest add`, never hand-copied from GitHub), composed the way `shadcn/SKILL.md` and `shadcn/rules/*.md` say: semantic tokens (`bg-primary`, `text-muted-foreground`), built-in variants before custom classes, `gap-*` not `space-*`, `FieldGroup` + `Field` for forms, `Empty`, `Alert`, `Skeleton`, `Badge`, `Separator` instead of custom markup. Don't add a second component library. If the project is not set up for shadcn yet (no `components.json`), the plan must include setting it up; say so rather than hand-rolling components.

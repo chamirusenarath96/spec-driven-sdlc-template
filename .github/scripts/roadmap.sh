@@ -117,7 +117,16 @@ cmd_derive() {
     | ([$in.prs[] | select(.state == "Merged" and (.design | index($n)))] | by_age("merged_at") | last) as $design
     | (if $needs_design and $design != null and ($design.merged_at | fromdate) >= at(last_label("needs-design")) - 60
        then $in.design // "" else "" end) as $choice
+    | ([$in.prs[] | select(.state == "Open" and (.design | index($n)))] | last) as $designs
+    # "A person. Agents: leave this alone." on the Feature request form.
+    | ($i.labels | index("for-a-person") != null) as $person
     | (if $new | IN("live", "dropped", "idea") then ""
+       elif $person and ($new | IN("ready-for-spec", "spec-approved")) then
+         "This item is for a person (label for-a-person), so no agent starts. To hand it to the agents, remove that label."
+       elif $new == "ready-for-spec" and $needs_design and $choice == "" and $designs != null then
+         "The designs are ready to compare: \($designs.url). Tell the designer in your Claude Code session which one you want; merging its PR makes the choice."
+       elif $new == "ready-for-spec" and $needs_design and $choice == "" then
+         "This item waits for a design. In a Claude Code session, ask: \"Use the designer agent for #\($n)\". To go on without one, remove the label needs-design."
        elif $new == "ready-for-spec" and $choice == "role" then
          "The design PR was merged by someone who cannot choose a design. A maintainer or admin: remove the label needs-design if the design is right."
        elif $new == "ready-for-spec" and $choice == "page" then
@@ -159,7 +168,7 @@ cmd_derive() {
         question: (if $may_write and ($line | rtrimstr(mark | trim) | trim) != $q then $q else null end),
         close: (if $i.state != "open" then null elif $new == "live" then "completed" elif $new == "dropped" then "not_planned" else null end),
         waiting: $waiting,
-        startable: (($waiting | not) and
+        startable: (($waiting | not) and ($person | not) and
           (if $new == "ready-for-spec" then $in.decider_ok and (($needs_design | not) or $choice == "ok")
            elif $new == "spec-approved" then
              (if $s == $new then $in.decider_ok else $in.merged_by_ok end) and $in.needs.state == "met" and ($needs_ux | not) and ($no_spec | not)

@@ -58,8 +58,8 @@ check "$(derive spec-approved "$ux" "$(prs "$(pr spec Open 09:00)")")" '.questio
 
 # A design is chosen before the spec is written
 nd='{"labels":["ready-for-spec","needs-design"]}'
-check "$(derive ready-for-spec "$nd")" '(.startable | not) and .question == null and .add == [] and .remove == []' "an item that needs a design waits, without a question"
-check "$(derive ready-for-spec "$nd" "$(prs "$(pr design Open 11:00)")")" '(.startable | not) and .question == null and .remove == []' "an open design PR is no choice"
+check "$(derive ready-for-spec "$nd")" '(.startable | not) and .waiting and (.question | test("Use the designer agent for #5")) and .remove == []' "an item that needs a design waits, and says how to ask the designer"
+check "$(derive ready-for-spec "$nd" "$(prs "$(pr design Open 11:00)")")" '(.startable | not) and (.question | test("ready to compare: PR7")) and .remove == []' "an open design PR is no choice, and is linked"
 check "$(derive ready-for-spec "$nd" "$(prs "$(pr design Closed 11:00)")")" '(.startable | not) and .remove == []' "nor is one closed without merging"
 chosen() { jq -c --arg d "$1" --argjson h "[$(ev needs-design 09:00),$(ev "$2" 10:00)]" '. + {design: $d, history: $h}' <<<"$(prs "$(pr design Merged "$3")")"; }
 check "$(derive ready-for-spec "$nd" "$(chosen ok ready-for-spec 11:00)")" '.startable and .remove == ["needs-design"] and .question == null' "merging the design PR lets the spec start"
@@ -67,6 +67,12 @@ check "$(derive idea '{"labels":["idea","needs-design"]}' "$(chosen ok idea 11:0
 check "$(derive ready-for-spec "$nd" "$(chosen ok ready-for-spec 08:00)")" '(.startable | not) and .remove == []' "adding needs-design again asks for a new design"
 check "$(derive ready-for-spec "$nd" "$(chosen role ready-for-spec 11:00)")" '(.startable | not) and .remove == [] and .waiting and (.question | test("cannot choose"))' "a design merged by someone without the role is no choice"
 check "$(derive ready-for-spec "$nd" "$(chosen page ready-for-spec 11:00)")" '(.startable | not) and .remove == [] and (.question | test("no decision page"))' "nor is one merged before a design was chosen"
+
+# Items for a person
+fp='{"labels":["ready-for-spec","for-a-person"]}'
+check "$(derive ready-for-spec "$fp")" '(.startable | not) and .waiting and (.question | test("for a person"))' "an item for a person never starts a spec"
+check "$(derive spec-approved '{"labels":["spec-approved","for-a-person"]}' "$(prs "$(pr spec Merged 09:00)")")" '(.startable | not) and (.question | test("for a person"))' "nor a build"
+check "$(derive idea '{"labels":["idea","for-a-person"]}')" '.question == null and (.waiting | not)' "an idea for a person needs no question"
 
 # Questions
 asked='{"labels":["spec-being-written","waiting-for-you"]}'

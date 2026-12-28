@@ -115,7 +115,7 @@ rm "$L"; check; is "$code" 0 "a project may do without the list"
 
 # ---- who reads it ------------------------------------------------------------
 root="$here/../.."
-for f in .github/workflows/agent-{research,ux,dev,review,fix}.md CLAUDE.md; do
+for f in .github/workflows/agent-{research,ux,dev,review,fix,security}.md CLAUDE.md; do
   t=$(tr '\n' ' ' <"$root/$f" | tr -s ' ')
   [[ $t =~ docs/LESSONS\.md.{0,200}constitution\.md.{0,40}wins ]] || die "$f says to read the lessons, and that the project rules win"
   [[ $t =~ docs/LESSONS\.md.{0,300}[Nn]ever\ (add|change) ]] || die "$f says never to change them by itself"

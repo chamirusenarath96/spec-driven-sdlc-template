@@ -159,7 +159,7 @@ Configure:
 gh secret set COPILOT_GITHUB_TOKEN
 ```
 
-That one token (fine-grained, "Copilot Requests: Read") runs all six agents
+That one token (fine-grained, "Copilot Requests: Read") runs all seven agents
 on your Copilot plan.
 
 Spec Kit is already committed. Read the project rules first (see

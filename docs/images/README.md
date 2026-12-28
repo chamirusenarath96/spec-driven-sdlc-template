@@ -1,6 +1,12 @@
 # Diagrams
 
-`how-it-works`, `agents` and `architecture` are Excalidraw drawings. To change one:
+The overview of the whole flow, the agents and the workflows are Mermaid diagrams
+written in the Markdown itself, so GitHub draws them and they change with the text:
+the SDLC at the top of the README, the agents in [docs/AGENTS.md](../AGENTS.md) and
+the workflows in [docs/WORKFLOWS.md](../WORKFLOWS.md). The README shows the agents
+and workflows diagrams too: change both copies.
+
+`architecture` is an Excalidraw drawing. To change it:
 
 1. Open the `.excalidraw` file at [excalidraw.com](https://excalidraw.com)
    (or with the VS Code extension), edit it and save it over the original.

@@ -75,7 +75,27 @@ the test on the screen the reviewer should see: a picture is taken there. Use
 made-up data only. You can't run these tests here, because no browser is
 installed: the check `browser` runs them on your PR. Say so in its description.
 
+## Skills for the code
+
+Installed from `.claude/skills.lock.json` and vetted before you start. Where one
+of them says "ask your human partner", comment on the issue instead and stop.
+
+- `test-driven-development` (`SKILL.md`, `writing-good-tests.md`): for every
+  acceptance criterion, write the test first and see it fail for the right
+  reason, then write the code that makes it pass.
+- `verification-before-completion`: claim nothing ("tests pass", "done") without
+  having run the command in this run and read its output. The PR description
+  quotes the real result.
+- `react-best-practices` (`SKILL.md`, `rules/*`) for React and Next.js code: no
+  waterfalls, no barrel imports, server actions checked like API routes. Read the
+  rules that match what you build; the spec and `plan.md` win over them.
+
+If the issue has the label `security-review`, the spec has security acceptance
+criteria: each one gets a test, and the Security Agent reviews your PR closely.
+
 ## Rules
+
+- Never start on an item with the label `for-a-person`: comment and stop.
 
 - Never mark a task done without a passing test that would fail without your
   change — `/speckit.implement` should already enforce this; verify it did.

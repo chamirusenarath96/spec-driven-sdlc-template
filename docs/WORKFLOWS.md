@@ -1,9 +1,107 @@
 # Workflows
 
+Everything here runs in GitHub Actions. Seven workflows are **agents**
+(`agent-*.md`, compiled to `*.lock.yml`, billed in Copilot AI credits); the rest
+are **plain workflows**: scripts with tests, no AI and no credits. The plain ones
+move the labels, start the agents and connect Slack; the agents write specs,
+designs, code and reviews.
+
+## How the workflows connect
+
+```mermaid
+flowchart LR
+    subgraph EV["What happens"]
+        E1["Issue opened"]
+        E2["Label added"]
+        E3["PR opened or updated"]
+        E4["PR comment<br/>/fix · /ui"]
+        E5["PR merged"]
+        E6["On a schedule"]
+    end
+
+    subgraph PLAIN["Plain workflows (no AI)"]
+        IF["issue-fields"]
+        RM["roadmap"]
+        UXT["agent-ux-trigger"]
+        CI["ci"]
+        SCAN["security"]
+        AF["auto-fix"]
+        PI["plan-issues"]
+        SL["spec-slack<br/>spec-slack-sync"]
+        NT["agent-notify"]
+        CR["cost-report"]
+    end
+
+    subgraph AG["Agents (Copilot)"]
+        RES["agent-research"]
+        DEV["agent-dev"]
+        UX["agent-ux"]
+        REV["agent-review"]
+        SEC["agent-security"]
+        FIX["agent-fix"]
+        UI["agent-ui"]
+    end
+
+    E1 --> IF -- "routing labels" --> RM
+    E2 --> RM
+    RM -- "ready-for-spec" --> RES
+    RM -- "spec-approved" --> DEV
+    E5 --> UXT -- "needs-ux" --> UX
+    E5 --> RM
+    E5 --> PI
+    E3 --> CI
+    E3 --> SCAN -- "scan finished" --> SEC
+    E3 --> REV
+    CI -- "test failed" --> AF --> FIX
+    E4 --> FIX
+    E4 --> UI
+    E2 -- "waiting-for-you" --> SL -- "answers, restart" --> RES
+    E3 --> NT
+    E6 --> RM
+    E6 --> SCAN
+    RES & DEV & UX -- "run finished" --> RM
+    AG -. "run finished" .-> CR
+```
+
+## Every workflow
+
+| Workflow | Kind | Starts on | What it does |
+|---|---|---|---|
+| [`agent-research.md`](../.github/workflows/agent-research.md) | Agent | `roadmap.yml`, for `ready-for-spec` | Writes the spec (and `research.md` for `needs-research`), or asks questions |
+| [`agent-ux.md`](../.github/workflows/agent-ux.md) | Agent | `needs-ux` on an issue | Writes `ux.md` and mockups, or `DESIGN.md` for a design guideline issue |
+| [`agent-dev.md`](../.github/workflows/agent-dev.md) | Agent | `roadmap.yml`, for an approved spec | Builds the spec with tests, opens the build PR |
+| [`agent-review.md`](../.github/workflows/agent-review.md) | Agent | A `feat:` or `agent-generated` PR opened or updated | Reviews the PR against the spec. Comments only |
+| [`agent-security.md`](../.github/workflows/agent-security.md) | Agent | A PR opened or updated (it waits for that commit's **Security scan**); the weekly scan of `main`. Off until `SECURITY_AGENT` is `on` | Reviews the PR's security in one comment; triages open alerts into the Security tab |
+| [`agent-fix.md`](../.github/workflows/agent-fix.md) | Agent | `/fix` on a PR; `auto-fix.yml` | Fixes review comments or a failed check, in one commit |
+| [`agent-ui.md`](../.github/workflows/agent-ui.md) | Agent | `/ui <command>` on a PR | One impeccable design command on the PR's UI files |
+| [`issue-fields.yml`](../.github/workflows/issue-fields.yml) | Plain | An issue opened | Turns the Feature request answers into routing labels |
+| [`roadmap.yml`](../.github/workflows/roadmap.yml) | Plain | Labels, PRs, agent runs, daily | Keeps every item's status right and starts the Research and Dev Agents |
+| [`agent-ux-trigger.yml`](../.github/workflows/agent-ux-trigger.yml) | Plain | A spec PR merged | Adds `needs-ux` when the spec needs a UI |
+| [`plan-issues.yml`](../.github/workflows/plan-issues.yml) | Plain | A PR that changes `docs/plans/`; its merge | Checks a plan, then creates its issues |
+| [`spec-slack.yml`](../.github/workflows/spec-slack.yml), [`spec-slack-sync.yml`](../.github/workflows/spec-slack-sync.yml) | Plain | `waiting-for-you`; every 10 minutes | A Slack channel per spec; copies answers back and restarts the Research Agent |
+| [`auto-fix.yml`](../.github/workflows/auto-fix.yml) | Plain | CI or the Fix Agent finished | Starts the Fix Agent for a failed `test` check, if turned on |
+| [`ci.yml`](../.github/workflows/ci.yml) | Plain | Every PR, pushes to `main` | Lint, types, tests, build, browser tests and pictures, `bug-proof` |
+| [`security.yml`](../.github/workflows/security.yml) | Plain | Every PR, pushes to `main`, weekly | Trivy, Gitleaks and Semgrep to the Security tab |
+| [`ai-review.yml`](../.github/workflows/ai-review.yml) | Plain (outside LLM) | PRs, `/review` | Free Groq-based review comments, if `GROQ_API_KEY` is set |
+| [`gh-aw-compile.yml`](../.github/workflows/gh-aw-compile.yml) | Plain | PRs that change workflows | Fails if a `.lock.yml` is stale |
+| [`scripts-test.yml`](../.github/workflows/scripts-test.yml) | Plain | PRs that change scripts, workflows, personas | Runs every script test |
+| [`skills-vet.yml`](../.github/workflows/skills-vet.yml), [`skills-update.yml`](../.github/workflows/skills-update.yml) | Plain | Lock file changes; weekly | Vets the pinned skills; opens a PR when one changed upstream |
+| [`production-errors.yml`](../.github/workflows/production-errors.yml) | Plain | Every 6 hours | One issue per error of the live app, from Sentry (optional) |
+| [`cost-report.yml`](../.github/workflows/cost-report.yml) | Plain | An agent run finished; monthly | The cost of each run on its item, and a monthly report |
+| [`agent-notify.yml`](../.github/workflows/agent-notify.yml) | Plain | PRs, reviews, labels | Slack alerts, mentioning people only when they must act |
+| [`project-digest.yml`](../.github/workflows/project-digest.yml) | Plain | Weekdays | A Slack digest of what waits on whom |
+| [`deploy.yml`](../.github/workflows/deploy.yml) | Plain | Vercel deployment events | Reports what was deployed |
+| [`perf.yml`](../.github/workflows/perf.yml) | Plain | Weekly, pushes to `src/` | A place for your own benchmark |
+| [`pr-pictures-cleanup.yml`](../.github/workflows/pr-pictures-cleanup.yml) | Plain | Daily | Removes pictures of closed PRs |
+| [`setup-labels.yml`](../.github/workflows/setup-labels.yml) | Plain | By hand, once | Creates the labels |
+| [`dependabot.yml`](../.github/dependabot.yml) | Dependabot | Weekly | Update PRs for Actions and npm packages |
+
+A plain workflow that can fail in a way a person must act on files one labelled
+issue (P1, P2 or P3): [`gha-ci-failure-triage`](../.claude/skills/gha-ci-failure-triage/SKILL.md).
+
 ## Agentic workflows (`gh-aw`)
 
-`.github/workflows/agent-research.md`, `agent-dev.md`, `agent-review.md` are
-written in [GitHub Agentic Workflows](https://github.github.com/gh-aw/)
+The `.github/workflows/agent-*.md` files are written in [GitHub Agentic Workflows](https://github.github.com/gh-aw/)
 Markdown format — natural-language instructions with YAML frontmatter for
 triggers/permissions/safe-outputs. They are **not** runnable as-is; compile
 them first:
@@ -29,8 +127,9 @@ a PR whose lock files are stale.
 | `agent-ux.md` | `needs-ux` label (added by `agent-ux-trigger.yml` when a spec that needs UI merges) | admin, maintainer, write | Copilot (`sonnet`) | 150 / 300 |
 | `agent-fix.md` | `/fix` comment on a PR (or inline review comment); `auto-fix.yml`, if turned on | admin, maintainer | Copilot (`sonnet`) | 150 / 400 |
 | `agent-ui.md` | `/ui <command>` comment on a PR | admin, maintainer | Copilot (`sonnet`) | 150 / 300 |
+| `agent-security.md` | With the variable `SECURITY_AGENT` set to `on`: a PR opened or updated (a step waits up to 10 minutes for that commit's **Security scan**) and the weekly scan of `main`. Always by hand with a PR number | admin, maintainer, write | Copilot (`gpt-5`) | 100 / 300 |
 
-The UX, Dev, Review, Fix and UI workflows first install the skills pinned in
+The UX, Dev, Review, Fix, UI and Security workflows first install the skills pinned in
 `.claude/skills.lock.json` (a pre-agent step, outside the firewall) and stop
 if any fails its hash or vetting check. Related plain workflows:
 `agent-ux-trigger.yml` (adds `needs-ux` after a spec merge; needs
@@ -49,6 +148,7 @@ when the UX run starts; add it again to re-run.
 | Research | draft PR, 1 comment, label | `specs/**` only |
 | Dev | draft PR, 1 comment, label | `src/**`, `tests/**`, `specs/**` (adjust to your layout) |
 | Review | up to 10 inline comments, 1 review | `COMMENT` only |
+| Security | 1 PR comment (older ones hidden), up to 10 code-scanning alerts, up to 5 alert fix suggestions | No issues, no pushes, never dismisses an alert |
 
 All start with `staged: true` (preview only). Never add write permissions to
 the top-level `permissions:` block, and never use `pull_request_target`.
@@ -73,8 +173,8 @@ freeform templates.
 
 ### Engine and models
 
-All six agents use gh-aw's `copilot` engine with one secret,
-`COPILOT_GITHUB_TOKEN`. Research, UX, Dev, Fix and UI use `sonnet`; Review uses `gpt-5`, a
+All seven agents use gh-aw's `copilot` engine with one secret,
+`COPILOT_GITHUB_TOKEN`. Research, UX, Dev, Fix and UI use `sonnet`; Review and Security use `gpt-5`, a
 different model family, so it does not share the author's blind spots. Spec
 Kit steps are prompt files under `.claude/skills/speckit-*/` (or
 `.claude/commands/` on older Spec Kit), which the agents open and follow, so
@@ -122,6 +222,17 @@ Both call `.github/scripts/spec-slack.sh`; its pure parts are tested by
 Research Agent is restarted with `workflow_dispatch`, and gh-aw checks the
 repository role of the person who said done (`aw_context.actor`), not the
 bot's. Failures file one `slack` issue (P2), however often the job fails.
+
+## Labels from the issue form (plain GitHub Actions)
+
+| Workflow | Trigger | Does | Permissions |
+|---|---|---|---|
+| `issue-fields.yml` | An issue opened; manual with `issue` | Reads the answers of the Feature request form and adds `needs-design`, `needs-research`, `security-review`, `for-a-person` and the priority | `issues: write` |
+
+It calls `.github/scripts/issue-fields.sh`, tested by `test-issue-fields.sh`. It
+only adds labels that are missing, and runs once, so a label you remove stays
+removed. The priority counts only when the author has write access. A failure
+files one `issue-fields` issue (P3). What each label does: [LABELS.md](LABELS.md#1b-labels-from-the-feature-request-form).
 
 ## Roadmap (plain GitHub Actions)
 
@@ -255,7 +366,7 @@ same for humans and agents.
 
 | Secret | Used by | Purpose |
 |---|---|---|
-| `COPILOT_GITHUB_TOKEN` | Research, Dev, Review | Copilot engine and threat detection. Fine-grained token with "Copilot Requests: Read"; its owner's plan pays |
+| `COPILOT_GITHUB_TOKEN` | Every agent | Copilot engine and threat detection. Fine-grained token with "Copilot Requests: Read"; its owner's plan pays |
 | `ANTHROPIC_API_KEY` | Optional | Only if you switch an agent to `engine: claude` |
 | `AGENT_APP_PRIVATE_KEY` (+ variable `AGENT_APP_CLIENT_ID`) | Research, Dev | Opens PRs that trigger CI, once not staged |
 | `SLACK_BOT_TOKEN` (+ variables `SLACK_HOME_CHANNEL`, `SLACK_APP_PREFIX`, `SLACK_USER_MAP`) | every Slack caller, `spec-slack.yml`, `spec-slack-sync.yml` | Posts to the home channel and runs the channel per spec. Preferred over the webhook when both are set |

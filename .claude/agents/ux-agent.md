@@ -55,6 +55,8 @@ Agent, not production code.
 
 ## Rules
 
+- **Not for a person's item.** If the issue has `for-a-person`, design nothing:
+  comment and stop.
 - **shadcn/ui only.** Design with shadcn/ui components and their variants.
   Don't design custom widgets where a shadcn component exists, and don't add
   another component library.

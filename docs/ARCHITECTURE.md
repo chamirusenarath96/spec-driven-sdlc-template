@@ -19,7 +19,7 @@ primitives, with no agent orchestrator.
 | Plain GitHub Actions + Slack webhook for CI/deploy | Standard, zero new dependency, one webhook per repo. |
 | One Slack bot per workspace, one channel per spec, answers synced back by a self-disabling scheduled job | No server to run: GitHub Actions cannot receive Slack events, so answers are read on a schedule that only runs while questions are open. The issue stays the source of truth, so the agent never needs Slack access. A relay (for example a Cloudflare Worker on Slack's Events API) can replace the schedule later for instant replies. |
 
-## The six agents
+## The agents
 
 See [AGENTS.md](AGENTS.md) for the full state machine. Summary:
 
@@ -33,6 +33,11 @@ See [AGENTS.md](AGENTS.md) for the full state machine. Summary:
    addresses review comments.
 6. **UI Agent** (`.github/workflows/agent-ui.md`): `/ui <command>` → a UI
    audit or refinement on a PR.
+7. **Security Agent** (`.claude/agents/security-agent.md`): the Security scan of
+   a PR → one comment on what matters and how to fix it; weekly → alert triage in
+   the Security tab.
+8. **Designer** (`.claude/agents/designer.md`): asked in a Claude Code session →
+   designs to choose from before the spec. No workflow starts it.
 
 How each is started, and which Spec Kit commands and skills each uses:
 [README, The agents](../README.md#the-agents).

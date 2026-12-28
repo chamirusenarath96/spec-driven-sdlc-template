@@ -1,0 +1,95 @@
+name: Feature request
+description: A roadmap item the agents can spec and build. Your answers below decide which agents work on it.
+title: ""
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        It starts as an `idea`, and nothing runs yet. When you want it, a person with write access adds `ready-for-spec`. Everybody who can see this repo can read its issues: no personal data, budgets, passwords or open security problems ([report those privately](../security/advisories/new)).
+  - type: textarea
+    id: needed
+    attributes:
+      label: What's needed
+      description: The feature or problem from the user's side. The Research Agent writes the spec from this; the more concrete, the less it has to guess.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why now
+      description: Motivation, deadline or dependency, if any.
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Known constraints
+      description: Anything the solution must respect, technical, legal or UX. Leave it empty if there is none.
+  - type: dropdown
+    id: screen
+    attributes:
+      label: Does it change what people see?
+      description: "Designs first: the spec waits until you choose one of the designer's designs (label needs-design). Ask for them in a Claude Code session: \"Use the designer agent for #<this issue>\"."
+      options:
+        - "No"
+        - "Yes: the UX Agent designs it after the spec"
+        - "Yes: show me designs to choose from before the spec"
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: research
+    attributes:
+      label: Research first?
+      description: "Yes: the Research Agent first compares the options, with sources and a recommendation, and the spec builds on it (label needs-research)."
+      options:
+        - "No"
+        - "Yes: compare the options with sources before the spec"
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: security
+    attributes:
+      label: Does it touch security?
+      description: "Yes: the spec gets a security checklist and the Security Agent looks harder at the build (label security-review)."
+      options:
+        - "No"
+        - "Yes: sign-in, permissions, payments, personal data, secrets or uploads"
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who does it?
+      description: "A person: no agent starts for it, whatever its labels (label for-a-person). Use it for things like buying a domain or asking a lawyer."
+      options:
+        - "The agents"
+        - "A person. Agents: leave this alone."
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Higher goes first in its stream.
+      options:
+        - normal
+        - high
+        - low
+      default: 0
+    validations:
+      required: true
+  - type: textarea
+    id: roadmap
+    attributes:
+      label: Roadmap
+      description: "Needs first: issue numbers that must be live before this is built, such as #12, #14. Order: a number; lower goes first. Leave Question for you empty: the workflow writes there."
+      value: |
+        **Needs first:**
+        **Order:**
+        **Question for you:**
+  - type: markdown
+    attributes:
+      value: "How it moves on: [docs/ROADMAP.md](../blob/HEAD/docs/ROADMAP.md). Which agent does what: [docs/AGENTS.md](../blob/HEAD/docs/AGENTS.md)."
